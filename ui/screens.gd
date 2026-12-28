@@ -31,7 +31,7 @@ static func item_popup(main: Main, kind: String, id: String, buttons := [], run:
 	var v := Ui.vbox(10)
 	v.custom_minimum_size.x = 470
 	h.add_child(v)
-	v.add_child(Ui.label(T.n(d), 32, Ui.BONE, Ui.pixel))
+	v.add_child(Ui.label(T.n(d), 32, Ui.BONE, Ui.bold))
 	var sub := ItemView.subtitle(kind, id)
 	if sub != "":
 		v.add_child(Ui.label(sub, 18, col))
@@ -90,7 +90,7 @@ static func card_popup(main: Main, c: Dictionary, debuffed := false) -> void:
 	var v := Ui.vbox(10)
 	v.custom_minimum_size.x = 440
 	h.add_child(v)
-	v.add_child(Ui.label("%s %s" % [T.suit(c.s), T.rank(c.r)], 32, Ui.BONE, Ui.pixel))
+	v.add_child(Ui.label("%s %s" % [T.suit(c.s), T.rank(c.r)], 32, Ui.BONE, Ui.bold))
 	v.add_child(Ui.rich(T.rich("<p>+%d %s</>" % [Poker.points_of(c) + c.bonus, "Punkte" if T.de() else "points"]), 22, 440))
 	for k in [["material", c.mat], ["trait", c.trait], ["seal", c.seal]]:
 		if k[1] != "":

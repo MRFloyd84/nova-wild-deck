@@ -121,7 +121,7 @@ func _build() -> void:
 	readout = Ui.vbox(4)
 	readout.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	table.add_child(readout)
-	l_hand = Ui.label("", 26, Ui.BONE, Ui.pixel)
+	l_hand = Ui.label("", 26, Ui.BONE, Ui.bold)
 	l_hand.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	readout.add_child(l_hand)
 	var rh := Ui.hbox(10)
@@ -636,7 +636,7 @@ func _source_pos(e: Dictionary) -> Vector2:
 	var c := _find_card(e.get("card", -1))
 	if c:
 		c.punch(0.8)
-		return c.home + Vector2(60, 172 if c in played_views and e.k != "again" else -6)
+		return c.home + Vector2(60, (90 if e.k == "again" else 172) if c in played_views else -6)
 	return Vector2(size.x / 2, 300)
 
 
@@ -723,7 +723,7 @@ func _pulse(c: Control) -> void:
 
 
 func _float(t: String, p: Vector2, col: Color, fs: int) -> void:
-	var l := Ui.label(t, fs, col.lightened(0.2), Ui.pixel)
+	var l := Ui.label(t, fs, col.lightened(0.2), Ui.pixel if t.length() < 2 or t[1].is_valid_int() or t[0].is_valid_int() else Ui.bold)
 	l.add_theme_color_override("font_outline_color", Ui.BG)
 	l.add_theme_constant_override("outline_size", 12)
 	fx.add_child(l)
@@ -811,7 +811,7 @@ func _tap_link(l: LinkView) -> void:
 	var p := Ui.panel(Color(Content.shop.classes[r.pair[0]].color))
 	var v := Ui.vbox(12)
 	p.add_child(v)
-	v.add_child(Ui.label(T.n(r), 32, Ui.BONE, Ui.pixel))
+	v.add_child(Ui.label(T.n(r), 32, Ui.BONE, Ui.bold))
 	v.add_child(Ui.label("%s + %s" % [T.n(Content.shop.classes[r.pair[0]]), T.n(Content.shop.classes[r.pair[1]])], 20, Color(Content.shop.classes[r.pair[1]].color)))
 	v.add_child(Ui.rich(T.desc(r, run.passive("luck")), 22, 480))
 	main.popup(p)

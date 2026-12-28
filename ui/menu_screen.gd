@@ -10,7 +10,7 @@ var box: VBoxContainer
 func _ready() -> void:
 	title = Ui.vbox(-6)
 	title.add_child(Ui.label("NOVA", 132, Ui.AMBER, Ui.pixel))
-	title.add_child(Ui.label("W I L D   D E C K", 40, Ui.CYAN, Ui.pixel))
+	title.add_child(Ui.label("W I L D   D E C K", 42, Ui.CYAN, Ui.bold))
 	add_child(title)
 	for i in 5:
 		var c := CardView.make({"id": i, "r": [14, 13, 12, 11, 10][i], "s": [1, 0, 2, 3, 1][i], "mat": ["", "crystal", "", "gold", "plasma"][i], "trait": "", "seal": ["", "", "time", "", ""][i], "bonus": 0, "wear": 0, "guard": 0})

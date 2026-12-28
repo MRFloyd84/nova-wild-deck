@@ -5,6 +5,7 @@ extends SceneTree
 var shots := ""
 var main
 var n := 0
+var bad := 0
 
 
 func _init() -> void:
@@ -25,12 +26,44 @@ func shot(name: String) -> void:
 	root.get_texture().get_image().save_png("%s/%02d_%s.png" % [shots, n, name])
 
 
+func _ev(p: Vector2, down: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.position = root.get_final_transform() * p
+	e.pressed = down
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+	await process_frame
+
+
+func touch(p: Vector2) -> void:
+	await press(p, 0.06)
+
+
+func press(p: Vector2, t: float) -> void:
+	await _ev(p, true)
+	await pause_(t)
+	await _ev(p, false)
+	await pause_(0.3)
+
+
+func drag(a: Vector2, b: Vector2) -> void:
+	await _ev(a, true)
+	for i in 12:
+		var e := InputEventScreenDrag.new()
+		e.position = root.get_final_transform() * a.lerp(b, (i + 1) / 12.0)
+		e.relative = root.get_final_transform().basis_xform((b - a) / 12.0)
+		Input.parse_input_event(e)
+		Input.flush_buffered_events()
+		await process_frame
+	await _ev(b, false)
+	await pause_(0.5)
+
+
 func check(c: bool, what: String) -> void:
 	if not is_instance_valid(main): return
 	if not c:
 		printerr("UI-FEHLER: ", what)
-		quit(1)
-		await process_frame
+		bad += 1
 
 
 func _go() -> void:
@@ -71,6 +104,36 @@ func _go() -> void:
 	g.sync()
 	await pause_(1.2)
 	await shot("runde")
+	# Echte Berührungen durch die ganze Eingabekette
+	var c0: Control = g.hand_views[g.order[7]]
+	await touch(c0.get_global_transform() * Vector2(60, 60))
+	check(c0.selected, "Antippen wählt Karte aus")
+	await touch(c0.get_global_transform() * Vector2(60, 60))
+	check(not c0.selected, "Zweites Antippen hebt Auswahl auf")
+	var last: int = g.order[7]
+	await drag(c0.get_global_transform() * Vector2(60, 60), g.hand_views[g.order[2]].get_global_transform() * Vector2(50, 60))
+	check(run.hand.find(last) < 4 and run.sort_mode == "manual", "Handkarte per Ziehen verschoben")
+	run.set_sort("rank")
+	g.sync()
+	var a0: Control = g.anom_views[run.anomalies[0].uid]
+	var u0: int = a0.uid
+	await drag(a0.get_global_transform() * Vector2(60, 60), g.anom_views[run.anomalies[2].uid].get_global_transform() * Vector2(60, 60))
+	check(run.anomalies[2].uid == u0, "Anomalie per Ziehen verschoben")
+	run.move_anomaly(2, 0)
+	g.sync()
+	await touch(a0.get_global_transform() * Vector2(60, 60))
+	await pause_(0.2)
+	check(main.popups.size() == 1, "Antippen öffnet Details")
+	main._back()
+	check(main.popups.is_empty(), "Zurück schließt Details")
+	await touch(g.b_menu.get_global_rect().get_center())
+	await pause_(0.2)
+	check(main.popups.size() == 1, "Pausentaste reagiert")
+	main._back()
+	await press(g.hand_views[g.order[0]].get_global_transform() * Vector2(40, 60), 0.6)
+	check(main.popups.size() == 1, "Langes Drücken zeigt Kartendetails")
+	main._back()
+	await pause_(0.5)
 	for i in 3: g._tap_card(g.hand_views[g.order[i]])
 	await pause_(0.4)
 	await shot("auswahl")
@@ -190,7 +253,8 @@ func _go() -> void:
 	print("UI-Durchlauf: %d Schritte, Ende in Sektor %d (%s)" % [steps, run.sector, run.phase])
 	SaveStore.remove(Meta.RUN_FILE)
 	SaveStore.remove(Meta.META_FILE)
-	quit(0)
+	print("UI-Prüfungen fehlgeschlagen: %d" % bad)
+	quit(1 if bad else 0)
 
 
 class SeedRngHelper:

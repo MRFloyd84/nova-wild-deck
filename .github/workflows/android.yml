@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 env:
   GODOT: "4.8-stable"
@@ -65,6 +65,7 @@ jobs:
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/key.jks"
             pw="$KEYSTORE_PW"
+            echo "KEYED=1" >> "$GITHUB_ENV"
             echo "Signatur: dauerhafter Schlüssel aus den Repository-Secrets"
           else
             pw="$(openssl rand -hex 16)"
@@ -107,3 +108,33 @@ jobs:
             build/
             *.log
           if-no-files-found: warn
+
+      # Ohne hinterlegten Schlüssel: APK auf dem Branch "ci-apk" ablegen, damit sie außerhalb signiert werden kann.
+      # Der Branch besteht immer nur aus einem einzigen Commit.
+      - name: Unsignierte Ablage
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && env.KEYED != '1'
+        run: |
+          d="$(mktemp -d)"
+          cp build/* "$d"/
+          cd "$d"
+          git init -q -b ci-apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Build ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-apk
+
+      # Mit Schlüssel: Release anlegen, sobald sich die Versionsnummer ändert.
+      - name: Release
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && env.KEYED == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot)"
+          if gh release view "v$v" >/dev/null 2>&1; then
+            echo "Release v$v besteht schon."
+          else
+            cp build/nova-wild-deck.apk "nova-wild-deck-$v.apk"
+            awk -v v="$v" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md > notes.md
+            gh release create "v$v" "nova-wild-deck-$v.apk" --target "$GITHUB_SHA" --title "NOVA – Wild Deck $v" --notes-file notes.md
+          fi

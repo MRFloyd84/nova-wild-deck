@@ -1,0 +1,62 @@
+# Architektur
+
+## Schichten
+
+| Ordner | Aufgabe | Kennt die Oberfläche? |
+|---|---|---|
+| `core/` | Große Zahlen, Zufall, Speichern, Statistik | nein |
+| `game/` | Regeln: Poker, Wertung, Resonanz, Shop, Verbrauchskarten, Durchlauf | nein |
+| `data/` | Alle Inhalte und Werte als JSON | – |
+| `ui/` | Bildschirme, Karten, Ton. Liest `RunState` und spielt Ereignisse ab | – |
+| `tests/`, `sim/` | Regeltests, Oberflächentest, Bots | – |
+
+## Ablauf einer Aktion
+
+1. Die Oberfläche ruft eine Methode von `RunState`, `Shop` oder `Items`.
+2. Die Aktion prüft ihre Eingaben, verändert den Zustand sofort und vollständig und liefert eine Ereignisliste.
+3. Der Zustand wird gespeichert.
+4. Erst danach spielt `GameScreen` die Ereignisse als Animation ab.
+
+Deshalb kann eine abgebrochene Animation weder Karten verlieren noch Belohnungen verdoppeln.
+
+## Zuordnung der geforderten Komponenten
+
+| Anforderung | Umsetzung |
+|---|---|
+| GameManager | `ui/main.gd` |
+| RunManager, DeckManager, HandManager, BossManager, EconomyManager | `game/run_state.gd` |
+| PokerEvaluator | `game/poker.gd` |
+| ScoreCalculator, EffectResolver, AnomalyManager | `game/scoring.gd` |
+| ResonanceManager | `game/resonance.gd` |
+| ShopManager | `game/shop.gd` |
+| SaveManager | `core/save_store.gd` |
+| StatisticsManager, ProgressionManager | `core/meta.gd` (Freischaltungen folgen in 0.5.0) |
+| AudioManager | `ui/sound.gd` |
+| LocalizationManager | `ui/loc.gd` |
+| SeedManager | `core/seed_rng.gd` |
+
+## Effekte
+
+Eine Anomalie besteht nur aus Daten:
+
+```json
+{"id": "redshift", "r": 0, "cls": ["energy"], "art": "redshift",
+ "de": ["Rotverschiebung", "Jedes gewertete <c>Herz</> gibt <m>+{0} Mult</>."],
+ "fx": [{"on": "card", "if": [["suit", 1]], "do": "mult", "v": 3}]}
+```
+
+- **Auslöser `on`:** `round_start`, `before`, `retrigger`, `card`, `held`, `hand`, `after`, `discard_card`, `card_destroyed`, `consumable`, `item_bought`, `item_sold`, `round_won`, `boss_defeated`, `shop_enter`
+- **Bedingungen `if`:** siehe `Scoring._cond`
+- **Wirkung `do`:** siehe `Scoring._apply`
+- **Wert `v`:** Zahl oder `[Basis, je Einheit, Zähler, Obergrenze]`, Zähler siehe `Scoring.counter`
+- **`{0}` im Text** zieht den Wert aus `fx[0]`. Text und Regel können so nicht auseinanderlaufen.
+
+Die feste Reihenfolge steht im Kopf von `game/scoring.gd`. Effekte lösen nie neue Effekte derselben Art aus, Wiederholungen sind je Karte auf 12 begrenzt, Ereignislisten auf 4000 Einträge.
+
+## Zufall
+
+SplitMix64 mit sieben getrennten Strömen, unabhängig von der Godot-Version. Der Zustand jedes Stroms wird mitgespeichert.
+
+## Speichern
+
+`MAGIC + SHA-256 + Daten`. Geschrieben wird in eine Temp-Datei, die gegengelesen und dann umbenannt wird; die vorige Fassung bleibt als `.bak`. Beim Laden gilt: Hauptdatei, sonst vollständige Temp-Datei, sonst Sicherung. `SaveStore.VERSION` und `migrate()` heben alte Stände an. Objekte werden beim Einlesen nicht akzeptiert, auch nicht aus importierten Sicherungen.

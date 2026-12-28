@@ -196,6 +196,7 @@ func close(h: Control) -> void:
 	if not popups.has(h):
 		return
 	popups.erase(h)
+	h.visible = false
 	var cb: Callable = h.get_meta("on_close")
 	h.queue_free()
 	if cb.is_valid():
