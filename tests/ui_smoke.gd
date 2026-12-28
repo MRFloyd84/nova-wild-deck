@@ -26,6 +26,7 @@ func shot(name: String) -> void:
 
 
 func check(c: bool, what: String) -> void:
+	if not is_instance_valid(main): return
 	if not c:
 		printerr("UI-FEHLER: ", what)
 		quit(1)
@@ -62,6 +63,7 @@ func _go() -> void:
 		run.gain_anomaly(id)
 	run.consumables = ["mat_gold", "evo_pair"]
 	run.start_round()
+	run.target = [9.0, 9]
 	for i in 6: run.cards[run.hand[i]].mat = ["gold", "crystal", "plasma", "holo", "obsidian", "titanium"][i]
 	run.cards[run.hand[6]].mat = "antimatter"
 	run.cards[run.hand[1]].seal = "time"

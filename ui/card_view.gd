@@ -98,7 +98,7 @@ func _draw() -> void:
 			else:
 				draw_texture_rect(suit_tex, Rect2(p - Vector2(9, 9), Vector2(18, 18)), false, col)
 	# Eckwert
-	var f := Ui.pixel
+	var f := Ui.ranks
 	var fs := 40 if r.length() == 1 else 34
 	draw_string_outline(f, Vector2(9, 41), r, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, ink)
 	draw_string(f, Vector2(9, 41), r, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
@@ -107,9 +107,9 @@ func _draw() -> void:
 			draw_texture_rect(suit_tex, Rect2(Vector2(10, 47) + o, Vector2(18, 18)), false, ink)
 		draw_texture_rect(suit_tex, Rect2(10, 47, 18, 18), false, col)
 	if card.seal != "":
-		draw_texture_rect(Ui.tex("seal_" + card.seal), Rect2(82, 6, 32, 32), false)
+		draw_texture_rect(Ui.tex("seal_" + card.seal), Rect2(5, 70, 30, 30), false)
 	if card.trait != "" and not wild:
-		draw_texture_rect(Ui.tex("trait_" + card.trait), Rect2(8, 134, 26, 26), false)
+		draw_texture_rect(Ui.tex("trait_" + card.trait), Rect2(7, 104, 26, 26), false)
 	if card.bonus > 0:
 		var t := "+%d" % card.bonus
 		var w := Ui.pixel.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
@@ -117,7 +117,7 @@ func _draw() -> void:
 		draw_string(Ui.pixel, Vector2(106 - w, 156), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Ui.CYAN)
 	if card.mat == "crystal":
 		for i in 4:
-			draw_rect(Rect2(9, 74 + i * 9, 6, 6), Color.WHITE if i < 4 - int(card.wear) else Color(0, 0, 0, 0.5))
+			draw_rect(Rect2(9 + i * 9, 152, 6, 6), Color.WHITE if i < 4 - int(card.wear) else Color(0, 0, 0, 0.5))
 	if debuffed:
 		draw_rect(Rect2(6, 6, 108, 156), Color(0.03, 0.03, 0.04, 0.66))
 		draw_line(Vector2(22, 34), Vector2(98, 134), Ui.CORAL, 5)

@@ -48,12 +48,14 @@ jobs:
       - name: Tests
         run: |
           godot --headless --path . -s tests/run_tests.gd -- --full 2>&1 | tee tests.log
-          exit ${PIPESTATUS[0]}
+          test ${PIPESTATUS[0]} -eq 0
+          ! grep "SCRIPT ERROR" tests.log
 
       - name: Oberfläche durchspielen
         run: |
-          godot --headless --path . -s tests/ui_smoke.gd 2>&1 | tee ui.log
-          exit ${PIPESTATUS[0]}
+          timeout 300 godot --headless --path . -s tests/ui_smoke.gd 2>&1 | tee ui.log
+          test ${PIPESTATUS[0]} -eq 0
+          ! grep "SCRIPT ERROR" ui.log
 
       - name: Signatur vorbereiten
         env:

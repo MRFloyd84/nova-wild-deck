@@ -26,6 +26,7 @@ var readout: Control
 var l_hand: Label
 var l_p: Label
 var l_m: Label
+var row_pm: Control
 var box_p: PanelContainer
 var box_m: PanelContainer
 var l_prev: Label
@@ -57,6 +58,12 @@ func _ready() -> void:
 		_help()
 
 
+func _process(_dt: float) -> void:
+	# Container wachsen beim Umbruch kurz über ihr Ziel hinaus; hier wird die Größe gehalten.
+	if sheet.visible:
+		sheet.size = Vector2(size.x, size.y - 228)
+
+
 func _help() -> void:
 	var p := Ui.panel(Ui.AMBER)
 	var v := Ui.vbox(12)
@@ -83,7 +90,7 @@ func _build() -> void:
 	add_child(beam)
 	l_score = Ui.label("0", 38, Ui.BONE, Ui.pixel)
 	add_child(l_score)
-	l_target = Ui.label("", 23, Ui.DIM, Ui.pixel)
+	l_target = Ui.label("", 23, Ui.DIM.lightened(0.2), Ui.bold)
 	l_target.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(l_target)
 	lumen_box = Ui.lumen(0, 36)
@@ -102,7 +109,7 @@ func _build() -> void:
 	bh.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	boss_icon = Ui.icon("boss_core", Vector2(64, 64))
 	bh.add_child(boss_icon)
-	boss_text = Ui.rich("", 16)
+	boss_text = Ui.rich("", 18)
 	boss_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bh.add_child(boss_text)
 	boss_box.add_child(bh)
@@ -120,6 +127,7 @@ func _build() -> void:
 	var rh := Ui.hbox(10)
 	rh.alignment = BoxContainer.ALIGNMENT_CENTER
 	readout.add_child(rh)
+	row_pm = rh
 	box_p = _num_box(Ui.CYAN)
 	l_p = box_p.get_child(0)
 	box_m = _num_box(Ui.CORAL)
@@ -184,7 +192,7 @@ func layout() -> void:
 	rail.position = Vector2(0, 76)
 	rail.size = Vector2(w, 142)
 	boss_box.position = Vector2(0, 234)
-	boss_box.size = Vector2(minf(330, w * 0.27), 88)
+	boss_box.size = Vector2(minf(350, w * 0.29), 104)
 	readout.size = Vector2(420, 90)
 	readout.position = Vector2((w - 420) / 2, 226)
 	l_prev.size = Vector2(500, 30)
@@ -222,6 +230,8 @@ func _place_hand() -> void:
 
 func _place_rail() -> void:
 	var n := run.anomalies.size()
+	for a in run.anomalies:
+		if not anom_views.has(a.uid): return
 	var cw := 100.0
 	var cons := maxf(1, run.stat("cons_slots"))
 	var cgap := minf(104.0, 330.0 / cons)
@@ -414,12 +424,10 @@ func _readout() -> void:
 	if sel.is_empty():
 		l_hand.text = T.t("pick_cards")
 		l_hand.modulate = Color(1, 1, 1, 0.55)
-		box_p.visible = false
-		box_m.visible = false
+		row_pm.visible = false
 		return
 	l_hand.modulate = Color.WHITE
-	box_p.visible = true
-	box_m.visible = true
+	row_pm.visible = true
 	var ids := order.filter(func(i): return i in sel)
 	var e := Poker.evaluate(ids.map(func(i): return run.cards[i]))
 	var h: Dictionary = Content.hand[e.id]
@@ -529,7 +537,7 @@ func _on_play() -> void:
 		played_views.append(v)
 		v.draggable = false
 		v.selected = false
-		v.home = Vector2(size.x / 2 + (i - (n - 1) / 2.0) * 112 - 60, 316 - (10 if i in scoring else -10))
+		v.home = Vector2(size.x / 2 + (i - (n - 1) / 2.0) * 112 - 60, 326 - (9 if i in scoring else -9))
 		v.home_rot = 0.0
 		v.home_scale = 0.88
 		v.delay = i * 0.04
@@ -628,7 +636,7 @@ func _source_pos(e: Dictionary) -> Vector2:
 	var c := _find_card(e.get("card", -1))
 	if c:
 		c.punch(0.8)
-		return c.home + Vector2(60, -8)
+		return c.home + Vector2(60, 172 if c in played_views and e.k != "again" else -6)
 	return Vector2(size.x / 2, 300)
 
 
@@ -649,8 +657,7 @@ func _events(ev: Array) -> void:
 		var v: float = e.v if (e.v is float or e.v is int) else 0.0
 		match e.k:
 			"base":
-				box_p.visible = true
-				box_m.visible = true
+				row_pm.visible = true
 				l_hand.modulate = Color.WHITE
 				l_hand.text = "%s  ·  %s %d" % [T.n(Content.hand[e.hand]), T.t("level"), e.lvl]
 				_pm_ev(e)
@@ -1073,7 +1080,7 @@ func _sheet_briefing() -> void:
 	var d := Ui.button("%s\n%d" % [T.t("deck"), run.cards.size()], Ui.LINE.lightened(0.35), 20, Vector2(140, 80))
 	d.pressed.connect(deck_view)
 	side.add_child(d)
-	var t := Ui.button(T.t("hand_table").left(12) + ("-\n" + T.t("hand_table").substr(12) if T.t("hand_table").length() > 12 else ""), Ui.LINE.lightened(0.35), 18, Vector2(140, 80))
+	var t := Ui.button(T.t("hand_table"), Ui.LINE.lightened(0.35), 17, Vector2(140, 80))
 	t.pressed.connect(func():
 		var q := Ui.panel()
 		q.add_child(Screens.hand_table(main, run))
@@ -1110,17 +1117,19 @@ func _sheet_reward() -> void:
 
 
 func _offer(it: Dictionary, i: int) -> Control:
+	var k := clampf((size.x - 330.0) / (run.shop_items.size() * 134.0), 0.8, 1.3)
 	var w := Control.new()
-	w.custom_minimum_size = Vector2(132, 226)
+	w.custom_minimum_size = Vector2(130 * k, 172 * k + 46)
 	var iv := ItemView.make(it.kind, it.id)
-	iv.home = Vector2(6, 4)
+	iv.home = Vector2(65 * k - 60, 84 * k - 84)
+	iv.home_scale = k
 	iv.sold = it.sold
 	iv.snap()
 	iv.float_amp = 0.0 if it.sold else 2.0
 	w.add_child(iv)
 	var pr: Control = Ui.lumen(it.price, 26) if not it.sold else Ui.label(T.t("sold"), 18, Ui.DIM)
-	pr.position = Vector2(0, 182)
-	pr.size = Vector2(132, 34)
+	pr.position = Vector2(0, 172 * k + 6)
+	pr.size = Vector2(130 * k, 34)
 	if it.sold: pr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	elif run.money < it.price: pr.modulate = Color(1, 1, 1, 0.45)
 	w.add_child(pr)
@@ -1168,7 +1177,7 @@ func _sheet_shop() -> void:
 		Sound.play("reroll")
 		_commit()
 		for i in sheet_views.size():
-			sheet_views[i].scale = Vector2(0.1, 1.0))
+			sheet_views[i].scale = Vector2(0.1, sheet_views[i].home_scale))
 	side.add_child(rr)
 	var dk := Ui.button("%s %d" % [T.t("deck"), run.cards.size()], Ui.LINE.lightened(0.35), 20, Vector2(190, 62))
 	dk.pressed.connect(deck_view)

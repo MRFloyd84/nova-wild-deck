@@ -91,9 +91,9 @@ func _draw() -> void:
 func _draw_name(t: String) -> void:
 	var f := Ui.bold
 	if _lines.is_empty() or _lines[0] != t:
-		var size_ := 17
+		var size_ := 19
 		var parts := [t]
-		while size_ > 11:
+		while size_ > 12:
 			parts = _split(t, f, size_)
 			var ok := parts.size() <= 2
 			for p in parts:
@@ -124,8 +124,8 @@ static func _split(t: String, f: Font, fs: int) -> Array:
 				bw = m
 				best = [a, b]
 		return best
-	if fs <= 14 and t.length() > 13:
-		for cut in ["bevölkerung", "materie", "ansammlung", "wahrscheinlich", "keitsfeld", "organismus", "strahlung", "aufnahme", "teilung", "stamm", "pigment", "sprung", "kristallisation", "verschiebung", "beobachter", "universum", "problem", "vertrag", "fresser", "gänger", "teleskop", "scanner", "speicher", "schiene", "paradoxon", "schicht", "reaktion", "kammer", "position", "sturm"]:
+	if t.length() > 10:
+		for cut in ["rauschen", "kiste", "bevölkerung", "materie", "ansammlung", "wahrscheinlich", "keitsfeld", "organismus", "strahlung", "aufnahme", "teilung", "stamm", "pigment", "sprung", "kristallisation", "verschiebung", "beobachter", "universum", "problem", "vertrag", "fresser", "gänger", "teleskop", "scanner", "speicher", "schiene", "paradoxon", "schicht", "reaktion", "kammer", "position", "sturm"]:
 			var i := t.to_lower().find(cut)
 			if i > 3:
 				return [t.left(i) + "-", t.substr(i)]

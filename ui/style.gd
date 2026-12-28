@@ -14,10 +14,20 @@ const CORAL := Color("ff6f61")
 const AMBER := Color("ffb454")
 const MINT := Color("63d2a4")
 
-static var pixel: Font = preload("res://assets/fonts/pixel.ttf")
+## Eigene, gut unterscheidbare Ziffern; Buchstaben kommen aus der Pixelschrift dahinter.
+static var pixel: Font = _digits()
 static var text: Font = preload("res://assets/fonts/text.ttf")
 static var bold: Font = preload("res://assets/fonts/bold.ttf")
 static var _tex := {}
+
+
+static var ranks: Font = preload("res://assets/fonts/ranks.ttf")
+
+
+static func _digits() -> Font:
+	var f: FontFile = load("res://assets/fonts/digits.ttf")
+	f.fallbacks = [load("res://assets/fonts/pixel.ttf")]
+	return f
 
 
 static func tex(name: String) -> Texture2D:
