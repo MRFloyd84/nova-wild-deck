@@ -142,7 +142,7 @@ static func _use(r: RunState, i: int, st: String, rnd: SeedRng) -> void:
 
 static func worth(r: RunState, id: String, st: String) -> float:
 	var d: Dictionary = Content.anomalies[id]
-	var w := 1.0 + d.r * 1.2
+	var w: float = 1.0 + d.r * 1.2
 	for f in d.fx:
 		if f["do"] == "xmult": w += 2.5 if r.sector > 2 else 1.0
 		if f["do"] == "mult": w += 1.5 if st != "mult" else 3.0
@@ -174,7 +174,7 @@ static func _shop(r: RunState, st: String, rnd: SeedRng) -> void:
 					var worst := -1
 					var ww := worth(r, it.id, st) - 0.8
 					for a in r.anomalies:
-						var w := worth(r, a.id, st) + a.n * 0.2
+						var w: float = worth(r, a.id, st) + a.n * 0.2
 						if w < ww:
 							ww = w
 							worst = a.uid

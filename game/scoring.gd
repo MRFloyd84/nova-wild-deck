@@ -61,7 +61,7 @@ static func play_hand(run: RunState, ids: Array) -> Dictionary:
 	run.hands_left -= 1
 	run.hands_used += 1
 	run.plays[x.hid] += 1
-	var blocked := (rule == "first_zero" and run.hands_used == 1) or (rule == "ban_hand" and x.hid == run.bosses.hand) \
+	var blocked: bool = (rule == "first_zero" and run.hands_used == 1) or (rule == "ban_hand" and x.hid == run.bosses.hand) \
 		or (rule == "unique" and x.hid in run.round_types)
 	run.round_types.append(x.hid)
 	if not run.preview:
