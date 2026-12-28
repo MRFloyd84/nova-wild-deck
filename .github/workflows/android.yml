@@ -1,0 +1,107 @@
+name: Tests und Android-APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GODOT: "4.8-stable"
+  GODOT_DIR: "4.8.stable"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Godot laden und Prüfsummen vergleichen
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          base="https://github.com/godotengine/godot/releases/download/${GODOT}"
+          curl -fsSLO "$base/Godot_v${GODOT}_linux.x86_64.zip"
+          curl -fsSLO "$base/Godot_v${GODOT}_export_templates.tpz"
+          curl -fsSLO "$base/SHA512-SUMS.txt"
+          grep -E "Godot_v${GODOT}_(linux.x86_64.zip|export_templates.tpz)$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "Godot_v${GODOT}_linux.x86_64.zip"
+          sudo mv "Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
+          t=~/.local/share/godot/export_templates/${GODOT_DIR}
+          mkdir -p "$t"
+          unzip -q -j "Godot_v${GODOT}_export_templates.tpz" "templates/android_*" "templates/version.txt" -d "$t"
+          cat "$t/version.txt"
+
+      - name: Projekt importieren
+        run: |
+          godot --headless --path . --import 2>&1 | tee import.log
+          ! grep -E "SCRIPT ERROR|Parse Error" import.log
+
+      - name: Tests
+        run: |
+          godot --headless --path . -s tests/run_tests.gd -- --full 2>&1 | tee tests.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Oberfläche durchspielen
+        run: |
+          godot --headless --path . -s tests/ui_smoke.gd 2>&1 | tee ui.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Signatur vorbereiten
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/key.jks"
+            pw="$KEYSTORE_PW"
+            echo "Signatur: dauerhafter Schlüssel aus den Repository-Secrets"
+          else
+            pw="$(openssl rand -hex 16)"
+            keytool -genkeypair -keystore "$RUNNER_TEMP/key.jks" -storepass "$pw" -keypass "$pw" -alias nova \
+              -keyalg RSA -keysize 4096 -validity 30 -dname "CN=NOVA CI Wegwerfschluessel"
+            echo "::warning::Kein Schlüssel hinterlegt. Diese APK trägt eine Wegwerf-Signatur und lässt sich nicht als Update installieren."
+          fi
+          echo "::add-mask::$pw"
+          {
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$RUNNER_TEMP/key.jks"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=nova"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$pw"
+          } >> "$GITHUB_ENV"
+          mkdir -p ~/.config/godot
+          cat > ~/.config/godot/editor_settings-4.8.tres <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          EOF
+
+      - name: APK bauen
+        run: |
+          mkdir -p build
+          godot --headless --path . --export-release Android build/nova-wild-deck.apk 2>&1 | tee export.log
+          test -s build/nova-wild-deck.apk
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$bt/apksigner" verify --verbose --print-certs build/nova-wild-deck.apk | tee build/pruefung.txt
+          "$bt/aapt2" dump badging build/nova-wild-deck.apk | tee -a build/pruefung.txt
+          "$bt/zipalign" -c -P 16 -v 4 build/nova-wild-deck.apk | tail -1 | tee -a build/pruefung.txt
+          unzip -l build/nova-wild-deck.apk | tail -1 | tee -a build/pruefung.txt
+          cp "$bt/lib/apksigner.jar" build/
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nova-wild-deck-apk
+          path: |
+            build/
+            *.log
+          if-no-files-found: warn

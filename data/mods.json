@@ -1,0 +1,22 @@
+{"material":[
+{"id":"gold","de":["Gold","Liegt sie am Rundenende auf der Hand: <l>+3 Lumen</>."],"en":["Gold","In hand when the round ends: <l>+3 lumen</>."]},
+{"id":"crystal","de":["Kristall","<x>×1,8 Mult</> bei Wertung. Zerspringt nach 4 Wertungen."],"en":["Crystal","<x>×1.8 mult</> when scored. Shatters after 4 scorings."]},
+{"id":"plasma","de":["Plasma","<m>+3 Mult</> für jede Plasmakarte in der gespielten Hand."],"en":["Plasma","<m>+3 mult</> for each plasma card in the played hand."]},
+{"id":"obsidian","de":["Obsidian","<p>+60 Punkte</>, hat aber keine Farbe."],"en":["Obsidian","<p>+60 points</>, but has no suit."]},
+{"id":"titanium","de":["Titan","Auf der Hand gehalten: <x>×1,3 Mult</>. Unzerstörbar."],"en":["Titanium","Held in hand: <x>×1.3 mult</>. Indestructible."]},
+{"id":"holo","de":["Holografisch","Zählt als <c>jede Farbe</>. <m>+3 Mult</>."],"en":["Holographic","Counts as <c>every suit</>. <m>+3 mult</>."]},
+{"id":"antimatter","de":["Antimaterie","<x>×3 Mult</> bei Wertung, vernichtet sich danach."],"en":["Antimatter","<x>×3 mult</> when scored, then annihilates itself."]}],
+"trait":[
+{"id":"charged","de":["Geladen","<p>+25 Punkte</>."],"en":["Charged","<p>+25 points</>."]},
+{"id":"polarized","de":["Polarisiert","<m>+5 Mult</>."],"en":["Polarized","<m>+5 mult</>."]},
+{"id":"resonant","de":["Schwingend","<x>×1,25 Mult</>."],"en":["Oscillating","<x>×1.25 mult</>."]},
+{"id":"wild","de":["Superposition","Zählt als <c>jeder Kartenwert</>."],"en":["Superposition","Counts as <c>every rank</>."]},
+{"id":"lucrative","de":["Ergiebig","<l>+1 Lumen</> bei Wertung."],"en":["Lucrative","<l>+1 lumen</> when scored."]},
+{"id":"anchored","de":["Verankert","Übersteht die nächsten <c>3 Zerstörungen</>. <p>+15 Punkte</>."],"en":["Anchored","Survives the next <c>3 destructions</>. <p>+15 points</>."]},
+{"id":"evolving","de":["Mutierend","Bei jeder Wertung dauerhaft <p>+6 Punkte</>."],"en":["Evolving","Permanently gains <p>+6 points</> each time it scores."]}],
+"seal":[
+{"id":"time","de":["Zeitsiegel","Wird <c>einmal erneut</> ausgelöst."],"en":["Time Seal","Triggers <c>one more time</>."]},
+{"id":"energy","de":["Energiesiegel","Beim Abwerfen entsteht eine <c>Transmutationskarte</>, wenn Platz ist."],"en":["Energy Seal","Creates a <c>transmutation card</> when discarded if there is room."]},
+{"id":"gravity","de":["Gravitationssiegel","Wird in jeder Runde <c>zuerst gezogen</>. <m>+2 Mult</>."],"en":["Gravity Seal","Is always <c>drawn first</> each round. <m>+2 mult</>."]},
+{"id":"chaos","de":["Chaossiegel","Zufällig <p>+50 Punkte</>, <m>+9 Mult</>, <l>+2 Lumen</> oder <x>×1,5 Mult</>."],"en":["Chaos Seal","Randomly <p>+50 points</>, <m>+9 mult</>, <l>+2 lumen</> or <x>×1.5 mult</>."]},
+{"id":"quantum","de":["Quantensiegel","Mit Chance <c>1:5</> steigt die gespielte Kombination um eine Stufe."],"en":["Quantum Seal","<c>1:5</> chance to level up the played hand."]}]}

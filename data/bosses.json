@@ -1,0 +1,18 @@
+[
+{"id":"silence","min":1,"rule":"debuff_suit","art":"b_silence","de":["Die Stille","<c>{suit}</> wird nicht gewertet."],"en":["The Silence","<c>{suit}</> does not score."]},
+{"id":"warden","min":1,"rule":"hands","v":-1,"art":"b_warden","de":["Der Wächter","<c>1 Hand weniger</> in dieser Runde."],"en":["The Warden","<c>1 fewer hand</> this round."]},
+{"id":"mirror","min":1,"rule":"reverse","art":"b_mirror","de":["Der Spiegel","Karten und Anomalien werden <c>von rechts nach links</> gewertet. Karten geben nur die <c>halben Punkte</>."],"en":["The Mirror","Cards and anomalies score <c>right to left</>. Cards only give <c>half points</>."]},
+{"id":"collapse","min":2,"rule":"collapse","v":0.4,"art":"b_collapse","de":["Der Kollaps","<c>40 %</> deines Decks fehlen in dieser Runde."],"en":["The Collapse","<c>40%</> of your deck is missing this round."]},
+{"id":"void","min":2,"rule":"first_zero","art":"b_void","de":["Die Leere","Die <c>erste Hand</> erzielt keine Punkte."],"en":["The Void","The <c>first hand</> scores nothing."]},
+{"id":"censor","min":1,"rule":"ban_hand","art":"b_censor","de":["Der Zensor","<c>{hand}</> erzielt keine Punkte."],"en":["The Censor","<c>{hand}</> scores nothing."]},
+{"id":"paradox","min":2,"rule":"unique","art":"b_paradox","de":["Das Paradoxon","Jede Kombination zählt in dieser Runde <c>nur einmal</>."],"en":["The Paradox","Each hand type counts <c>only once</> this round."]},
+{"id":"pulsar","min":2,"rule":"pulse","v":[0.6,1.4],"art":"b_pulsar","de":["Der Pulsar","Der Mult wechselt pro Hand zwischen <x>×0,6</> und <x>×1,4</>. Start: ×0,6."],"en":["The Pulsar","Mult alternates between <x>×0.6</> and <x>×1.4</> each hand. Starts at ×0.6."]},
+{"id":"rising","min":2,"rule":"rising","v":0.12,"art":"b_rising","de":["Der Ereignisdruck","Das Ziel steigt nach jeder Hand um <c>12 %</>."],"en":["The Rising Pressure","The target rises by <c>12%</> after every hand."]},
+{"id":"timekeeper","min":1,"rule":"tax_discard","art":"b_time","de":["Der Zeitwächter","Jede gespielte Hand kostet zusätzlich <c>einen Abwurf</>, solange du noch einen hast."],"en":["The Timekeeper","Every played hand also costs <c>one discard</> while you have any left."]},
+{"id":"toll","min":1,"rule":"toll","v":1,"art":"b_toll","de":["Der Zoll","Jede ausgespielte Karte kostet <l>1 Lumen</>, solange du welche hast."],"en":["The Toll","Every played card costs <l>1 lumen</> while you have any."]},
+{"id":"blind","min":1,"rule":"debuff_face","art":"b_blind","de":["Die Blende","<c>Bildkarten</> werden nicht gewertet."],"en":["The Shutter","<c>Face cards</> do not score."]},
+{"id":"magnet","min":2,"rule":"hand_size","v":-2,"art":"b_magnet","de":["Der Magnet","<c>2 Handkarten weniger</>."],"en":["The Magnet","<c>2 fewer cards</> in hand."]},
+{"id":"stasis","min":3,"rule":"stasis","art":"b_stasis","de":["Die Stasis","Pro Hand fällt <c>eine Anomalie</> aus. Welche, siehst du vorher."],"en":["The Stasis","<c>One anomaly</> is disabled each hand. You see which one beforehand."]},
+{"id":"damper","min":3,"rule":"halve_base","art":"b_damper","de":["Der Dämpfer","Basispunkte und Basismult der Kombination werden <c>halbiert</>."],"en":["The Damper","Base points and base mult of the hand are <c>halved</>."]},
+{"id":"core","min":8,"final":true,"rule":"core","v":0.12,"target":1.25,"art":"b_core","de":["Der Kern","Finaler Boss. Das Ziel steigt nach jeder Hand um <c>12 %</>, und pro Hand fällt <c>eine Anomalie</> aus."],"en":["The Core","Final boss. The target rises by <c>12%</> after each hand and <c>one anomaly</> is disabled per hand."]}
+]

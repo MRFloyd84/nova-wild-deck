@@ -1,0 +1,9 @@
+[
+{"id":"standard","art":"d_standard","de":["Standarddeck","52 Karten, <c>1 zusätzlicher Abwurf</> pro Runde."],"en":["Standard Deck","52 cards, <c>1 extra discard</> per round."],"mods":{"discards":1}},
+{"id":"economy","art":"d_economy","de":["Wirtschaftsdeck","Start mit <l>20 Lumen</>. Sparbonus bis <l>8</> statt 5. <c>1 Hand weniger</> pro Runde."],"en":["Trade Deck","Start with <l>20 lumen</>. Interest up to <l>8</> instead of 5. <c>1 fewer hand</> per round."],"money":20,"mods":{"interest_cap":3,"hands":-1}},
+{"id":"crystal","art":"d_crystal","de":["Kristalldeck","<c>8 zufällige Karten</> bestehen bereits aus Kristall."],"en":["Crystal Deck","<c>8 random cards</> already are crystal."],"mat":["crystal",8]},
+{"id":"minimal","art":"d_minimal","de":["Minimalistendeck","Nur <c>36 Karten</>: 2 bis 5 fehlen. <c>1 Handkarte weniger</>."],"en":["Minimalist Deck","Only <c>36 cards</>: 2 to 5 are missing. <c>1 fewer card</> in hand."],"skip_ranks":[2,3,4,5],"mods":{"hand_size":-1}},
+{"id":"gravity","art":"d_gravity","de":["Gravitationsdeck","<c>2 Handkarten mehr</>, dafür <c>1 Abwurf weniger</>."],"en":["Gravity Deck","<c>2 more cards</> in hand, but <c>1 fewer discard</>."],"mods":{"hand_size":2,"discards":-1}},
+{"id":"chaos","art":"d_chaos","de":["Chaosdeck","52 Karten mit <c>zufälligen Werten und Farben</>. 10 davon tragen ein zufälliges Material."],"en":["Chaos Deck","52 cards with <c>random ranks and suits</>. 10 of them carry a random material."],"random":true,"mat":["?",10]},
+{"id":"void","art":"d_void","de":["Leerendeck","Start mit <c>Nullpunkt</> und 44 Karten, aber nur <c>4 Anomalie-Slots</>."],"en":["Void Deck","Start with <c>Zero Point</> and 44 cards, but only <c>4 anomaly slots</>."],"remove":8,"anomalies":["zero_point"],"mods":{"slots":-1}}
+]

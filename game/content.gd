@@ -1,0 +1,69 @@
+class_name Content
+extends RefCounted
+## Lädt alle Spieldaten aus res://data. Einzige Quelle für Regeln, Werte und Texte.
+
+static var hands := []
+static var hand := {}
+static var anomalies := {}
+static var anomaly_order := []
+static var consumables := {}
+static var resonances := []
+static var resonance := {}
+static var bosses := {}
+static var decks := {}
+static var mods := {"material": {}, "trait": {}, "seal": {}}
+static var shop := {}
+static var balance := {}
+static var modules := {}
+static var packs := {}
+static var ready := false
+
+
+static func _json(path: String):
+	var t := FileAccess.get_file_as_string("res://data/" + path + ".json")
+	return _ints(JSON.parse_string(t))
+
+
+## JSON kennt nur float; ganze Zahlen werden wieder zu int.
+static func _ints(v):
+	if v is float and v == floorf(v) and absf(v) < 1e15:
+		return int(v)
+	if v is Array:
+		for i in v.size():
+			v[i] = _ints(v[i])
+	elif v is Dictionary:
+		for k in v:
+			v[k] = _ints(v[k])
+	return v
+
+
+static func load_all() -> void:
+	if ready:
+		return
+	hands = _json("hands")
+	for i in hands.size():
+		hands[i].order = i
+		hand[hands[i].id] = hands[i]
+	for a in _json("anomalies"):
+		anomalies[a.id] = a
+		anomaly_order.append(a.id)
+	for c in _json("consumables"):
+		consumables[c.id] = c
+	resonances = _json("resonances")
+	for r in resonances:
+		resonance[r.id] = r
+	for b in _json("bosses"):
+		bosses[b.id] = b
+	for d in _json("decks"):
+		decks[d.id] = d
+	var m: Dictionary = _json("mods")
+	for k in m:
+		for x in m[k]:
+			mods[k][x.id] = x
+	shop = _json("shop")
+	for x in shop.modules:
+		modules[x.id] = x
+	for x in shop.packs:
+		packs[x.id] = x
+	balance = _json("balance")
+	ready = true

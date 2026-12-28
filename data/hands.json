@@ -1,0 +1,15 @@
+[
+{"id":"high","p":5,"m":1,"up":[10,1],"de":"High Card","en":"High Card","ex":"A"},
+{"id":"pair","p":10,"m":2,"up":[15,1],"de":"Paar","en":"One Pair","ex":"K K"},
+{"id":"two_pair","p":20,"m":2,"up":[20,1],"de":"Zwei Paare","en":"Two Pair","ex":"9 9 4 4"},
+{"id":"three","p":30,"m":3,"up":[20,2],"de":"Drilling","en":"Three of a Kind","ex":"7 7 7"},
+{"id":"straight","p":30,"m":4,"up":[30,3],"de":"Straße","en":"Straight","ex":"5 6 7 8 9"},
+{"id":"flush","p":35,"m":4,"up":[20,2],"de":"Flush","en":"Flush","ex":"5x Farbe"},
+{"id":"full_house","p":40,"m":4,"up":[25,2],"de":"Full House","en":"Full House","ex":"Q Q Q 3 3"},
+{"id":"four","p":60,"m":7,"up":[30,3],"de":"Vierling","en":"Four of a Kind","ex":"J J J J"},
+{"id":"straight_flush","p":100,"m":8,"up":[40,4],"de":"Straight Flush","en":"Straight Flush","ex":"4 5 6 7 8"},
+{"id":"royal_flush","p":150,"m":10,"up":[40,4],"de":"Royal Flush","en":"Royal Flush","ex":"10 J Q K A"},
+{"id":"five","p":180,"m":12,"up":[35,3],"de":"Fünfling","en":"Five of a Kind","ex":"A A A A A"},
+{"id":"flush_house","p":220,"m":14,"up":[40,4],"de":"Flush House","en":"Flush House","ex":"8 8 8 2 2"},
+{"id":"flush_five","p":300,"m":18,"up":[50,4],"de":"Flush Five","en":"Flush Five","ex":"K K K K K"}
+]

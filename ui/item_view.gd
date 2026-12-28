@@ -1,0 +1,132 @@
+class_name ItemView
+extends Touch
+## Anomalie, Verbrauchskarte, Kapsel, Modul, Boss oder Startdeck als Karte.
+
+const SIZE := Vector2(120, 168)
+
+var kind := ""
+var id := ""
+var uid := -1
+var price := -1
+var sold := false
+var off := false
+var picked := false
+var note := ""
+var _lines := []
+
+
+static func make(k: String, item_id: String) -> ItemView:
+	var v := ItemView.new()
+	v.kind = k
+	v.id = item_id
+	v.size = SIZE
+	v.pivot_offset = SIZE / 2
+	return v
+
+
+static func data(k: String, i: String) -> Dictionary:
+	match k:
+		"anomaly": return Content.anomalies[i]
+		"consumable": return Content.consumables[i]
+		"pack": return Content.packs[i]
+		"module": return Content.modules[i]
+		"boss": return Content.bosses[i]
+		"deck": return Content.decks[i]
+	return {}
+
+
+static func color(k: String, i: String) -> Color:
+	match k:
+		"anomaly": return Color(Content.shop.rarities[Content.anomalies[i].r].color)
+		"consumable": return Color(Content.shop.kinds[Content.consumables[i].kind].color)
+		"boss": return Ui.CORAL
+	return Ui.AMBER
+
+
+static func subtitle(k: String, i: String) -> String:
+	match k:
+		"anomaly": return T.n(Content.shop.rarities[Content.anomalies[i].r])
+		"consumable": return T.n(Content.shop.kinds[Content.consumables[i].kind])
+		"module": return T.t("module")
+	return ""
+
+
+func _draw() -> void:
+	draw_rect(Rect2(5, 9, 116, 164), Color(0, 0, 0, 0.35))
+	var full := Rect2(Vector2.ZERO, SIZE)
+	var d := data(kind, id)
+	match kind:
+		"anomaly":
+			draw_texture_rect(Ui.tex("frame_%d" % d.r), full, false)
+			draw_texture_rect(Ui.tex("an_" + id), Rect2(12, 18, 96, 96), false)
+		"consumable":
+			draw_texture_rect(Ui.tex("kind_" + d.kind), full, false)
+			draw_texture_rect(Ui.tex("co_" + id), Rect2(12, 18, 96, 96), false)
+		"module": draw_texture_rect(Ui.tex("mod_" + id), full, false)
+		"pack": draw_texture_rect(Ui.tex("pack_" + id), full, false)
+		"deck": draw_texture_rect(Ui.tex("deck_" + id), full, false)
+		"boss":
+			draw_texture_rect(Ui.tex("frame_5"), full, false)
+			draw_texture_rect(Ui.tex("boss_" + id), Rect2(12, 18, 96, 96), false)
+	if kind == "anomaly":
+		var n: int = d.cls.size()
+		for i in n:
+			draw_rect(Rect2(60 - n * 23 + i * 46 + 2, 155, 42, 5), Color(Content.shop.classes[d.cls[i]].color))
+	if not kind in ["pack", "deck"]:
+		_draw_name(T.n(d))
+	if off:
+		draw_rect(Rect2(6, 6, 108, 156), Color(0.03, 0.03, 0.04, 0.7))
+		draw_line(Vector2(22, 34), Vector2(98, 134), Ui.CORAL, 5)
+		draw_line(Vector2(98, 34), Vector2(22, 134), Ui.CORAL, 5)
+	if picked:
+		draw_polyline(PackedVector2Array([Vector2(8, -3), Vector2(112, -3), Vector2(123, 8), Vector2(123, 160), Vector2(112, 171), Vector2(8, 171), Vector2(-3, 160), Vector2(-3, 8), Vector2(8, -3)]), Ui.AMBER, 4)
+	if note != "":
+		var w := Ui.pixel.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 14
+		draw_rect(Rect2(60 - w / 2, 92, w, 26), Color(0.03, 0.07, 0.09, 0.92))
+		draw_string(Ui.pixel, Vector2(67 - w / 2, 112), note, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Ui.CORAL.lightened(0.2))
+	if sold:
+		draw_rect(full, Color(0.027, 0.063, 0.078, 0.82))
+
+
+func _draw_name(t: String) -> void:
+	var f := Ui.bold
+	if _lines.is_empty() or _lines[0] != t:
+		var size_ := 17
+		var parts := [t]
+		while size_ > 11:
+			parts = _split(t, f, size_)
+			var ok := parts.size() <= 2
+			for p in parts:
+				ok = ok and f.get_string_size(p, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x <= 106
+			if ok: break
+			size_ -= 1
+		_lines = [t, size_, parts]
+	var fs: int = _lines[1]
+	var ps: Array = _lines[2]
+	var y := 141.0 if ps.size() == 1 else 133.0
+	for p in ps:
+		draw_string(f, Vector2(4, y), p, HORIZONTAL_ALIGNMENT_CENTER, 112, fs, Ui.BONE)
+		y += 17
+
+
+static func _split(t: String, f: Font, fs: int) -> Array:
+	if f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= 106:
+		return [t]
+	var w := t.split(" ")
+	if w.size() > 1:
+		var best := [t]
+		var bw := 1e9
+		for i in range(1, w.size()):
+			var a := " ".join(w.slice(0, i))
+			var b := " ".join(w.slice(i))
+			var m := maxf(f.get_string_size(a, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, f.get_string_size(b, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+			if m < bw:
+				bw = m
+				best = [a, b]
+		return best
+	if fs <= 14 and t.length() > 13:
+		for cut in ["bevölkerung", "materie", "ansammlung", "wahrscheinlich", "keitsfeld", "organismus", "strahlung", "aufnahme", "teilung", "stamm", "pigment", "sprung", "kristallisation", "verschiebung", "beobachter", "universum", "problem", "vertrag", "fresser", "gänger", "teleskop", "scanner", "speicher", "schiene", "paradoxon", "schicht", "reaktion", "kammer", "position", "sturm"]:
+			var i := t.to_lower().find(cut)
+			if i > 3:
+				return [t.left(i) + "-", t.substr(i)]
+	return [t]

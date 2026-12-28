@@ -1,0 +1,78 @@
+class_name Meta
+extends RefCounted
+## Einstellungen, Statistik und Historie über alle Durchläufe hinweg.
+
+const RUN_FILE := "run.sav"
+const META_FILE := "meta.sav"
+
+static var settings := {"lang": "de", "music": 0.7, "sfx": 0.8, "haptics": true, "speed": 1.0, "preview": true,
+	"crt": 0.5, "shake": true, "sci": false, "tutorial": false}
+static var stats := {"started": 0, "won": 0, "lost": 0, "best_hand": [0.0, 0], "best_mult": [0.0, 0], "best_sector": 0,
+	"cards_played": 0, "destroyed": 0, "earned": 0, "bosses": 0, "playtime": 0, "plays": {}, "decks": {},
+	"anomalies": {}, "resonances": []}
+static var history := []
+
+
+static func load_all() -> void:
+	_absorb(SaveStore.read(META_FILE))
+
+
+static func _absorb(d: Dictionary) -> void:
+	for k in d.get("settings", {}):
+		if settings.has(k) and typeof(settings[k]) == typeof(d.settings[k]):
+			settings[k] = d.settings[k]
+	for k in d.get("stats", {}):
+		if stats.has(k) and typeof(stats[k]) == typeof(d.stats[k]):
+			stats[k] = d.stats[k]
+	if d.get("history") is Array:
+		history = d.history
+
+
+static func save() -> void:
+	SaveStore.write(META_FILE, {"settings": settings, "stats": stats, "history": history})
+
+
+static func save_run(run: RunState) -> bool:
+	return SaveStore.write(RUN_FILE, run.to_dict())
+
+
+static func load_run() -> RunState:
+	var d := SaveStore.read(RUN_FILE)
+	return null if d.is_empty() else RunState.from_dict(d)
+
+
+## Verbucht das Ende genau einmal, auch nach einem Abbruch zwischen beiden Speichervorgängen.
+static func record_end(run: RunState) -> void:
+	if not run.phase in ["won", "lost"]:
+		return
+	stats.best_sector = maxi(stats.best_sector, run.sector)
+	for k in ["best_hand", "best_mult"]:
+		if BigNumber.from_array(run.get(k)).cmp(BigNumber.from_array(stats[k])) > 0:
+			stats[k] = run.get(k).duplicate()
+	for h in history:
+		if h.get("start", 0) == run.started_at and h.seed == run.seed_text:
+			run.recorded = true
+	if run.recorded:
+		save()
+		return
+	run.recorded = true
+	var won := run.phase == "won"
+	stats["won" if won else "lost"] += 1
+	stats.cards_played += run.stats.cards_played
+	stats.destroyed += run.stats.destroyed
+	stats.earned += run.stats.earned
+	stats.bosses += run.bosses_beaten
+	for h in run.plays:
+		stats.plays[h] = stats.plays.get(h, 0) + run.plays[h]
+	if won:
+		stats.decks[run.deck_id] = stats.decks.get(run.deck_id, 0) + 1
+	for a in run.anomalies:
+		stats.anomalies[a.id] = stats.anomalies.get(a.id, 0) + 1
+	for r in run.seen_resonances:
+		if not r in stats.resonances:
+			stats.resonances.append(r)
+	history.push_front({"seed": run.seed_text, "deck": run.deck_id, "won": won, "sector": run.sector, "stage": run.stage,
+		"best": run.best_hand.duplicate(), "start": run.started_at, "time": int(Time.get_unix_time_from_system())})
+	history = history.slice(0, 50)
+	save()
+	save_run(run)

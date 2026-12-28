@@ -1,0 +1,30 @@
+{
+"rarities":[
+{"de":"Gewöhnlich","en":"Common","w":58,"price":4,"color":"9fb8b4"},
+{"de":"Ungewöhnlich","en":"Uncommon","w":28,"price":6,"color":"63d2a4"},
+{"de":"Selten","en":"Rare","w":10,"price":8,"color":"58b7f2"},
+{"de":"Episch","en":"Epic","w":2.8,"price":11,"color":"c58bff"},
+{"de":"Legendär","en":"Legendary","w":0.9,"price":15,"color":"ffb454"},
+{"de":"Kosmisch","en":"Cosmic","w":0.3,"price":20,"color":"ff6b6b"}],
+"classes":{
+"time":{"de":"Zeit","en":"Time","color":"58b7f2"},"matter":{"de":"Materie","en":"Matter","color":"d9a066"},"energy":{"de":"Energie","en":"Energy","color":"ffd84d"},"chaos":{"de":"Chaos","en":"Chaos","color":"ff6b6b"},"order":{"de":"Ordnung","en":"Order","color":"e8eef0"},"gravity":{"de":"Gravitation","en":"Gravity","color":"8f8cff"},"void":{"de":"Leere","en":"Void","color":"c06bd6"},"synthesis":{"de":"Synthese","en":"Synthesis","color":"63d2a4"}},
+"kinds":{
+"evolution":{"de":"Evolutionskarte","en":"Evolution Card","color":"63d2a4"},"transmutation":{"de":"Transmutationskarte","en":"Transmutation Card","color":"58b7f2"},"event":{"de":"Ereigniskarte","en":"Event Card","color":"ffb454"},"paradox":{"de":"Paradoxkarte","en":"Paradox Card","color":"ff6b6b"}},
+"consumable_weights":{"evolution":46,"transmutation":36,"event":16,"paradox":2},
+"packs":[
+{"id":"anomaly","w":26,"price":5,"n":3,"de":["Anomalie-Kapsel","Wähle <c>1 von 3</> Anomalien."],"en":["Anomaly Capsule","Choose <c>1 of 3</> anomalies."]},
+{"id":"evolution","w":26,"price":4,"n":3,"de":["Evolutions-Kapsel","Wähle <c>1 von 3</> Evolutionskarten. Wirkt sofort."],"en":["Evolution Capsule","Choose <c>1 of 3</> evolution cards. Applied at once."]},
+{"id":"transmutation","w":22,"price":4,"n":4,"de":["Transmutations-Kapsel","Wähle <c>1 von 4</> Transmutationskarten."],"en":["Transmutation Capsule","Choose <c>1 of 4</> transmutation cards."]},
+{"id":"cards","w":22,"price":4,"n":4,"de":["Karten-Kapsel","Wähle <c>1 von 4</> veränderten Spielkarten für dein Deck."],"en":["Card Capsule","Choose <c>1 of 4</> modified playing cards for your deck."]},
+{"id":"paradox","w":4,"price":7,"n":2,"de":["Paradox-Kapsel","Wähle <c>1 von 2</> Paradoxkarten."],"en":["Paradox Capsule","Choose <c>1 of 2</> paradox cards."]}],
+"modules":[
+{"id":"slot","price":12,"mods":{"slots":1},"de":["Zusatzschiene","<c>+1 Anomalie-Slot</>."],"en":["Extra Rail","<c>+1 anomaly slot</>."]},
+{"id":"cons","price":8,"mods":{"cons_slots":1},"de":["Frachtraum","<c>+1 Platz</> für Verbrauchskarten."],"en":["Cargo Bay","<c>+1 slot</> for consumables."]},
+{"id":"hand","price":10,"mods":{"hands":1},"de":["Reservetank","<c>+1 Hand</> pro Runde."],"en":["Reserve Tank","<c>+1 hand</> per round."]},
+{"id":"discard","price":9,"mods":{"discards":1},"de":["Auswurfklappe","<c>+1 Abwurf</> pro Runde."],"en":["Ejector","<c>+1 discard</> per round."]},
+{"id":"size","price":11,"mods":{"hand_size":1},"de":["Greifarm","<c>+1 Handkarte</>."],"en":["Gripper Arm","<c>+1 card</> in hand."]},
+{"id":"interest","price":9,"mods":{"interest_cap":5},"de":["Lichtspeicher","Sparbonus-Obergrenze steigt um <l>5 Lumen</>."],"en":["Light Reservoir","Interest cap rises by <l>5 lumen</>."]},
+{"id":"reroll","price":8,"mods":{"reroll":-2},"de":["Schnellscanner","Auswürfeln kostet <l>2 Lumen</> weniger."],"en":["Fast Scanner","Rerolls cost <l>2 lumen</> less."]},
+{"id":"rare","price":10,"mods":{"rare":1},"de":["Tiefenteleskop","Seltene Anomalien erscheinen <c>doppelt so oft</>."],"en":["Deep Telescope","Rare anomalies appear <c>twice as often</>."]},
+{"id":"choice","price":9,"mods":{"shop":1},"de":["Andockbucht","<c>+1 Angebot</> in jedem Shop."],"en":["Docking Bay","<c>+1 offer</> in every shop."]}]
+}
