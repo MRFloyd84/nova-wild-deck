@@ -111,7 +111,7 @@ jobs:
 
       # Ohne hinterlegten Schlüssel: APK auf dem Branch "ci-apk" ablegen, damit sie außerhalb signiert werden kann.
       # Der Branch besteht immer nur aus einem einzigen Commit.
-      - name: Unsignierte Ablage
+      - name: Ablage für externe Signatur
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && env.KEYED != '1'
         run: |
           d="$(mktemp -d)"

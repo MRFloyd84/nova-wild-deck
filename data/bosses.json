@@ -14,5 +14,5 @@
 {"id":"magnet","min":2,"rule":"hand_size","v":-2,"art":"b_magnet","de":["Der Magnet","<c>2 Handkarten weniger</>."],"en":["The Magnet","<c>2 fewer cards</> in hand."]},
 {"id":"stasis","min":3,"rule":"stasis","art":"b_stasis","de":["Die Stasis","Pro Hand fällt <c>eine Anomalie</> aus. Welche, siehst du vorher."],"en":["The Stasis","<c>One anomaly</> is disabled each hand. You see which one beforehand."]},
 {"id":"damper","min":3,"rule":"halve_base","art":"b_damper","de":["Der Dämpfer","Basispunkte und Basismult der Kombination werden <c>halbiert</>."],"en":["The Damper","Base points and base mult of the hand are <c>halved</>."]},
-{"id":"core","min":8,"final":true,"rule":"core","v":0.12,"target":1.25,"art":"b_core","de":["Der Kern","Finaler Boss. Das Ziel steigt nach jeder Hand um <c>12 %</>, und pro Hand fällt <c>eine Anomalie</> aus."],"en":["The Core","Final boss. The target rises by <c>12%</> after each hand and <c>one anomaly</> is disabled per hand."]}
+{"id":"core","min":8,"final":true,"rule":"core","v":0.1,"target":1.1,"art":"b_core","de":["Der Kern","Finaler Boss. Das Ziel steigt nach jeder Hand um <c>10 %</>, und pro Hand fällt <c>eine Anomalie</> aus."],"en":["The Core","Final boss. The target rises by <c>10%</> after each hand and <c>one anomaly</> is disabled per hand."]}
 ]
