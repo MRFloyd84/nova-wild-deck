@@ -1118,7 +1118,7 @@ func _offer(it: Dictionary, i: int) -> Control:
 	iv.snap()
 	iv.float_amp = 0.0 if it.sold else 2.0
 	w.add_child(iv)
-	var pr := Ui.lumen(it.price, 26) if not it.sold else Ui.label(T.t("sold"), 18, Ui.DIM)
+	var pr: Control = Ui.lumen(it.price, 26) if not it.sold else Ui.label(T.t("sold"), 18, Ui.DIM)
 	pr.position = Vector2(0, 182)
 	pr.size = Vector2(132, 34)
 	if it.sold: pr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
