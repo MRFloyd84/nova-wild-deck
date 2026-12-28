@@ -155,14 +155,15 @@ static func _new_deck(run: RunState, mats: int) -> void:
 	var hand_n := run.hand.size()
 	run.cards = {}
 	run.graveyard = []
+	run.draw = []
+	run.hand = []
+	run.discard_pile = []
 	for i in 52:
 		run.add_card(run.rng.below("effect", 13) + 2, run.rng.below("effect", 4),
 			run.random_mod("material", "effect") if i < mats else "")
 	if run.phase == "round":
 		run.draw = run.cards.keys()
 		run.rng.shuffle("deck", run.draw)
-		run.discard_pile = []
-		run.hand = []
 		for i in hand_n:
 			run.hand.append(run.draw.pop_back())
 	else:

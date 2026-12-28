@@ -562,6 +562,8 @@ func test_verbrauchskarten() -> void:
 			r.destroy_card(r.draw[0])
 			if ph == "shop":
 				r.phase = "shop"
+				r.draw = []
+				r.hand = []
 				r.new_probe()
 			r.consumables = [id]
 			var pool := Items.target_pool(r)

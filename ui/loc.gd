@@ -78,7 +78,7 @@ static func n(d: Dictionary) -> String:
 
 
 static func num(v: float) -> String:
-	var s := String.num(v, 2)
+	var s := BigNumber.num_text(v, 2)
 	return s.replace(".", ",") if de() else s
 
 

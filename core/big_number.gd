@@ -147,6 +147,12 @@ func log10v() -> float:
 	return -1.0 if m <= 0.0 else log(m) / log(10.0) + e
 
 
+## Dezimalzahl ohne überflüssige Nullen am Ende.
+static func num_text(v: float, decimals: int) -> String:
+	var s := String.num(v, decimals)
+	return s.rstrip("0").rstrip(".") if s.contains(".") else s
+
+
 ## decimals: Nachkommastellen bei kleinen Werten. mode: 0 kompakt, 1 wissenschaftlich.
 func fmt(decimals := 0, mode := 0, comma := true) -> String:
 	var out := ""
@@ -155,7 +161,7 @@ func fmt(decimals := 0, mode := 0, comma := true) -> String:
 	if e < 6 or (mode == 0 and e < 9 and decimals == 0):
 		var v := m * pow(10.0, e)
 		if decimals > 0 and absf(v - roundf(v)) > 0.001 and e < 5:
-			out = String.num(v, decimals)
+			out = num_text(v, decimals)
 		else:
 			var i := int(floorf(absf(v) + 1e-6))
 			var t := str(i)
@@ -168,10 +174,10 @@ func fmt(decimals := 0, mode := 0, comma := true) -> String:
 	elif mode == 0 and e < 15:
 		var units := {9: "Mrd", 12: "Bio"} if comma else {9: "B", 12: "T"}
 		var k := (e / 3) * 3
-		out = String.num(m * pow(10.0, e - k), 2) + " " + String(units.get(k, ""))
+		out = num_text(m * pow(10.0, e - k), 2) + " " + String(units.get(k, ""))
 		if k == 6:
-			out = String.num(m * pow(10.0, e - k), 2) + (" Mio" if comma else " M")
+			out = num_text(m * pow(10.0, e - k), 2) + (" Mio" if comma else " M")
 	else:
 		var mm := floorf(m * 1000.0 + 1e-6) / 1000.0
-		out = String.num(mm, 3) + "e" + str(e)
+		out = num_text(mm, 3) + "e" + str(e)
 	return out.replace(".", ",") if comma else out
