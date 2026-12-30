@@ -2,7 +2,7 @@
 
 Strategisches Poker-Roguelike für Android, gebaut mit Godot 4.8 und GDScript. Offline, ohne Werbung, ohne Käufe.
 
-**Stand: 0.4.1 „Dark Signal“.** Acht Schwierigkeitsstufen, acht Sektoren mit Shop, 79 Anomalien, 12 Resonanzen, 24 Bosse, 10 Startdecks, 48 Verbrauchskarten, 14 Herausforderungen und Endlosmodus.
+**Stand: 0.5.0 „Beyond the System“.** Poker-Assistent und Lernmodus, acht Schwierigkeitsstufen, acht Sektoren mit Shop, 79 Anomalien plus 14 Fusionen, 16 Entwicklungen und 13 verfluchte, 12 Resonanzen, 17 geheime Synergien, 24 Bosse plus 5 geheime, 22 Ereignisse, 10 Startdecks, 48 Verbrauchskarten, 14 Herausforderungen, lokale Rangliste und Endlosmodus.
 
 ## Spielen
 
@@ -19,10 +19,10 @@ APK auf das Android-Gerät laden (ARM64, ab Android 7) und die Installation aus 
 | Regeltests | `godot --headless --path . -s tests/run_tests.gd` |
 | Regeltests mit allen 2.598.960 Pokerhänden | `... -s tests/run_tests.gd -- --full` |
 | Oberfläche automatisch durchspielen | `godot --headless --path . -s tests/ui_smoke.gd` |
-| Audiotest in Echtzeit | `godot --headless --path . -s tests/audio_check.gd` (rund drei Minuten) |
+| Audiotest in Echtzeit | `godot --headless --path . -s tests/audio_check.gd` (rund vier Minuten) |
 | Balancing einer Stufe | `godot --headless --path . -s sim/difficulty.gd -- arcade 200 0 out.json`, danach `python3 sim/auswertung.py out.json` |
 | Balancing aller Stufen | Anzahl in `sim/anzahl.txt` setzen und auf den Branch `simulation` pushen |
-| Grafik, Schrift, Klang neu erzeugen | `python3 tools/gen_art.py`, `gen_font.py`, `gen_audio.py`, `gen_music.py`, `gen_dark.py`, `gen_audio_dark.py` (brauchen einen C-Compiler und ffmpeg) |
+| Grafik, Schrift, Klang neu erzeugen | `python3 tools/gen_art.py`, `gen_art_050.py`, `gen_font.py`, `gen_audio.py`, `gen_music.py`, `gen_dark.py`, `gen_audio_dark.py` (brauchen einen C-Compiler und ffmpeg) |
 
 ## APK bauen
 
@@ -51,7 +51,7 @@ Sind beide gesetzt, signiert der Workflow damit und legt bei jeder neuen Version
 
 ## Weiteres
 
-[Architektur](docs/ARCHITEKTUR.md) · [Balancing](docs/BALANCING.md) · [Changelog](CHANGELOG.md) · [Fahrplan](docs/FAHRPLAN.md)
+[Architektur](docs/ARCHITEKTUR.md) · [Balancing](docs/BALANCING.md) · [Poker-Assistent](docs/ASSISTENT.md) · [Neue Inhalte 0.5.0](docs/NEU-0.5.0.md) · [Changelog](CHANGELOG.md) · [Fahrplan](docs/FAHRPLAN.md)
 
 ## Lizenzen
 

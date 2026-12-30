@@ -4,7 +4,7 @@ extends RefCounted
 ## Die vorige Fassung bleibt als .bak erhalten. Inhalt ist Binärdaten ohne Objekte.
 
 const MAGIC := "NOVA"
-const VERSION := 4
+const VERSION := 5
 
 static var dir := "user://"
 
@@ -53,6 +53,10 @@ static func migrate(d: Dictionary, from: int) -> Dictionary:
 		d["difficulty"] = "cassette"
 		# Der bisherige Verlauf ist unbekannt und darf keine Herausforderung erfüllen.
 		d["track"] = {"max_r": 5, "rerolls": 1, "discards": 99, "low": 0, "scored": 1, "classes": Content.shop.get("classes", {}).keys()}
+	if from < 5 and d.get("settings") is Dictionary and not d.settings.has("assist"):
+		# v4: bestehende Spieler werden nach dem Update einmal gefragt, bis dahin bleibt der Assistent aus.
+		# Laufende Durchläufe behalten era 0 und damit die Regeln, unter denen sie begonnen wurden.
+		d.settings["assist"] = -1
 	return d
 
 

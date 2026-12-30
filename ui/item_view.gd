@@ -70,7 +70,9 @@ static func color(k: String, i: String) -> Color:
 
 static func subtitle(k: String, i: String) -> String:
 	match k:
-		"anomaly": return T.n(Content.shop.rarities[Content.anomalies[i].r])
+		"anomaly":
+			var c: String = Content.anomalies[i].get("cat", "")
+			return T.n(Content.shop.rarities[Content.anomalies[i].r]) + ("" if c == "" else "  ·  " + T.t("cat_" + c))
 		"consumable": return T.n(Content.shop.kinds[Content.consumables[i].kind])
 		"module": return T.t("module")
 		"invest": return T.t("invest")
@@ -101,6 +103,7 @@ func _draw() -> void:
 		var n: int = d.cls.size()
 		for i in n:
 			draw_rect(Rect2(60 - n * 23 + i * 46 + 2, 155, 42, 5), Color(Content.shop.classes[d.cls[i]].color))
+	if kind == "anomaly" and d.has("cat"): _draw_cat(d.cat)
 	if not kind in ["pack", "deck"]:
 		_draw_name(T.n(d))
 	if off:
@@ -115,6 +118,30 @@ func _draw() -> void:
 		draw_string(Ui.pixel, Vector2(67 - w / 2, 112), note, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Ui.CORAL.lightened(0.2))
 	if sold:
 		draw_rect(full, Color(0.03, 0.016, 0.06, 0.84))
+
+
+## Eigener Rahmen je Sonderform: Schweißnähte, Aufstiegswinkel oder Risse.
+func _draw_cat(cat: String) -> void:
+	match cat:
+		"fused":
+			for i in 2:
+				var c := Color("ff3f8e") if i == 0 else Color("2fe6ff")
+				var x := 3.0 if i == 0 else 117.0
+				draw_polyline(PackedVector2Array([Vector2(60, 3), Vector2(x + (8 if i == 0 else -8), 3), Vector2(x, 11), Vector2(x, 157), Vector2(x + (8 if i == 0 else -8), 165), Vector2(60, 165)]), c, 4)
+			for y in [3, 165]: draw_colored_polygon(PackedVector2Array([Vector2(60, y - 6), Vector2(66, y), Vector2(60, y + 6), Vector2(54, y)]), Color.WHITE)
+		"evolved":
+			for o in [0.0, 6.0]:
+				for q in [[Vector2(0, 0), 1, 1], [Vector2(120, 0), -1, 1], [Vector2(0, 168), 1, -1], [Vector2(120, 168), -1, -1]]:
+					var p: Vector2 = q[0] + Vector2(q[1], q[2]) * (3.0 + o)
+					draw_polyline(PackedVector2Array([p + Vector2(0, q[2] * 24), p, p + Vector2(q[1] * 24, 0)]), Color("5cf5c0") if o == 0.0 else Color("ffe04d"), 3)
+		"cursed":
+			var r := Color("ff3b4e")
+			for x in [4.0, 116.0]:
+				var pts := PackedVector2Array()
+				for i in 12: pts.append(Vector2(x + (4 if i % 2 else -2), 6 + i * 14.2))
+				draw_polyline(pts, r, 3)
+			draw_line(Vector2(6, 4), Vector2(114, 4), r, 3)
+			draw_line(Vector2(6, 164), Vector2(114, 164), r, 3)
 
 
 func _draw_name(t: String) -> void:

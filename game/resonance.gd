@@ -15,9 +15,10 @@ static func between(a_id: String, b_id: String) -> String:
 ## Array gleicher Länge wie anomalies-1; "" = keine Resonanz.
 static func links(run: RunState) -> Array:
 	var out := []
+	var none: bool = run.phase == "round" and run.has_rule("no_reso")
 	var cut: bool = run.phase == "round" and run.has_rule("blue_screen")
 	for i in range(run.anomalies.size() - 1):
 		var a: Dictionary = run.anomalies[i]
 		var b: Dictionary = run.anomalies[i + 1]
-		out.append("" if (cut and i % 2 == 0) or run.is_disabled(a) or run.is_disabled(b) else between(a.id, b.id))
+		out.append("" if none or (cut and i % 2 == 0) or run.is_disabled(a) or run.is_disabled(b) else between(a.id, b.id))
 	return out

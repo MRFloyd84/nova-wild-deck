@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.5.0] – 2026-12-30 · BEYOND THE SYSTEM
+
+Spielstände, Statistik und Einstellungen bleiben erhalten. Ein laufender Durchlauf aus 0.4.1 wird nach seinen alten Regeln zu Ende gespielt, die neuen Mechaniken beginnen mit dem nächsten.
+
+### Poker-Assistent
+- Drei Hilfestufen: Aus, Dezent, Erweitert. Neue Spieler starten mit Dezent, bestehende werden einmal gefragt
+- Passende Karten leuchten langsam violett mit kleinem Pfeil darüber, deutlich anders als die gelbe Auswahl
+- Erweitert zeigt alle möglichen Kombinationen und Varianten mit Erklärung, Grundwerten und Vorschau und übernimmt auf Wunsch die Auswahl. Ausgespielt wird immer von Hand
+- Berücksichtigt Bossregeln, Modifikationen und Anomalien und schaut nie unter verdeckte Karten
+- Einstellbar: Leuchtkraft, Pulsieren, feste Markierung, Symbol, Farbe, größere Texte, reduzierte Animationen
+- Lernmodus mit 17 kurzen Aufgaben, überspringbar und wiederholbar
+- Poker-Nachschlagewerk mit Kartenbeispielen, auch mitten im Durchlauf
+
+### Neue Mechaniken
+- 14 Fusionen, 16 Entwicklungen, 13 verfluchte Anomalien
+- THE WORKSHOP: gelegentliche Werkstatt neben dem Shop
+- 22 Ereignisse, dazu die Wege Risiko, Ökonomie und Unbekannt. Der klassische Weg ist immer wählbar
+- 17 geheime Synergien und 5 geheime Bosse
+- Neuer Zustand „Verbrannt“ für Karten, entfernbar in der Werkstatt
+
+### Sammlung und Rangliste
+- Lokale Arcade-Rangliste mit Initialen, getrennt nach Spielmodus und Schwierigkeitsgrad
+- Kodex mit Fusionen, Entwicklungen, Flüchen, Synergien, Ereignissen, geheimen Bossen und Rekorden, dazu eine Suche
+
+### Musik
+- Fünf neue Darksynth-Stücke: The Workshop, Unknown Transmission, The Black Market, Ghost Protocol, Beyond the System
+
+### Balancing
+- Ziele, Startkapital, Hände, Abwürfe, Preise, Bossregeln und Kartenwerte sind unverändert
+- Die neuen Inhalte wurden in drei Schritten abgeschwächt, siehe `docs/BALANCING.md`
+
 ## [0.4.1] – 2026-12-30 · DARK SIGNAL
 
 Reines Musik- und Klangupdate. Balancing, Spielregeln, Karten und Design sind unverändert, Spielstände bleiben erhalten.

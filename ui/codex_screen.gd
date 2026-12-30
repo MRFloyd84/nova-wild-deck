@@ -4,16 +4,21 @@ extends Control
 var main: Main
 var tab := "help"
 var filter := -1
+var query := ""
+const TABS := ["help", "hand_table", "anomalies", "resonances", "consumables", "materials", "bosses", "fusions", "evolved", "cursed", "synergies", "events", "secrets", "records"]
 var body: Control
-var tabs: HBoxContainer
+var tabs: GridContainer
 
 
 func _ready() -> void:
-	var v := Ui.vbox(12)
+	var v := Ui.vbox(9)
 	v.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(v)
 	v.add_child(Screens.header(main, T.t("codex")))
-	tabs = Ui.hbox(8)
+	tabs = GridContainer.new()
+	tabs.columns = 7
+	tabs.add_theme_constant_override("h_separation", 6)
+	tabs.add_theme_constant_override("v_separation", 6)
 	v.add_child(tabs)
 	body = Ui.vbox(8)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -23,8 +28,8 @@ func _ready() -> void:
 
 func _show() -> void:
 	for c in tabs.get_children() + body.get_children(): c.queue_free()
-	for k in ["help", "hand_table", "anomalies", "resonances", "consumables", "materials", "bosses"]:
-		var b := Ui.button(T.t(k), Ui.AMBER if k == tab else Ui.LINE.lightened(0.2), 19, Vector2(100, 54))
+	for k in TABS:
+		var b := Ui.button(T.t(k), Ui.AMBER if k == tab else Ui.LINE.lightened(0.2), 16, Vector2(100, 44))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(func():
 			tab = k
@@ -32,8 +37,12 @@ func _show() -> void:
 			_show())
 		tabs.add_child(b)
 	match tab:
-		"help": body.add_child(Ui.scroll(Ui.rich(T.help(), 23)))
-		"hand_table": body.add_child(Ui.scroll(Screens.hand_table(main, main.run)))
+		"help":
+			var lb := Ui.button("%s   %d/%d" % [T.t("learn"), Meta.learned.size(), LearnScreen.LESSONS.size()], Ui.MINT, 22, Vector2(300, 58))
+			lb.pressed.connect(func(): main.go("learn"))
+			body.add_child(lb)
+			body.add_child(Ui.scroll(Ui.rich(T.help(), 23)))
+		"hand_table": body.add_child(_grow(Screens.lexicon(main, main.run)))
 		"anomalies":
 			var f := Ui.hbox(8)
 			for i in range(-1, 6):
@@ -46,9 +55,22 @@ func _show() -> void:
 					_show())
 				f.add_child(b)
 			body.add_child(f)
-			_grid("anomaly", Content.anomaly_order.filter(func(a): return filter < 0 or Content.anomalies[a].r == filter))
+			var e := LineEdit.new()
+			e.placeholder_text = T.t("search")
+			e.text = query
+			e.custom_minimum_size.y = 44
+			e.add_theme_font_override("font", Ui.text)
+			e.add_theme_font_size_override("font_size", 20)
+			for s in ["normal", "focus"]: e.add_theme_stylebox_override(s, Ui.box(Ui.BG, Ui.LINE if s == "normal" else Ui.AMBER, 2, 6, 8))
+			e.text_changed.connect(func(t):
+				query = t
+				body.get_child(-1).queue_free()
+				_grid("anomaly", _hits()))
+			body.add_child(e)
+			_grid("anomaly", _hits())
+		"fusions", "evolved", "cursed", "synergies", "events", "secrets", "records": _special()
 		"consumables": _grid("consumable", Content.consumables.keys())
-		"bosses": _grid("boss", Content.bosses.keys())
+		"bosses": _grid("boss", Content.bosses.keys().filter(func(b): return not b in Content.secret_bosses))
 		"resonances":
 			var v := Ui.vbox(12)
 			v.add_child(Ui.label("Direkt benachbarte Anomalien mit diesen Klassen reagieren miteinander." if T.de() else "Directly adjacent anomalies of these classes react with each other.", 19, Ui.DIM))
@@ -77,6 +99,84 @@ func _show() -> void:
 					h.add_child(t)
 					v.add_child(h)
 			body.add_child(Ui.scroll(v))
+
+
+func _grow(c: Control) -> Control:
+	c.size_flags_vertical = SIZE_EXPAND_FILL
+	return c
+
+
+## Treffer nach Seltenheit und Suchtext in Name, Text und Klassen.
+func _hits() -> Array:
+	var q := query.strip_edges().to_lower()
+	return Content.anomaly_order.filter(func(a):
+		var d: Dictionary = Content.anomalies[a]
+		if filter >= 0 and d.r != filter: return false
+		return q == "" or (" ".join(d["de" if T.de() else "en"]) + " " + " ".join(d.cls.map(func(k): return T.n(Content.shop.classes[k])))).to_lower().contains(q))
+
+
+func _count(n: int, all: int) -> void:
+	body.add_child(Ui.label("%s: %d / %d" % ["Entdeckt" if T.de() else "Found", n, all], 19, Ui.MINT))
+
+
+## Zeilen mit Bild, Titel und Text; unentdeckte bleiben verhüllt.
+func _rows(l: Array) -> void:
+	var v := Ui.vbox(10)
+	for x in l:
+		var h := Ui.hbox(18)
+		if x[0] != "":
+			var i := Ui.icon(x[0], Vector2(64, 64))
+			if not x[3]: i.modulate = Color(0.1, 0.05, 0.2)
+			h.add_child(i)
+		var t := Ui.rich("[b]%s[/b]\n%s" % [x[1], x[2]], 19)
+		t.size_flags_horizontal = SIZE_EXPAND_FILL
+		if not x[3]: t.modulate.a = 0.7
+		h.add_child(t)
+		v.add_child(h)
+	body.add_child(Ui.scroll(v))
+
+
+func _special() -> void:
+	var f: Dictionary = Meta.found
+	match tab:
+		"fusions":
+			_count(f.fusions.size(), Content.fusions.size())
+			_rows(Content.fusions.map(func(r):
+				var on: bool = r.id in f.fusions
+				var parts := "%s + %s" % [T.n(Content.anomalies[r.a]), T.n(Content.anomalies[r.b])]
+				return ["an_" + r.id, T.n(Content.anomalies[r.id]) if on else "???", "[color=#c9a2ff]%s[/color]  %s" % [parts, T.desc(Content.anomalies[r.id]) + "\n[color=#ff5a6e]%s:[/color] %s" % [T.t("drawback"), T.n(r)] if on else T.t("undiscovered")], on]))
+		"evolved":
+			_count(f.evolved.size(), Content.evolutions.size())
+			_rows(Content.evolutions.map(func(r):
+				var on: bool = r.id in f.evolved
+				return ["an_" + r.id, "%s  >  %s" % [T.n(Content.anomalies[r.base]), T.n(Content.anomalies[r.id]) if on else "???"], "[color=#a294c8]%s[/color]%s" % [T.rich(T.n(r)), "\n" + T.desc(Content.anomalies[r.id]) if on else ""], on]))
+		"cursed":
+			_count(f.cursed.size(), Content.special.cursed.size())
+			_grid("anomaly", Content.special.cursed)
+		"synergies":
+			_count(f.synergies.size(), Content.synergies.size())
+			_rows(Content.synergies.map(func(s):
+				var on: bool = s.id in f.synergies
+				return ["", T.n(s) if on else "???", "[color=#c9a2ff]%s[/color]  %s" % [" + ".join(s.need.map(func(a): return T.n(Content.anomalies[a]))), T.desc(s)] if on else "%s" % T.pick(s.hint), on]))
+		"events":
+			_count(f.events.size(), Content.events.size())
+			_rows(Content.events.map(func(e):
+				var on: bool = e.id in f.events
+				return ["ev_" + e.id, T.n(e) if on else "???", T.desc(e) + "\n[color=#a294c8]%s[/color]" % " · ".join(e.opts.slice(0, -1).map(func(o): return T.n(o))) if on else T.t("undiscovered"), on]))
+		"secrets":
+			_count(f.secrets.size(), Content.secret_bosses.size())
+			_rows(Content.secret_bosses.map(func(b):
+				var d: Dictionary = Content.bosses[b]
+				var on: bool = b in f.secrets
+				return ["boss_" + b, T.n(d) if on else "???", T.boss_desc(d, null) if on else "%s" % T.pick(d.hint), on]))
+		"records":
+			var all := []
+			for k in Meta.scores: all.append_array(Meta.scores[k])
+			all.sort_custom(func(a, b): return Scores.value(a).cmp(Scores.value(b)) > 0)
+			var s := Meta.stats
+			body.add_child(Ui.rich(T.rich("%s: <p>%s</>    %s: <m>%s</>    %s: <c>%d</>    %s: <c>%d</>" % [T.t("best_hand"), T.big_a(s.best_hand), T.t("best_mult"), T.big_a(s.best_mult, 1), T.t("s_sector"), s.best_sector, T.t("s_won"), s.won]), 22))
+			if all.is_empty(): body.add_child(Ui.label(T.t("sc_none"), 20, Ui.DIM))
+			else: body.add_child(Ui.scroll(ScoreScreen.table(all.slice(0, 20))))
 
 
 func _grid(kind: String, ids: Array) -> void:

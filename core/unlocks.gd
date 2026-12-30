@@ -4,7 +4,12 @@ extends RefCounted
 ## Eine Belohnung hat die Form "art:kennung" und gehört zu genau einer Herausforderung.
 
 
+## Funde aus Ereignissen statt aus Herausforderungen
+const SECRET := ["track:beyond_system", "back:signal"]
+
+
 static func has(reward: String) -> bool:
+	if reward in SECRET: return reward in Meta.found.unlocks
 	for c in Content.challenges:
 		if c.reward == reward:
 			return c.id in Meta.done
@@ -24,7 +29,7 @@ static func has_back(id: String) -> bool:
 
 
 static func backs() -> Array:
-	return ["std", "sunset", "circuit", "pixel", "tape", "grid", "holo", "failure"]
+	return ["std", "sunset", "circuit", "pixel", "tape", "grid", "holo", "failure", "signal"]
 
 
 static func challenge_for(reward: String) -> Dictionary:

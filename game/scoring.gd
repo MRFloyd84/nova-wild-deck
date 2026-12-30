@@ -38,6 +38,7 @@ class Ctx:
 	var prev := ""
 	var amp := {}
 	var total := BigNumber.new()
+	var syn := []
 
 	func log_ev(k: String, v = 0, more := {}) -> void:
 		if run.quiet or run.preview or ev.size() >= int(Content.balance.event_cap):
@@ -48,7 +49,7 @@ class Ctx:
 
 
 ## Diese Wirkungen verändern Bestand oder Wachstum und werden weder kopiert noch von Geistern ausgelöst.
-const NO_COPY := ["grow", "value", "reset", "store_points", "clear_mem", "self_destroy", "copy_played", "destroy_played", "destroy_card"]
+const NO_COPY := ["grow", "value", "reset", "store_points", "clear_mem", "self_destroy", "copy_played", "destroy_played", "destroy_card", "destroy_last", "drain", "lose_hand"]
 const _SCALARS := ["hands_left", "hands_used", "discards_left", "cards_scored", "money", "round_income", "round_scored", "last_hand", "best_mult"]
 
 
@@ -89,6 +90,10 @@ static func play_hand(run: RunState, ids: Array) -> Dictionary:
 	x.resonances = x.links.size() - x.links.count("")
 	x.prev = run.last_hand
 	x.amp = _amps(run)
+	for s in Synergy.active(run):
+		# Unentdecktes bleibt in Vorschauen außen vor: eine Vorschau verspricht nie zu viel und verrät nichts
+		if run.preview and not Synergy.is_known(run, s.id): continue
+		x.syn.append(s)
 	for i in res.idx:
 		x.scoring.append(x.played[i])
 	run.hands_left -= 1
@@ -104,6 +109,11 @@ static func play_hand(run: RunState, ids: Array) -> Dictionary:
 		for l in x.links:
 			if l != "" and not l in run.seen_resonances:
 				run.seen_resonances.append(l)
+		for s in x.syn:
+			if not s.id in run.seen_syn:
+				run.seen_syn.append(s.id)
+				x.src = "syn"
+				x.log_ev("synergy", 0, {"id": s.id})
 
 	var def: Dictionary = Content.hand[x.hid]
 	var lvl: int = run.levels[x.hid]
@@ -171,6 +181,10 @@ static func play_hand(run: RunState, ids: Array) -> Dictionary:
 	for id in run.hand:
 		if played_ids.has(id):
 			continue
+		if run.preview and id in run.hidden:
+			# Verdeckte Karten darf keine Vorschau kennen
+			x.uncertain = true
+			continue
 		x.card = run.cards[id]
 		if run.card_debuffed(x.card):
 			continue
@@ -198,6 +212,7 @@ static func play_hand(run: RunState, ids: Array) -> Dictionary:
 	if x.M.cmp(BigNumber.from_array(run.best_mult)) > 0:
 		run.best_mult = x.M.to_array()
 	if not run.preview:
+		Evolution.after_hand(run, x)
 		_all(x, "after")
 		_destroy_marked(x)
 	return {"ok": true, "events": x.ev, "total": total, "hand": x.hid, "uncertain": x.uncertain, "blocked": false, "mult": x.M}
@@ -206,7 +221,8 @@ static func play_hand(run: RunState, ids: Array) -> Dictionary:
 static func _score_card(x: Ctx, f: float) -> void:
 	var c := x.card
 	x.src = ""
-	_op(x, "points", (Poker.points_of(c) + int(c.bonus)) * f)
+	if x.run.has_rule("zero_signal"): _op(x, "mult", float(x.run.rule("zero_signal")))
+	else: _op(x, "points", (Poker.points_of(c) + int(c.bonus)) * f)
 	match c.mat:
 		"crystal": _op(x, "xmult", 1.8)
 		"plasma":
@@ -282,10 +298,20 @@ static func _each(x: Ctx, trigger: String, cb: Callable) -> void:
 			for fx in Content.resonance[x.links[l]].fx:
 				if fx.on != trigger:
 					continue
-				for rep in (2 if twice else 1):
+				for rep in (2 if twice or _boosted(run, l) else 1):
 					x.src = "r:%d" % l
 					if _conditions(x, fx, {}):
 						cb.call(fx, {})
+	for s in x.syn:
+		for fx in s.fx:
+			if fx.on != trigger: continue
+			x.src = "s:" + s.id
+			if _conditions(x, fx, {}): cb.call(fx, {})
+
+
+## Event Horizon verdoppelt die Resonanzen direkt neben sich.
+static func _boosted(run: RunState, l: int) -> bool:
+	return Content.anomalies[run.anomalies[l].id].get("reso_boost", false) or Content.anomalies[run.anomalies[l + 1].id].get("reso_boost", false)
 
 
 static func _source(run: RunState, i: int) -> Dictionary:
@@ -345,6 +371,13 @@ static func _cond(x: Ctx, c: Array) -> bool:
 		"modified":
 			return x.card.mat != "" or x.card.trait != "" or x.card.seal != ""
 		"material": return x.card.mat != ""
+		"hands_used_max": return run.hands_used <= c[1]
+		"hands_used_min": return run.hands_used >= c[1]
+		"discards_used_min": return run.discards_used >= c[1]
+		"favorite":
+			var top := true
+			for h in run.plays: top = top and run.plays[h] <= run.plays[x.hid]
+			return top == (c[1] == 1)
 		"same_hand": return x.prev == x.hid
 		"diff_hand": return x.prev != "" and x.prev != x.hid
 		"index_max": return x.ci < c[1]
@@ -481,6 +514,24 @@ static func _apply(x: Ctx, fx: Dictionary, inst: Dictionary) -> void:
 			x.log_ev("decay", 0, {"id": inst.id})
 		"destroy_card":
 			x.to_destroy.append(x.card.id)
+		"destroy_last":
+			if not x.scoring.is_empty(): x.to_destroy.append(x.scoring[-1].id)
+		"drain":
+			for c in x.scoring:
+				if c.mat != "" or c.seal != "" or not c.trait in ["", "burned"]:
+					c.mat = ""
+					c.seal = ""
+					c.trait = ""
+					c.guard = 0
+					c.wear = 0
+					inst.n += float(fx.v)
+					x.card = c
+					x.log_ev("grow", float(fx.v))
+			x.card = {}
+		"lose_hand":
+			if run.hands_left > 1:
+				run.hands_left -= 1
+				x.log_ev("lose_hand", 1)
 		"destroy_played":
 			for c in x.played:
 				x.to_destroy.append(c.id)

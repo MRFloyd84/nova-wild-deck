@@ -4,6 +4,10 @@ extends SceneTree
 
 func _init() -> void:
 	Content.load_all()
+	Expert.without = OS.get_environment("OHNE").split(",", false)
+	if "evo" in Expert.without: Content.evolution_from = {}
+	Expert.classic = OS.has_environment("KLASSISCH")
+	Expert.secrets = OS.has_environment("GEHEIM")
 	var a := OS.get_cmdline_user_args()
 	var d: String = a[0]
 	var n := int(a[1])
@@ -16,7 +20,7 @@ func _init() -> void:
 		var r := Expert.run_one(st, decks[(i / 5) % decks.size()], "D%s%d" % [d.left(3).to_upper(), i], 24, d)
 		out.runs.append({"st": st, "deck": r.deck_id, "won": r.phase == "won", "sec": r.sector, "stage": r.stage, "boss": r.bosses.id,
 			"rules": r.get("bosses").get("mods", []), "beat": r.stats.bosses, "earn": r.stats.earned, "money": r.money, "best": BigNumber.from_array(r.best_hand).log10v(),
-			"mult": BigNumber.from_array(r.best_mult).log10v(), "an": r.anomalies.map(func(x): return x.id), "log": r.stats.get("log", [])})
+			"mult": BigNumber.from_array(r.best_mult).log10v(), "an": r.anomalies.map(func(x): return x.id), "log": r.stats.get("log", []), "tally": r.stats.get("tally", {})})
 	out["ms"] = Time.get_ticks_msec() - t0
 	FileAccess.open(a[3], FileAccess.WRITE).store_string(JSON.stringify(out))
 	quit()

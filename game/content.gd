@@ -20,6 +20,16 @@ static var difficulties := {}
 static var rules := {}
 static var challenges := []
 static var invest := {}
+## Fusionen, Entwicklungen, verfluchte Anomalien, Synergien, Ereignisse (ab 0.5.0)
+static var special := {"fused": [], "evolved": [], "cursed": []}
+static var fusions := []
+static var evolutions := []
+static var evolution_from := {}
+static var synergies := []
+static var synergy := {}
+static var events := []
+static var event := {}
+static var secret_bosses := []
 static var ready := false
 
 
@@ -51,6 +61,17 @@ static func load_all() -> void:
 	for a in _json("anomalies"):
 		anomalies[a.id] = a
 		anomaly_order.append(a.id)
+	# Sonderformen stehen bewusst nicht in anomaly_order: Shop und Kapseln ziehen nur aus dem alten Bestand
+	for a in _json("special"):
+		anomalies[a.id] = a
+		special[a.cat].append(a.id)
+	fusions = _json("fusions")
+	evolutions = _json("evolutions")
+	for e in evolutions: evolution_from[e.base] = e
+	synergies = _json("synergies")
+	for s in synergies: synergy[s.id] = s
+	events = _json("events")
+	for e in events: event[e.id] = e
 	for c in _json("consumables"):
 		consumables[c.id] = c
 	resonances = _json("resonances")
@@ -58,6 +79,7 @@ static func load_all() -> void:
 		resonance[r.id] = r
 	for b in _json("bosses"):
 		bosses[b.id] = b
+		if b.get("secret", false): secret_bosses.append(b.id)
 	for d in _json("decks"):
 		decks[d.id] = d
 	var m: Dictionary = _json("mods")

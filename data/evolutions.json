@@ -1,0 +1,18 @@
+[
+{"id": "white_noise", "base": "background_noise", "cond": "bosses", "n": 4, "arg": "", "de": "Besiege <c>4 Bosse</>, während du sie besitzt.", "en": "Beat <c>4 bosses</> while owning it."},
+{"id": "monolith", "base": "regolith", "cond": "rounds", "n": 10, "arg": "", "de": "Gewinne <c>10 Herausforderungen</>.", "en": "Win <c>10 challenges</>."},
+{"id": "twin_pulsar", "base": "binary_star", "cond": "contains", "n": 28, "arg": "pair", "de": "Spiele <c>28 Hände</> mit einem Paar.", "en": "Play <c>28 hands</> containing a pair."},
+{"id": "neural_chain", "base": "string_of_pearls", "cond": "contains", "n": 10, "arg": "straight", "de": "Spiele <c>10 Straßen</>.", "en": "Play <c>10 straights</>."},
+{"id": "full_spectrum", "base": "monochrome", "cond": "contains", "n": 10, "arg": "flush", "de": "Spiele <c>10 Flushes</>.", "en": "Play <c>10 flushes</>."},
+{"id": "blood_moon", "base": "redshift", "cond": "suit", "n": 50, "arg": 1, "de": "Werte <c>50 Herzen</>.", "en": "Score <c>50 hearts</>."},
+{"id": "eclipse_total", "base": "night_side", "cond": "suit", "n": 50, "arg": 0, "de": "Werte <c>50 Pik</>.", "en": "Score <c>50 spades</>."},
+{"id": "overgrowth", "base": "moss_moon", "cond": "suit", "n": 50, "arg": 3, "de": "Werte <c>50 Kreuz</>.", "en": "Score <c>50 clubs</>."},
+{"id": "golden_hour", "base": "amber_light", "cond": "money", "n": 35, "arg": "", "de": "Gewinne eine Herausforderung mit mindestens <c>35 Lumen</>.", "en": "Win a challenge with at least <c>35 lumen</>."},
+{"id": "heat_death", "base": "entropy", "cond": "destroyed", "n": 12, "arg": "", "de": "Zerstöre <c>12 Karten</>, während du sie besitzt.", "en": "Destroy <c>12 cards</> while owning it."},
+{"id": "hive_mind", "base": "symbiosis", "cond": "resonances", "n": 8, "arg": 3, "de": "Gewinne <c>8 Herausforderungen</> mit mindestens <c>3 aktiven Resonanzen</>.", "en": "Win <c>8 challenges</> with at least <c>3 active resonances</>."},
+{"id": "grand_protocol", "base": "protocol_chief", "cond": "mult", "n": 150, "arg": "", "de": "Erreiche <c>150 Mult</> in einer Hand.", "en": "Reach <c>150 mult</> in one hand."},
+{"id": "final_hour", "base": "last_reserve", "cond": "last_hand", "n": 4, "arg": "", "de": "Gewinne <c>4 Herausforderungen</> erst mit der <c>letzten Hand</>.", "en": "Win <c>4 challenges</> with the <c>final hand</>."},
+{"id": "exile", "base": "outsider", "cond": "rare_hand", "n": 4, "arg": "four", "de": "Spiele <c>4-mal</> einen Vierling oder etwas Höheres.", "en": "Play four of a kind or better <c>four times</>."},
+{"id": "nitro", "base": "turbo_button", "cond": "fast", "n": 10, "arg": 2, "de": "Gewinne <c>10 Herausforderungen</> mit mindestens <c>2 übrigen Händen</>.", "en": "Win <c>10 challenges</> with at least <c>2 hands left</>."},
+{"id": "sixteen_bit", "base": "eight_bit", "cond": "low", "n": 65, "arg": 6, "de": "Werte <c>65 Karten</> von 2 bis 6.", "en": "Score <c>65 cards</> from 2 to 6."}
+]

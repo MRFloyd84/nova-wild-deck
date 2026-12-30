@@ -20,6 +20,16 @@ var selected := false:
 	set(v):
 		selected = v
 		queue_redraw()
+## Empfehlung des Poker-Assistenten
+var hint := false:
+	set(v):
+		if v == hint: return
+		hint = v
+		if v and not is_instance_valid(_hint):
+			_hint = HintFrame.new()
+			add_child(_hint)
+		if is_instance_valid(_hint): _hint.on = v
+var _hint: HintFrame
 var debuffed := false
 var dim := false
 var face_down := false

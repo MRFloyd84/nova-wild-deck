@@ -19,6 +19,12 @@ static func run_one(strategy: String, deck: String, seed_text: String, max_round
 				r.start_round()
 			"round": _round(r, strategy, rnd)
 			"reward": r.collect_reward()
+			"event":
+				if not r.event.done:
+					var o: Array = Content.event[r.event.id].opts
+					var i := rnd.below("event", o.size())
+					Events.choose(r, i if Events.blocked(r, o[i]) == "" else o.size() - 1)
+				Events.leave(r)
 			"shop": _shop(r, strategy, rnd)
 			"pack": _pack(r, strategy, rnd)
 	assert(guard < 3000)

@@ -3,7 +3,7 @@ extends RefCounted
 ## Deterministischer Zufall (SplitMix64) mit getrennten Strömen.
 ## Eigene Implementierung, damit Ergebnisse nicht von der Godot-Version abhängen.
 
-const STREAMS := ["deck", "shop", "pack", "boss", "effect", "challenge", "cards"]
+const STREAMS := ["deck", "shop", "pack", "boss", "effect", "challenge", "cards", "event", "route", "workshop"]
 const ALPHABET := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 var state := {}

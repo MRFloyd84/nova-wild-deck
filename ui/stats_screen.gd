@@ -9,7 +9,14 @@ func _ready() -> void:
 	var v := Ui.vbox(14)
 	v.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(v)
-	v.add_child(Screens.header(main, T.t("stats")))
+	var hd := Screens.header(main, T.t("stats"))
+	v.add_child(hd)
+	var gap := Control.new()
+	gap.size_flags_horizontal = SIZE_EXPAND_FILL
+	hd.add_child(gap)
+	var sb := Ui.button(T.t("scores"), Color("ffe04d"), 22, Vector2(200, 56))
+	sb.pressed.connect(func(): main.go("scores"))
+	hd.add_child(sb)
 	var body := Ui.vbox(16)
 	v.add_child(Ui.scroll(body))
 	var done: int = s.won + s.lost

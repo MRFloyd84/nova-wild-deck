@@ -1075,3 +1075,523 @@ func test_endlosmodus() -> void:
 		r.sector += 1
 		r._setup_sector()
 		ok(Content.bosses.has(r.bosses.id), "Boss vorhanden")
+
+
+# ------------------------------------------------------------ Poker-Assistent (0.5.0)
+
+func tips(r: RunState) -> PokerAssistant:
+	var a := PokerAssistant.new()
+	a.update(r)
+	a.finish()
+	return a
+
+
+func test_assistent_kombinationen() -> void:
+	# Jede Kombination wird in einer Hand mit Störkarten gefunden
+	var want := {"high": "Ks 2h 5d", "pair": "Kh Ks 2d 7c 9h", "two_pair": "Kh Ks 7d 7c 2h", "three": "Kh Ks Kd 2c 7h", "straight": "5h 6s 7d 8c 9h Kd", "flush": "2h 5h 9h Jh Kh 3s 3d",
+		"full_house": "Kh Ks Kd 7c 7h 2s", "four": "Kh Ks Kd Kc 7h", "straight_flush": "5h 6h 7h 8h 9h Ks", "royal_flush": "Ts Js Qs Ks As 2h", "five": "Kh Ks Kd Kc Kh 2s", "flush_house": "Kh Kh Kh 7h 7h 2s", "flush_five": "Kh Kh Kh Kh Kh 2s"}
+	eq(want.size(), Content.hands.size(), "Alle Kombinationen abgedeckt")
+	for h in want:
+		var r := setup(want[h])
+		var a := tips(r)
+		ok(h in a.hands(), "%s gefunden, war %s" % [h, a.hands()])
+		for q in a.by_hand:
+			for o in a.by_hand[q]:
+				var e := Poker.evaluate(o.ids.map(func(i): return r.cards[i]))
+				ok(e.id == q and e.idx.size() == o.ids.size(), "%s: Karten ergeben genau diese Kombination" % q)
+	# Vollständigkeit gegen alle Teilmengen
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = 5
+	for i in 40:
+		var r := RunState.create("chaos" if i % 2 else "standard", "ASSI%d" % i)
+		for id in r.cards:
+			if rnd.randf() < 0.2: r.cards[id].trait = "wild"
+			elif rnd.randf() < 0.2: r.cards[id].mat = ["holo", "obsidian"][rnd.randi() % 2]
+		r.start_round()
+		var all := {}
+		for ids in Bot.combos(r.hand):
+			var e := Poker.evaluate(ids.map(func(x): return r.cards[x]))
+			if e.idx.size() == ids.size(): all[e.id] = true
+		var got := tips(r).hands()
+		ok(got.size() == all.size() and got.all(func(h): return all.has(h)), "Vollständig: %s gegen %s" % [got, all.keys()])
+
+
+func test_assistent_varianten_und_auswahl() -> void:
+	var r := setup("Kh Ks Kd 7c 7h 4s 4d")
+	var a := tips(r)
+	eq(a.variants("pair").size(), 5, "Drei Königspaare, ein Siebener-, ein Viererpaar")
+	eq(a.variants("full_house").size(), 2, "Zwei Full House")
+	var l := a.variants("pair")
+	ok(range(l.size() - 1).all(func(i): return l[i].total.cmp(l[i + 1].total) >= 0), "Nach Punkten sortiert")
+	var sel := [r.hand[3]]
+	ok(a.variants("pair", sel).size() == 1 and a.variants("pair", sel)[0].ids == [r.hand[3], r.hand[4]], "Auswahl einer 7 führt zum Siebenerpaar")
+	ok(a.hands(sel).all(func(h): return a.variants(h, sel).all(func(o): return sel[0] in o.ids)), "Alle Vorschläge enthalten die Auswahl")
+	ok(a.best([r.hand[0], r.hand[3], r.hand[5]]).is_empty(), "Unvereinbare Auswahl: keine Empfehlung")
+	# Nicht nominell, sondern nach Punkten
+	r = setup("Kh Ks 2h 5h 9h Jh", ["binary_star"])
+	r.levels.pair = 40
+	eq(tips(r).best().hand, "pair", "Hoch gestuftes Paar schlägt Flush")
+
+
+func test_assistent_regeln() -> void:
+	# Superposition und Holo zählen wie beim Ausspielen
+	var r := setup("Kh 7s 2d")
+	r.cards[r.hand[1]].trait = "wild"
+	ok("pair" in tips(r).hands(), "Superposition ergibt ein Paar")
+	r = setup("2h 5h 9h Jh Ks")
+	r.cards[r.hand[4]].mat = "holo"
+	ok("flush" in tips(r).hands(), "Holo-Karte schließt den Flush")
+	r.cards[r.hand[4]].mat = ""
+	r.cards[r.hand[0]].mat = "obsidian"
+	ok(not "flush" in tips(r).hands(), "Obsidian hat keine Farbe")
+	# Entwertete Karten: die wertvollere Variante gewinnt
+	r = boss({"debuff_suit": 1}, "Kh Kd 7s 7c", [], {})
+	r.bosses.suit = 1
+	eq(tips(r).variants("pair")[0].ids, [r.hand[2], r.hand[3]], "Paar ohne gesperrte Farbe bevorzugt")
+	# Gesperrte Kombinationen werden nie empfohlen
+	for id in Content.bosses:
+		var q := boss({}, "Kh Ks 7d 7c 2s 3s 9s Js", ["background_noise"], {"id": id})
+		q.bosses.rules = q._boss_rules(Content.bosses[id])
+		q.bosses.hand = "pair"
+		q.round_types = ["two_pair"]
+		q.last_hand = "two_pair"
+		var a := tips(q)
+		var b := a.best()
+		if b.is_empty(): continue
+		var s := q.clone()
+		var res := s.play(b.ids)
+		ok(res.ok and res.total.m > 0.0, "Boss %s: Empfehlung ist spielbar und zählt" % id)
+	# Verdeckte Karten bleiben unbekannt
+	r = boss({"black_screen": 1}, "Kh Ks 7d 2c")
+	r.hidden = [r.hand[0]]
+	var a := tips(r)
+	ok(not "pair" in a.hands() and a.by_hand.values().all(func(l): return l.all(func(o): return not r.hidden[0] in o.ids)), "Kennt keine verdeckten Karten")
+	r = setup("Kh Ks", [], {"hands_left": 0})
+	ok(tips(r).best().is_empty(), "Ohne Hände keine Empfehlung")
+	r.phase = "shop"
+	ok(tips(r).best().is_empty(), "Außerhalb der Runde keine Empfehlung")
+
+
+## Der Kern: Assistent verändert nie etwas, zieht keinen Zufall und stimmt mit dem echten Ergebnis überein.
+func test_assistent_veraendert_nichts() -> void:
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = 50
+	var exact := 0
+	for i in 120:
+		var r := RunState.create(["chaos", "standard", "crystal"][i % 3], "TIPP%d" % i, ["arcade", "nightmare", "failure"][i % 3])
+		r.extra["slots"] = 9
+		var ids: Array = Content.anomalies.keys()
+		for k in 6: r.gain_anomaly(ids[rnd.randi() % ids.size()])
+		r.stage = 2 if i % 2 else 0
+		if i % 6 == 1:
+			r.bosses = {"id": Content.secret_bosses[i % 5], "suit": 1, "hand": "pair", "uid": -1, "group": "even", "secret": true}
+			r.bosses["rules"] = r._boss_rules(Content.bosses[r.bosses.id])
+		r.prepare_boss()
+		r.start_round()
+		if r.phase != "round": continue
+		r.target = [9.0, 200]
+		if r.discards_left > 0: r.discard(r.hand.slice(0, 2))
+		var was := var_to_bytes(r.to_dict())
+		var a := tips(r)
+		if was != var_to_bytes(r.to_dict()):
+			ok(false, "Assistent verändert Zustand: %s %s" % [r.bosses.id, r.anomalies.map(func(x): return x.id)])
+			continue
+		passed += 1
+		var b := tips(r)
+		eq(b.best().get("ids", []), a.best().get("ids", []), "Deterministisch")
+		var o := a.best()
+		if o.is_empty(): continue
+		var res := r.play(o.ids)
+		ok(res.ok, "Empfehlung ist spielbar")
+		if not o.uncertain:
+			exact += 1
+			# Unentdeckte Synergien verschweigt die Vorschau absichtlich
+			var hid_syn := Synergy.active(r).any(func(s): return not s.id in Synergy.known)
+			ok(res.total.cmp(o.total) == 0 or hid_syn, "Vorschau stimmt: %s gegen %s bei %s" % [o.total.fmt(), res.total.fmt(), r.anomalies.map(func(x): return x.id)])
+	ok(exact > 20, "Genügend sichere Vorschauen verglichen (%d)" % exact)
+
+
+func test_assistent_leistung() -> void:
+	for n in [8, 10, 12]:
+		var r := RunState.create("standard", "SCHNELL")
+		r.extra["hand_size"] = n - 8
+		r.start_round()
+		var a := PokerAssistant.new()
+		a.update(r)
+		var worst := 0
+		var steps := 0
+		var t0 := Time.get_ticks_usec()
+		while not a.done:
+			var t := Time.get_ticks_usec()
+			a.work(3000)
+			worst = maxi(worst, Time.get_ticks_usec() - t)
+			steps += 1
+		print("     %d Handkarten: %.1f ms gesamt, %d Portionen, größte %.1f ms" % [n, (Time.get_ticks_usec() - t0) / 1000.0, steps, worst / 1000.0])
+		ok(steps < 200, "Läuft in begrenzten Portionen")
+		ok(not a.update(r), "Ohne Änderung keine neue Berechnung")
+		r.levels.pair += 1
+		ok(a.update(r), "Nach einer Änderung neu")
+
+
+# ------------------------------------------------------------ Fusion, Entwicklung, Werkstatt, Flüche
+
+func shop_run(anoms := [], money := 60) -> RunState:
+	var r := RunState.create("standard", "LADEN")
+	r.extra["slots"] = 9
+	for a in anoms: r.gain_anomaly(a)
+	r.phase = "shop"
+	r.money = money
+	r.new_probe()
+	r.workshop = {"open": true, "left": 3, "fused": false, "offers": [{"kind": "trait", "id": "wild", "price": 9, "sold": false}]}
+	return r
+
+
+func test_neue_inhalte_vollstaendig() -> void:
+	ok(Content.fusions.size() >= 12 and Content.special.cursed.size() >= 12 and Content.evolutions.size() >= 15 and Content.synergies.size() >= 15 and Content.events.size() >= 20 and Content.secret_bosses.size() >= 5, "Mindestumfang")
+	for id in Content.special.fused + Content.special.evolved + Content.special.cursed:
+		ok(not id in Content.anomaly_order, "%s taucht nicht zufällig im Shop auf" % id)
+		ok(ResourceLoader.exists("res://assets/art/an_%s.png" % id), "Bild für " + id)
+	for e in Content.events:
+		ok(ResourceLoader.exists("res://assets/art/ev_%s.png" % e.id) and e.opts.size() >= 2 and e.opts[-1].ops.is_empty() and not e.opts[-1].has("need"), "%s: ablehnbar" % e.id)
+	for b in Content.secret_bosses: ok(ResourceLoader.exists("res://assets/art/boss_%s.png" % b), "Bild für " + b)
+	for s in Content.synergies: ok(s.need.all(func(x): return Content.anomalies.has(x)), "Zutaten für " + s.id)
+	for l in ["de", "en"]:
+		Meta.settings.lang = l
+		for id in Content.special.cursed: ok(("Nachteil" if l == "de" else "Drawback") in T.desc(Content.anomalies[id]), "%s nennt den Nachteil (%s)" % [id, l])
+		for id in Content.anomalies: ok(not "{" in T.desc(Content.anomalies[id]), "%s ohne offene Platzhalter: %s" % [id, T.desc(Content.anomalies[id])])
+		for s in Content.synergies: ok(not "{" in T.desc(s), "Synergietext %s" % s.id)
+	Meta.settings.lang = "de"
+
+
+func test_fusionen() -> void:
+	for f in Content.fusions:
+		var r := shop_run([f.b, "background_noise", f.a])
+		var m := r.money
+		var res := Fusion.fuse(r, f.id)
+		ok(res.ok, "Rezept " + f.id)
+		eq([r.anomalies.size(), r.anomalies[0].id, r.money], [2, f.id, m - f.cost], "Zutaten verbraucht, Preis bezahlt: " + f.id)
+		ok(not Fusion.fuse(r, f.id).ok, "Nur eine Fusion je Besuch")
+		ok(f.de != "" and f.en != "" and f.cost > 0, "Nachteil und Kosten: " + f.id)
+	var r := shop_run(["cassette_loop", "synthesizer"], 2)
+	eq(Fusion.fuse(r, "analog_echo").err, "money", "Zu teuer")
+	r.money = 50
+	r.workshop = {}
+	ok(not Fusion.fuse(r, "analog_echo").ok and r.anomalies.size() == 2, "Ohne Werkstatt keine Fusion")
+	r = shop_run(["binary_star", "three_body"])
+	r.anomalies[0].id = "twin_pulsar"
+	ok(Fusion.fuse(r, "trinary").ok, "Entwickelte Form zählt als Zutat")
+
+
+func test_entwicklungen() -> void:
+	for e in Content.evolutions:
+		var r := setup("Kh Ks", [e.base])
+		r.anomalies[0]["evo"] = float(e.n)
+		r.target = [1.0, 0]
+		r.play(r.hand.duplicate())
+		eq(r.anomalies[0].id, e.id, "Entwickelt sich beim Rundensieg: " + e.base)
+		ok(Evolution.rule(e.id).is_empty(), "Höchstens einmal: " + e.id)
+		var q := setup("Kh Ks", [e.base])
+		q.era = 0
+		q.anomalies[0]["evo"] = float(e.n)
+		q.target = [1.0, 0]
+		q.play(q.hand.duplicate())
+		eq(q.anomalies[0].id, e.base, "Alter Durchlauf bleibt unverändert")
+	var r := setup("Kh Ks 7h 7s", ["binary_star"])
+	Scoring.preview(r, r.hand.slice(0, 2))
+	eq(Evolution.progress(r.anomalies[0]), 0.0, "Vorschau zählt nicht")
+	r.play(r.hand.slice(0, 2))
+	eq(Evolution.progress(r.anomalies[0]), 1.0, "Echte Hand zählt")
+	# Entwickelte Fassung ist besser, aber höchstens gut doppelt so stark
+	for e in Content.evolutions:
+		var best := [0.0, 0.0]
+		for k in 2:
+			var t := setup("6s 6h 6d 6c Kh Kd 5h", [e.base if k == 0 else e.id])
+			t.destroyed = 8
+			t.hands_left = 1
+			best[k] = tips(t).best().total.to_float()
+		ok(best[1] >= best[0] * 0.999 and best[1] <= best[0] * 2.2, "%s bleibt im Rahmen: %s" % [e.id, best])
+
+
+func test_werkstatt() -> void:
+	var r := shop_run(["background_noise", "synthesizer"])
+	ok(Workshop.boost(r, r.anomalies[0].uid).ok and Evolution.progress(r.anomalies[0]) == ceilf(Evolution.rule("background_noise").n * 0.34), "Entwicklung beschleunigt")
+	ok(Workshop.boost(r, r.anomalies[1].uid).ok and r.anomalies[1].n > 0, "Wachstum beschleunigt")
+	var id: int = r.probe[0]
+	eq(Workshop.remod(r, id).err, "no_mod", "Karte ohne Modifikation")
+	r.cards[id].mat = "gold"
+	ok(Workshop.remod(r, id).ok and not r.cards[id].mat in ["", "gold"], "Umbau würfelt ein anderes Material")
+	eq(r.workshop.left, 0, "Drei Arbeiten verbraucht")
+	ok(not Workshop.cleanse(r, id).ok, "Danach ist Schluss")
+	r = shop_run()
+	id = r.probe[1]
+	r.cards[id].trait = "burned"
+	r.cards[id].mat = "gold"
+	ok(Workshop.cleanse(r, id).ok and r.cards[id].trait == "" and r.cards[id].mat == "gold", "Reinigung entfernt nur Schaden")
+	ok(Workshop.install(r, 0, id).ok and r.cards[id].trait == "wild" and not Workshop.install(r, 0, id).ok, "Seltenes Teil einmal einbaubar")
+	var hits := 0
+	for i in 400:
+		var q := RunState.create("standard", "WS%d" % i)
+		q.stage = i % 3
+		Workshop.roll(q)
+		if not q.workshop.is_empty(): hits += 1
+	ok(hits > 40 and hits < 160, "Werkstatt nur gelegentlich: %d von 400" % hits)
+
+
+func test_verfluchte() -> void:
+	var r := setup("Kh Qs 9d 7c 2h", ["blood_circuit"])
+	var last: int = r.hand[4]
+	r.cards[r.hand[0]].s = 1
+	for i in r.hand: r.cards[i].s = 1
+	r.play(r.hand.duplicate())
+	ok(not r.cards.has(last), "Blood Circuit zerstört die letzte von fünf")
+	r = setup("Kh Ks", ["dead_channel"])
+	eq(total(r), 20.0, "Dead Channel entwertet Bildkarten")
+	r = shop_run()
+	var m := r.money
+	r.gain_anomaly("system_debt")
+	eq(r.money, m + 14, "System Debt zahlt sofort")
+	eq(r.contracts.size(), 1, "und läuft als Vertrag")
+	r = setup("Kh Ks 2d 3c 4s 7h", ["broken_clock"], {"discards_left": 5, "hands_left": 2})
+	r.discard([r.hand[2]])
+	eq(r.hands_left, 2, "Broken Clock: erster Abwurf frei")
+	r.discard([r.hand[2]])
+	eq(r.hands_left, 1, "Zweiter kostet eine Hand")
+	r.discard([r.hand[2]])
+	eq([r.hands_left, r.phase], [1, "round"], "Letzte Hand bleibt")
+	r = setup("Kh Ks", ["black_cassette", "background_noise"])
+	ok(not r.is_disabled(r.anomalies[1]), "Black Cassette: erste Hand läuft")
+	r.turn = 1
+	ok(r.is_disabled(r.anomalies[1]), "zweite Hand fällt der Nachbar aus")
+	r = setup("Kh Ks", ["parasite"], {"target": [1.0, 0], "money": 30})
+	r.play(r.hand.duplicate())
+	eq([int(r.reward.upkeep), r.anomalies[0].n > 0], [1, true], "Parasite wächst und kostet")
+	r = setup("Kh Ks", ["glass_crown"], {"target": [1.0, 0], "hands_left": 1})
+	r.play(r.hand.duplicate())
+	eq(r.anomalies.size(), 0, "Glass Crown zerbricht in der letzten Hand")
+	r = setup("Kh Ks", ["vampire_tape"])
+	r.cards[r.hand[0]].mat = "gold"
+	var id: int = r.hand[0]
+	r.play(r.hand.duplicate())
+	eq([r.cards[id].mat, r.anomalies[0].n], ["", 3.0], "Vampire Tape saugt aus")
+	r = setup("Kh Ks", ["overflow"])
+	r.phase = "briefing"
+	r.start_round()
+	eq([r.hands_left, r.hand.size()], [3, 10], "Overflow: mehr Karten, weniger Hände")
+	r = setup("Kh Ks", ["tax_haven"])
+	eq(r.stat("discards"), int(Content.balance.discards) + int(Content.decks.standard.mods.get("discards", 0)) - 1, "Tax Haven kostet einen Abwurf")
+	r = shop_run()
+	var p := Shop.price(r, 100)
+	r.gain_anomaly("red_alert")
+	ok(Shop.price(r, 100) > p, "Red Alert verteuert Preise")
+	r = RunState.create("standard", "NP")
+	r.stage = 2
+	r.bosses.rules = {}
+	var a := r.target_for(1, 2)
+	r.gain_anomaly("null_pointer")
+	near(r.target_for(1, 2).to_float(), a.to_float() * 1.3, "Null Pointer hebt Bossziele")
+	# Keine unvermeidbare Niederlage: jede verfluchte lässt sich verkaufen, spielen bleibt möglich
+	for c0 in Content.special.cursed:
+		var q := setup("Kh Ks 7d 7c 2s", [c0])
+		ok(q.hands_left >= 1 and tips(q).by_hand.size() > 0, "%s: Runde bleibt spielbar" % c0)
+		var s := shop_run([c0])
+		ok(Shop.sell_anomaly(s, s.anomalies[0].uid).ok, "%s verkäuflich" % c0)
+
+
+# ------------------------------------------------------------ Ereignisse, Wege, Synergien, Bosse
+
+func test_ereignisse() -> void:
+	for e in Content.events:
+		for i in e.opts.size():
+			for k in 6:
+				var r := shop_run(["background_noise", "synthesizer", "echo"], 40)
+				r.extra["slots"] = 1
+				r.sector = 5
+				for id in r.cards.keys().slice(0, 6): r.cards[id].trait = "burned"
+				r.destroy_card(r.cards.keys()[9])
+				r.rng.setup("EV%d" % k)
+				Events.start(r, e.id)
+				var q := r.clone()
+				ok(q != null, "%s speicherbar" % e.id)
+				var why := Events.blocked(r, e.opts[i])
+				var before := var_to_bytes(r.to_dict())
+				var res := Events.choose(r, i)
+				eq(res.ok, why == "", "%s/%d wählbar" % [e.id, i])
+				if not res.ok:
+					eq(var_to_bytes(r.to_dict()), before, "Gesperrte Option ändert nichts")
+					Events.choose(r, e.opts.size() - 1)
+				else:
+					Events.choose(q, i)
+					eq(var_to_bytes(q.to_dict()), var_to_bytes(r.to_dict()), "%s/%d: gleicher Seed, gleiches Ergebnis" % [e.id, i])
+				ok(not Events.choose(r, 0).ok, "Nur eine Wahl")
+				ok(r.money >= 0 and r.cards.size() >= 5 and r.is_valid(), "%s/%d hinterlässt gültigen Zustand" % [e.id, i])
+				ok(Events.leave(r).ok and r.phase == "shop", "Weiter in den Shop")
+		# Ablehnen ist folgenlos
+		var n := shop_run(["echo"], 12)
+		Events.start(n, e.id)
+		Events.choose(n, e.opts.size() - 1)
+		eq([n.money, n.anomalies.size(), n.cards.size(), n.next_target, n.global_x], [12, 1, 52, 1.0, 1.0], "%s ablehnen" % e.id)
+
+
+func test_routen() -> void:
+	var offered := 0
+	for i in 300:
+		var r := RunState.create("standard", "WEG%d" % i)
+		eq(r.route, "std", "Standard ist vorausgewählt")
+		if r.route_offer.is_empty(): continue
+		offered += 1
+		if offered > 40: continue
+		r.stage = r.route_offer.stage
+		var o := Routes.offered(r)
+		ok(o[0] == "std" and o.size() == 3, "Klassischer Weg immer dabei")
+		var base := r.target_for(1, r.stage).to_float()
+		for id in o:
+			ok(Routes.choose(r, id), "Wählbar: " + id)
+			near(r.target_for(1, r.stage).to_float(), floorf(base * Routes.DATA[id].target), "Ziel auf Weg " + id)
+		Routes.choose(r, "std")
+		eq(r.target_for(1, r.stage).to_float(), base, "Zurück zum Standardziel")
+		ok(not Routes.choose(r, "quatsch"), "Unbekannter Weg")
+	ok(offered > 60 and offered < 150, "Angebote in gut einem Drittel der Sektoren: %d von 300" % offered)
+	for id in ["risk", "eco", "unknown"]:
+		var r := RunState.create("standard", "WEGLAUF")
+		r.route_offer = {"stage": 0, "opts": [id], "event": "synth_monk"}
+		Routes.choose(r, id)
+		r.start_round()
+		r.target = [1.0, 0]
+		r.play([r.hand[0]])
+		eq(int(r.reward.route), Routes.DATA[id].get("reward", 0), "Belohnung auf Weg " + id)
+		r.collect_reward()
+		eq(r.phase == "event", id == "unknown" or not r.event.is_empty(), "Unbekannter Weg führt zum Ereignis")
+		eq(r.route, "std", "Danach wieder Standard")
+
+
+func test_synergien() -> void:
+	var keep := Synergy.known
+	Synergy.known = []
+	for s in Content.synergies:
+		var r := setup("7h 7s 7d 7c 2h", s.need)
+		eq(Synergy.active(r).map(func(x): return x.id).has(s.id), true, "Aktiv: " + s.id)
+		r.anomalies.pop_back()
+		ok(not Synergy.active(r).any(func(x): return x.id == s.id), "Fehlt eine Zutat, ruht " + s.id)
+		var q := setup("7h 7s", s.need)
+		q.era = 0
+		eq(Synergy.active(q).size(), 0, "Alte Durchläufe ohne Synergien")
+	var r := setup("Kh Ks", ["midnight_driver", "turbo_button"])
+	var v: float = Scoring.preview(r, r.hand.duplicate()).total.to_float()
+	var res := r.play(r.hand.duplicate())
+	ok(res.events.any(func(e): return e.k == "synergy" and e.id == "night_drive") and res.total.to_float() > v, "Erste Auslösung wird gemeldet, Vorschau verrät nichts")
+	Synergy.known = ["night_drive"]
+	r = setup("Kh Ks", ["midnight_driver", "turbo_button"])
+	v = Scoring.preview(r, r.hand.duplicate()).total.to_float()
+	near(total(r), v, "Bekannte Synergie steckt in der Vorschau")
+	Synergy.known = keep
+
+
+func test_geheime_bosse() -> void:
+	for id in Content.secret_bosses:
+		for d in Content.difficulties:
+			var r := RunState.create("standard", "GEHEIM" + id, d)
+			r.sector = 8 if id == "machine" else 6
+			r._setup_sector()
+			r.stage = 2
+			r.extra["slots"] = 9
+			eq(SecretBoss.available(r), "", "Ohne Bedingung verborgen")
+			var normal: String = r.bosses.id
+			r.lost_anoms = 9 if id == "ghost_protocol" else 0
+			r.destroyed = 30 if id == "zero_signal" else 0
+			r.secrets = ["collector"] if id == "machine" else []
+			if id == "collector":
+				for c0 in r.cards.values().slice(0, 20): c0.mat = "gold"
+			if id == "architect":
+				for a in ["background_noise", "regolith", "background_noise", "regolith", "background_noise", "regolith"]: r.gain_anomaly(a)
+			eq(SecretBoss.available(r), id, "Bedingung erfüllt: %s (%s)" % [id, d])
+			ok(SecretBoss.challenge(r).ok and r.bosses.id == id, "Herausgefordert")
+			ok(SecretBoss.back_out(r).ok and r.bosses.id == normal, "Rücktritt möglich")
+			SecretBoss.challenge(r)
+			ok(r.clone() != null, "Speicherbar")
+			r.start_round()
+			ok(r.phase == "round" and r.hands_left >= 1 and r.hand.size() >= 4, "Spielbar")
+			ok(not tips(r).best().is_empty(), "%s (%s): Assistent findet eine zählende Hand" % [id, d])
+			r.target = [1.0, 0]
+			r.play(tips(r).best().ids)
+			ok(id in r.secrets and int(r.reward.secret) == SecretBoss.REWARD, "Sieg zählt und zahlt")
+	for i in 200:
+		var r := RunState.create("standard", "NORMAL%d" % i)
+		ok(not Content.bosses[r.bosses.id].get("secret", false), "Nie im normalen Bosspool")
+
+
+func test_rangliste() -> void:
+	var keep := Meta.scores
+	Meta.scores = {}
+	for i in 13:
+		var r := RunState.create("standard", "", "vhs")
+		r.points = [1.0 + i % 9, 3 + i % 4]
+		r.assist_used = i % 3
+		Scores.enter(r, "re%d" % i)
+		eq(Scores.enter(r, "xx"), -1, "Kein doppelter Eintrag")
+	var l := Scores.list("classic", "vhs")
+	eq(l.size(), Scores.KEEP, "Höchstens zehn Einträge")
+	ok(range(l.size() - 1).all(func(i): return Scores.value(l[i]).cmp(Scores.value(l[i + 1])) >= 0), "Sortiert")
+	ok(["name", "points", "mult", "sector", "deck", "diff", "seed", "date", "time", "assist"].all(func(k): return l[0].has(k)), "Alle Angaben vorhanden")
+	eq(Scores.list("classic", "arcade").size(), 0, "Stufen getrennt")
+	var s := RunState.create("standard", "FEST", "vhs")
+	eq(Scores.mode(s), "seed", "Eigener Seed eigene Liste")
+	s.endless = true
+	eq(Scores.mode(s), "endless", "Endlos eigene Liste")
+	eq(Scores.clean("ä!r7xx"), "R7X", "Initialen bereinigt")
+	Meta.save()
+	Meta.scores = {}
+	Meta._absorb(SaveStore.read(Meta.META_FILE))
+	eq(Meta.scores.size(), 1, "Überlebt Neustart")
+	Meta.scores = keep
+
+
+## Assistent darf keine Freischaltung verhindern
+func test_assistent_und_herausforderungen() -> void:
+	var r := RunState.create("standard", "HA")
+	r.phase = "won"
+	var a := Challenges.fresh(r, [])
+	r.assist_used = 2
+	eq(Challenges.fresh(r, []), a, "Gleiche Herausforderungen mit und ohne Assistent")
+
+
+## Echte Spielstände aus 0.4.1, dort 40 Schritte weitergespielt. Hier muss exakt dasselbe herauskommen.
+func test_spielstaende_041() -> void:
+	var old := SaveStore.dir
+	SaveStore.dir = "res://tests/fixtures/"
+	for n in ["runde", "shop", "boss"]:
+		var r := RunState.from_dict(SaveStore.read("run_%s_041.sav" % n))
+		ok(r != null and r.era == 0, "%s ladbar, alte Regeln" % n)
+		LegacyPlay.advance(r, 40)
+		var want := SaveStore.read("run_%s_041_danach.sav" % n)
+		var got := LegacyPlay.digest(r)
+		for f in want:
+			var a = got[f]
+			if f == "rng":
+				a = {}
+				for k in want.rng: a[k] = got.rng.get(k)
+			eq(a, want[f], "%s nach 40 Schritten: %s" % [n, f])
+		ok(r.workshop.is_empty() and r.seen_events.is_empty() and r.route_offer.is_empty(), "Keine neuen Mechaniken mitten im Lauf")
+	var keep := [Meta.settings.duplicate(true), Meta.stats.duplicate(true), Meta.done.duplicate()]
+	Meta._absorb(SaveStore.read("meta_041.sav"))
+	eq([Meta.settings.assist, Meta.settings.soundtrack, Meta.settings.speed, Meta.stats.won, Meta.done], [-1, "hybrid", 2.0, 7, ["fast_win"]], "Fortschritt erhalten, Assistent fragt einmal nach")
+	Meta.settings = keep[0]
+	Meta.stats = keep[1]
+	Meta.done = keep[2]
+	SaveStore.dir = old
+
+
+## Neue Zufallsströme dürfen Karten- und Shopfolge alter Seeds nicht verschieben
+func test_neue_stroeme_getrennt() -> void:
+	var a := RunState.create("standard", "STROM")
+	var b := RunState.create("standard", "STROM")
+	b.era = 0
+	for q in [a, b]:
+		for s in q.rng.state.keys(): if s in ["event", "route", "workshop"]: q.rng.state.erase(s)
+		q.start_round()
+	eq(a.draw, b.draw, "Gleiche Kartenfolge")
+	for q in [a, b]:
+		q.target = [1.0, 0]
+		q.play([q.hand[0]])
+		q.phase = "shop"
+		Shop.stock(q, true)
+	eq(a.shop_items.filter(func(i): return not i.has("cursed")), b.shop_items, "Gleiches Angebot")

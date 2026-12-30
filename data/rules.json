@@ -22,5 +22,9 @@
 "leak":{"de": "Nach jeder gespielten Hand hast du <c>1 Handkarte weniger</>, mindestens bleiben <c>{v}</>.", "en": "After each played hand your hand shrinks by <c>1 card</>, down to <c>{v}</>."},
 "black_screen":{"de": "Nachgezogene Karten zeigen nur ihre <c>Farbe</>, bis du sie ausspielst. Die Starthand bleibt sichtbar.", "en": "Cards you draw later show only their <c>suit</> until played. Your opening hand stays visible."},
 "virus":{"de": "Jede gewertete Karte in <c>{suit}</> senkt den Mult: <x>×{v}</>.", "en": "Every scored <c>{suit}</> card cuts mult: <x>×{v}</>."},
-"blue_screen":{"de": "Die <c>erste und dritte</> Verbindung zwischen deinen Anomalien ist unterbrochen. Dort wirkt keine Resonanz.", "en": "The <c>first and third</> links between your anomalies are cut. No resonance there."}
+"blue_screen":{"de": "Die <c>erste und dritte</> Verbindung zwischen deinen Anomalien ist unterbrochen. Dort wirkt keine Resonanz.", "en": "The <c>first and third</> links between your anomalies are cut. No resonance there."},
+"no_reso":{"de": "Zwischen deinen Anomalien wirkt <c>keine Resonanz</>.", "en": "<c>No resonance</> works between your anomalies."},
+"collector":{"de": "Das Ziel steigt um <c>{p} %</> für jede <c>modifizierte Karte</> und jede Karte über deiner Startgröße, höchstens um 50 %.", "en": "The target rises by <c>{p}%</> for every <c>modified card</> and every card above your starting size, up to 50%."},
+"zero_signal":{"de": "Kartenwerte sind stumm: Gewertete Karten geben <c>keine Punkte</>, dafür je <m>+{v} Mult</>.", "en": "Card values are silent: scored cards give <c>no points</>, but <m>+{v} mult</> each."},
+"rotate":{"de": "Die Regel wechselt mit jeder Hand, die nächste siehst du immer vorher.", "en": "The rule changes with every hand, and you always see the next one."}
 }

@@ -149,7 +149,7 @@ func _process(dt: float) -> void:
 
 
 func shake(v: float) -> void:
-	if Meta.settings.shake:
+	if Meta.settings.shake and not Meta.settings.reduced:
 		_shake = maxf(_shake, v)
 
 
@@ -185,6 +185,8 @@ func go(name: String) -> void:
 		"boot": screen = BootScreen.new()
 		"jukebox": screen = JukeboxScreen.new()
 		"challenges": screen = ChallengeScreen.new()
+		"learn": screen = LearnScreen.new()
+		"scores": screen = ScoreScreen.new()
 	screen.set("main", self)
 	screen.size = root.size
 	root.add_child(screen)
@@ -302,6 +304,8 @@ func _back() -> void:
 	if screen is GameScreen:
 		screen.pause()
 	elif screen is BootScreen: screen._leave()
+	elif screen is ScoreScreen: go("stats")
+	elif screen is LearnScreen: go(screen.back_to())
 	elif screen is MenuScreen:
 		get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 		get_tree().quit()

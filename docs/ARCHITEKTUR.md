@@ -34,6 +34,10 @@ Deshalb kann eine abgebrochene Animation weder Karten verlieren noch Belohnungen
 | AudioManager | `ui/sound.gd` |
 | LocalizationManager | `ui/loc.gd` |
 | SeedManager | `core/seed_rng.gd` |
+| PokerAssistant | `game/assistant.gd`, Anzeige in `ui/assist_panel.gd` und `ui/hint_frame.gd` |
+| Fusion, Entwicklung, Werkstatt | `game/fusion.gd`, `game/evolution.gd`, `game/workshop.gd` |
+| Ereignisse, Wege, Synergien, geheime Bosse | `game/events.gd`, `game/routes.gd`, `game/synergy.gd`, `game/secret_boss.gd` |
+| Rangliste | `core/scores.gd` |
 
 ## Effekte
 
@@ -55,11 +59,19 @@ Die feste Reihenfolge steht im Kopf von `game/scoring.gd`. Effekte lösen nie ne
 
 ## Zufall
 
-SplitMix64 mit sieben getrennten Strömen, unabhängig von der Godot-Version. Der Zustand jedes Stroms wird mitgespeichert.
+SplitMix64 mit zehn getrennten Strömen (neu seit 0.5.0: `event`, `route`, `workshop`), unabhängig von der Godot-Version. Der Zustand jedes Stroms wird mitgespeichert.
 
 ## Speichern
 
 `MAGIC + SHA-256 + Daten`. Geschrieben wird in eine Temp-Datei, die gegengelesen und dann umbenannt wird; die vorige Fassung bleibt als `.bak`. Beim Laden gilt: Hauptdatei, sonst vollständige Temp-Datei, sonst Sicherung. `SaveStore.VERSION` und `migrate()` heben alte Stände an. Objekte werden beim Einlesen nicht akzeptiert, auch nicht aus importierten Sicherungen.
+
+### Alte Durchläufe
+
+`RunState.era` steht bei neuen Durchläufen auf 5. Ein Durchlauf aus einer früheren Version lädt mit 0 und behält bis zu seinem Ende die alten Regeln: keine Ereignisse, Wege, Synergien, Entwicklungen, Werkstatt oder verfluchten Angebote. Der Poker-Assistent wirkt auch dort. `tests/fixtures/*_041.sav` sind echte Spielstände aus 0.4.1 samt dem Ergebnis von 40 weiteren Schritten in 0.4.1; der Test verlangt exakt dasselbe Ergebnis.
+
+## Neue Anomalien
+
+Fusionen, Entwicklungen und verfluchte Anomalien stehen in `data/special.json` und fehlen absichtlich in `Content.anomaly_order`. Zufällige Angebote ziehen dadurch weiter nur aus den bisherigen 79.
 
 ## Schwierigkeit und Bossregeln
 

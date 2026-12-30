@@ -1,0 +1,16 @@
+[
+{"id": "analog_echo", "a": "cassette_loop", "b": "synthesizer", "cost": 9, "keep": [0, 1], "de": "Verliert die Klasse Ordnung und die Verstärkung durch Analog Signal.", "en": "Loses the Order class and the Analog Signal boost."},
+{"id": "redline", "a": "turbo_button", "b": "overclock", "cost": 8, "keep": [0, 0], "de": "Ab der dritten Hand bremst er dich aus.", "en": "From the third hand on it slows you down."},
+{"id": "memory_core", "a": "floppy_disk", "b": "vhs_archive", "cost": 7, "keep": [0, 1], "de": "Verliert die Verstärkung durch Analog Signal.", "en": "Loses the Analog Signal boost."},
+{"id": "event_horizon", "a": "black_hole", "b": "entropy", "cost": 14, "keep": [0, 0], "de": "Der gewachsene Faktor des Schwarzen Lochs geht verloren. Er zählt nur noch zerstörte Karten.", "en": "The grown factor of the Black Hole is lost. Only destroyed cards count now."},
+{"id": "trinary", "a": "binary_star", "b": "three_body", "cost": 6, "keep": [0, 0], "de": "Zwei Gravitationsnachbarn werden zu einem: eine Resonanz weniger.", "en": "Two gravity neighbours become one: one resonance fewer."},
+{"id": "prime_engine", "a": "quantum_core", "b": "prime_sieve", "cost": 7, "keep": [0, 0], "de": "Die 7 allein gibt weniger Punkte, die Klasse Energie entfällt.", "en": "The 7 alone gives fewer points and the Energy class is gone."},
+{"id": "throne_room", "a": "protocol_chief", "b": "royal_guard", "cost": 10, "keep": [0, 0], "de": "Ausgespielte Könige und Damen fehlen auf der Hand.", "en": "Played kings and queens are missing from your hand."},
+{"id": "alpha_omega", "a": "last_reserve", "b": "cold_start", "cost": 9, "keep": [0, 0], "de": "In mittleren Händen wirkungslos.", "en": "Does nothing on middle hands."},
+{"id": "scrap_reactor", "a": "shredder", "b": "salvage_team", "cost": 6, "keep": [0, 0], "de": "Kein Lumen mehr für anderweitig zerstörte Karten, die Wirkung endet bei 20.", "en": "No more lumen for cards destroyed elsewhere, capped at 20."},
+{"id": "iron_will", "a": "economy_flame", "b": "discipline", "cost": 7, "keep": [0, 1], "de": "Belohnt nur, wer nicht abwirft. Die Klasse Energie entfällt.", "en": "Only rewards not discarding. The Energy class is gone."},
+{"id": "solar_cascade", "a": "solar_wind", "b": "chain_reaction", "cost": 14, "keep": [0, 0], "de": "Zwei Energie-Nachbarn werden zu einem.", "en": "Two energy neighbours become one."},
+{"id": "moon_base", "a": "small_moons", "b": "lower_deck", "cost": 9, "keep": [0, 0], "de": "Hohe Karten profitieren gar nicht.", "en": "High cards get nothing at all."},
+{"id": "jackpot", "a": "insert_coin", "b": "arcade_master", "cost": 9, "keep": [0, 1], "de": "Ohne Lumen fällt der Mult weg.", "en": "Without lumen the mult is gone."},
+{"id": "crystal_genome", "a": "mutagen", "b": "crystal_farm", "cost": 11, "keep": [0, 0], "de": "Verliert die Klassen Chaos und Ordnung.", "en": "Loses the Chaos and Order classes."}
+]

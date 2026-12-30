@@ -19,11 +19,23 @@ var boost_key := ""
 var track := []
 
 
+## Ohne die Mechaniken aus 0.5.0 spielen (Vergleichsmessung)
+static var classic := false
+## Geheime Bosse herausfordern, sobald möglich
+static var secrets := false
+## Mechaniken, die der Bot nicht nutzt (Ausschlussmessung): routes, events, workshop, cursed, evo
+static var without := []
+var tally := {"fused": 0, "events": 0, "routes": 0, "cursed": 0, "evolved": 0, "workshop": 0, "secret": 0}
+
+
 static func run_one(st: String, deck: String, seed_text: String, max_rounds := 24, diff := "arcade") -> RunState:
 	var b := Expert.new()
 	b.style = st
 	b.r = RunState.create(deck, seed_text, diff)
 	b.r.quiet = true
+	if classic:
+		b.r.era = 0
+		b.r.route_offer = {}
 	b.rnd.setup("expert" + seed_text)
 	var guard := 0
 	while guard < 2500 and not b.r.phase in ["won", "lost"]:
@@ -34,6 +46,7 @@ static func run_one(st: String, deck: String, seed_text: String, max_rounds := 2
 				if (b.r.sector - 1) * 3 + b.r.stage >= max_rounds:
 					break
 				b.boost_key = ""
+				b._route()
 				b.r.start_round()
 				b._measure()
 			"round":
@@ -42,10 +55,92 @@ static func run_one(st: String, deck: String, seed_text: String, max_rounds := 2
 				if b.r.phase != "round":
 					b.track.append(tg + [snappedf(BigNumber.from_array(b.r.score).log10v() - log(maxi(1, b.r.hands_used)) / log(10.0), 0.01), b.r.hands_used, b.r.money, b.r.anomalies.size()])
 			"reward": b.r.collect_reward()
+			"event": b._event()
 			"shop": b._shop()
 			"pack": b._pack()
 	b.r.stats["log"] = b.track
+	b.tally.evolved = b.r.anomalies.filter(func(a): return Content.anomalies[a.id].get("cat", "") == "evolved").size()
+	b.r.stats["tally"] = b.tally
 	return b.r
+
+
+# ---------------------------------------------------------------- Wege, Ereignisse, Werkstatt
+
+func _route() -> void:
+	if secrets and SecretBoss.challenge(r).ok: tally.secret += 1
+	var o := Routes.offered(r)
+	if o.is_empty() or "routes" in without: return
+	var l := lead()
+	for q in [["risk", 0.4], ["unknown", 0.25], ["eco", 0.25]]:
+		if q[0] in o and l > q[1]:
+			Routes.choose(r, q[0])
+			tally.routes += 1
+			return
+
+
+func _worth_ops(ops: Array) -> float:
+	var v := 0.0
+	var l := lead()
+	for o in ops:
+		match o[0]:
+			"money": v += o[1] * 0.012
+			"money_pct": v -= r.money * 0.006
+			"if": v += (_worth_ops(o[3]) * o[1] + _worth_ops(o[4]) * (o[2] - o[1])) / o[2]
+			"anomaly": v += 0.10 + 0.05 * o[2]
+			"cursed": v += 0.12
+			"trade": v += 0.05
+			"lose": v -= 0.22
+			"cons": v += 0.05 * o[2]
+			"mod", "mat": v += 0.02 * o[2]
+			"burn": v -= 0.02 * o[1]
+			"destroy": v += 0.012 * o[1] if o[2] == "low" else -0.01 * o[1]
+			"copy", "restore": v += 0.012 * o[1]
+			"level": v += (0.05 if o[1] == "best" else 0.02) * o[2]
+			"evolve": v += 0.05
+			"next_target": v -= (o[1] - 1.0) * (0.25 if l > 0.3 else 0.9)
+			"next_hands", "next_discards": v += 0.05 * o[1]
+			"discount": v += 0.05
+			"global": v += log(o[1]) / log(10.0)
+			"extra": v += 0.05 * o[2]
+	return v
+
+
+func _event() -> void:
+	if not r.event.done:
+		tally.events += 1
+		var opts: Array = Content.event[r.event.id].opts
+		var best := opts.size() - 1
+		var bv := 0.0
+		for i in opts.size():
+			if Events.blocked(r, opts[i]) != "" or "events" in without: continue
+			var v := _worth_ops(opts[i].ops)
+			if v > bv:
+				bv = v
+				best = i
+		Events.choose(r, best)
+	Events.leave(r)
+
+
+func _workshop(reserve: int) -> void:
+	if not r.workshop.get("open", false) or "workshop" in without: return
+	var base := _value(r.anomalies)
+	for o in Fusion.available(r):
+		if r.money < o.price: continue
+		var a: Array = r.anomalies.filter(func(x): return x.uid != o.a.uid and x.uid != o.b.uid)
+		# Der frei werdende Platz ist etwas wert, solange noch Runden kommen
+		if _place(a, {"uid": -5, "id": o.recipe.id, "n": Fusion.inherited(o.recipe, o.a, o.b), "val": 0}) + 0.10 * (8 - r.sector) / 8.0 > base + 0.02:
+			if Fusion.fuse(r, o.recipe.id).ok:
+				tally.fused += 1
+				arrange()
+				break
+	for a in r.anomalies.duplicate():
+		if r.money - Workshop.cost(r, "boost") >= reserve + 4 and Workshop.boost_kind(a) != "" and Workshop.boost(r, a.uid).ok: tally.workshop += 1
+	for i in r.workshop.get("offers", []).size():
+		if r.workshop.left <= 0 or r.workshop.offers[i].sold or r.money - r.workshop.offers[i].price < reserve + 5: continue
+		var pool := r.probe.filter(func(q): return r.cards[q].mat == "" and r.cards[q].trait == "" and r.cards[q].seal == "")
+		if pool.is_empty(): continue
+		pool.sort_custom(func(x, y): return _worth(x) > _worth(y))
+		if Workshop.install(r, i, pool[0]).ok: tally.workshop += 1
 
 
 # ---------------------------------------------------------------- Bewertung
@@ -328,7 +423,11 @@ func _future(id: String) -> float:
 			"money": v += (0.16 if style == "economy" else 0.09) * left
 			"consumable", "random_material", "copy_played": v += 0.10 * left
 			"retrigger": v += 0.03
+	if not Evolution.rule(id).is_empty() and r.era >= 5: v += 0.07 * left
+	if d.get("cat", "") == "cursed": v -= 0.07 + 0.012 * d.get("own_upkeep", 0)
+	if d.get("dead_high", false): v -= 0.2
 	var p: Dictionary = d.get("passive", {})
+	v -= p.get("price", 0) * 0.004 + p.get("boss_target", 0) * 0.002
 	v += p.get("hands", 0) * 0.09 + p.get("discards", 0) * 0.05 + p.get("hand_size", 0) * 0.055
 	return v
 
@@ -361,6 +460,7 @@ func _shop() -> void:
 			continue
 		break
 	if r.phase != "shop": return
+	_workshop(0 if r.sector >= 7 else 8)
 	arrange()
 	r.leave_shop()
 
@@ -372,7 +472,7 @@ func _buy_anomaly(reserve: int, l: float) -> bool:
 	var swap := -1
 	for i in r.shop_items.size():
 		var it: Dictionary = r.shop_items[i]
-		if it.kind != "anomaly" or it.sold: continue
+		if it.kind != "anomaly" or it.sold or (it.get("cursed", false) and "cursed" in without): continue
 		var cand := {"uid": -5, "id": it.id, "n": 0.0, "val": 0}
 		if r.anomalies.size() < r.slots():
 			if r.money < it.price: continue
@@ -394,6 +494,7 @@ func _buy_anomaly(reserve: int, l: float) -> bool:
 					swap = r.anomalies[k].uid
 	if best < 0: return false
 	if swap >= 0: Shop.sell_anomaly(r, swap)
+	if r.shop_items[best].get("cursed", false): tally.cursed += 1
 	if not Shop.buy(r, best).ok: return false
 	arrange()
 	return true

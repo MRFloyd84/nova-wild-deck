@@ -38,6 +38,121 @@ const S := {
 	"profile": ["Bildprofil", "Picture profile"], "weak": ["Schwach", "Low"], "mid": ["Mittel", "Medium"], "strong": ["Stark", "High"],
 	"fx_scan": ["Zeilenraster", "Scanlines"], "fx_curve": ["Bildschirmwölbung", "Screen curvature"], "fx_ca": ["Farbsäume", "Chromatic aberration"], "fx_phos": ["Phosphormaske", "Phosphor mask"], "fx_bloom": ["Überstrahlen", "Bloom"], "fx_noise": ["Bildrauschen", "Analog noise"], "fx_vhs": ["Bandstörungen", "VHS tracking"], "fx_glitch": ["Aussetzer", "Glitches"], "fx_shift": ["Farbverschiebung", "Color shift"], "fx_pixel": ["Pixelierung", "Pixelation"],
 	"soundtrack": ["Soundtrack", "Soundtrack"],
+	"tab_assist": ["Hilfe", "Help"],
+	"assist": ["Poker-Assistent", "Poker assistant"],
+	"as_off": ["Aus", "Off"],
+	"as_soft": ["Dezent", "Subtle"],
+	"as_full": ["Erweitert", "Extended"],
+	"hint_power": ["Leuchtkraft", "Glow strength"],
+	"hint_pulse": ["Pulsieren", "Pulsing"],
+	"hint_mark": ["Feste Markierung", "Static marker"],
+	"hint_color": ["Markierungsfarbe", "Marker colour"],
+	"hint_symbol": ["Zusätzliches Symbol", "Extra symbol"],
+	"reduced": ["Reduzierte Animationen", "Reduced motion"],
+	"big_help": ["Größere Hilfetexte", "Larger help text"],
+	"violet": ["Violett", "Violet"],
+	"cyan": ["Cyan", "Cyan"],
+	"green": ["Grün", "Green"],
+	"white": ["Weiß", "White"],
+	"as_tip": ["Assistent", "Assistant"],
+	"as_none": ["Mit dieser Auswahl entsteht keine Kombination.", "No hand type can be made with this selection."],
+	"as_zero": ["Diese Hand bringt nach den aktuellen Regeln keine Punkte.", "Under the current rules this hand scores nothing."],
+	"as_random": ["Zufällige oder verdeckte Effekte können den Wert noch erhöhen.", "Random or hidden effects may still raise this."],
+	"as_apply": ["Karten auswählen", "Select cards"],
+	"as_ask": ["Neu: der Poker-Assistent", "New: the poker assistant"],
+	"as_ask_d": ["Er zeigt dir, welche Kombinationen in deiner Hand stecken, und lässt passende Karten sanft leuchten. Er spielt nie für dich und sperrt keine Freischaltungen. Du kannst ihn jederzeit unter Einstellungen > Hilfe ändern.", "It shows which hands are hiding in your cards and lets matching cards glow softly. It never plays for you and blocks no unlocks. You can change it any time under Settings > Help."],
+	"learn": ["Poker lernen", "Learn poker"],
+	"learn_d": ["Kurze Aufgaben zum Mitmachen. Du kannst jede überspringen und später wiederholen.", "Short hands-on tasks. Skip any of them and come back later."],
+	"show_me": ["Zeig es mir", "Show me"],
+	"right": ["Richtig", "Correct"],
+	"learn_done": ["Alle Aufgaben geschafft. Viel Glück da draußen.", "All tasks done. Good luck out there."],
+	"check": ["Prüfen", "Check"],
+	"route_std": ["Standard", "Standard"],
+	"route_risk": ["Risiko", "Risk"],
+	"route_eco": ["Ökonomie", "Economy"],
+	"route_unknown": ["Unbekannt", "Unknown"],
+	"route_std_d": ["Bekannte Regeln, reguläre Belohnung.", "Known rules, regular reward."],
+	"route_risk_d": ["Ziel <c>+80 %</>, <c>1 Abwurf weniger</>. Belohnung <l>+4</> und <c>1 Verbrauchskarte</>.", "Target <c>+80%</>, <c>1 fewer discard</>. Reward <l>+4</> and <c>1 consumable</>."],
+	"route_eco_d": ["Ziel <c>+30 %</>, Belohnung <l>-3</>. Nächster Shop <c>15 % billiger</> mit <c>1 Anomalie mehr</>.", "Target <c>+30%</>, reward <l>-3</>. Next shop <c>15% cheaper</> with <c>1 extra anomaly</>."],
+	"route_unknown_d": ["Ziel <c>+30 %</>. Danach ein Ereignis, Risiko: <c>%s</>.", "Target <c>+30%</>. Then an event, risk: <c>%s</>."],
+	"risk0": ["gering", "low"],
+	"risk1": ["mittel", "medium"],
+	"risk2": ["hoch", "high"],
+	"risk": ["Risiko", "Risk"],
+	"sb_go": ["Verborgenes Signal: %s", "Hidden signal: %s"],
+	"sb_back": ["Doch der reguläre Boss", "Back to the regular boss"],
+	"sb_ask": ["Optionaler Geheimboss, einmal je Durchlauf. Belohnung +8 Lumen.", "Optional secret boss, once per run. Reward +8 lumen."],
+	"sb_won": ["Geheimer Boss besiegt", "Secret boss defeated"],
+	"rew_secret": ["Geheimer Boss", "Secret boss"],
+	"rew_route": ["Gewählter Weg", "Chosen route"],
+	"news_debt": ["System Debt", "System Debt"],
+	"gift": ["Fundstück", "Find"],
+	"workshop": ["Werkstatt", "Workshop"],
+	"ws_left": ["Arbeiten frei: %d", "Jobs left: %d"],
+	"ws_fuse": ["Fusion", "Fusion"],
+	"ws_boost": ["Anomalien", "Anomalies"],
+	"ws_cards": ["Karten", "Cards"],
+	"ws_parts": ["Seltene Teile", "Rare parts"],
+	"ws_fused": ["In diesem Besuch wurde bereits fusioniert.", "You already fused during this visit."],
+	"ws_nofuse": ["Du besitzt gerade kein passendes Paar. Rezepte findest du im Kodex unter Fusionen: Beide Zutaten müssen gleichzeitig in deinen Slots liegen.", "You own no matching pair right now. Recipes are in the codex under Fusions: both parts must be in your slots at the same time."],
+	"ws_keep": ["Übernommenes Wachstum", "Growth carried over"],
+	"ws_reso": ["Resonanzen: %d vorher, %d danach.", "Resonances: %d before, %d after."],
+	"drawback": ["Nachteil", "Drawback"],
+	"ws_dofuse": ["Fusionieren", "Fuse"],
+	"ws_ask": ["%s und %s endgültig zu %s verschmelzen?", "Fuse %s and %s into %s for good?"],
+	"ws_made": ["Entstanden", "Created"],
+	"ws_boost_d": ["Bringt eine Anomalie ein Drittel näher an ihre Entwicklung oder lässt eine wachsende um zwei Schritte wachsen.", "Moves an anomaly a third closer to its evolution, or grows a growing one by two steps."],
+	"ws_doboost": ["Verbessern", "Improve"],
+	"ws_noboost": ["Hier gibt es nichts zu verbessern.", "Nothing to improve here."],
+	"ws_cards_d": ["<c>Umbauen</> (%d) tauscht jede Modifikation gegen eine zufällige andere derselben Art. <c>Bereinigen</> (%d) entfernt Verbrennung und Risse, sonst alle Modifikationen.", "<c>Rebuild</> (%d) swaps every modification for a random other of its kind. <c>Clean</> (%d) removes burns and cracks, otherwise all modifications."],
+	"ws_remod": ["Umbauen", "Rebuild"],
+	"ws_cleanse": ["Bereinigen", "Clean"],
+	"ws_parts_d": ["Baue eine seltene Modifikation gezielt in eine Karte ein.", "Install a rare modification in a card of your choice."],
+	"ws_pickpart": ["Einbauen", "Install"],
+	"ws_where": ["WELCHE KARTE?", "WHICH CARD?"],
+	"evolution": ["Entwicklung", "Evolution"],
+	"evolved_to": ["Weiterentwickelt", "Evolved"],
+	"cat_fused": ["Fusion", "Fusion"],
+	"cat_evolved": ["Entwickelt", "Evolved"],
+	"cat_cursed": ["Verflucht", "Cursed"],
+	"syn_title": ["SECRET RESONANCE DETECTED", "SECRET RESONANCE DETECTED"],
+	"fusions": ["Fusionen", "Fusions"],
+	"evolved": ["Entwicklungen", "Evolutions"],
+	"cursed": ["Verflucht", "Cursed"],
+	"synergies": ["Synergien", "Synergies"],
+	"events": ["Ereignisse", "Events"],
+	"secrets": ["Geheime Bosse", "Secret Bosses"],
+	"records": ["Rekorde", "Records"],
+	"undiscovered": ["Noch nicht entdeckt", "Not discovered yet"],
+	"search": ["Suchen", "Search"],
+	"scores": ["Rangliste", "High scores"],
+	"m_classic": ["Klassisch", "Classic"],
+	"m_endless": ["Endlos", "Endless"],
+	"m_seed": ["Eigener Seed", "Custom seed"],
+	"sc_enter": ["Neuer Rekord: Platz %d", "New record: rank %d"],
+	"sc_name": ["Deine Initialen", "Your initials"],
+	"sc_save": ["Eintragen", "Enter"],
+	"sc_none": ["Noch kein Eintrag.", "No entry yet."],
+	"sc_points": ["Punkte", "Points"],
+	"sc_help": ["Hilfe", "Help"],
+	"err_no_grave": ["Keine zerstörten Karten", "No destroyed cards"],
+	"err_no_evolve": ["Keine Anomalie kann sich entwickeln", "No anomaly can evolve"],
+	"err_no_damage": ["Keine beschädigte Karte", "No damaged card"],
+	"err_no_mod": ["Diese Karte hat keine Modifikation", "This card has no modification"],
+	"err_no_anomaly2": ["", ""],
+	"ev_got": ["Erhalten", "Received"],
+	"ev_lost": ["Verloren", "Lost"],
+	"ev_card": ["Verändert", "Changed"],
+	"ev_full": ["Kein Platz, geht verloren", "No room, lost"],
+	"ev_nothing": ["Es bleibt still.", "All stays quiet."],
+	"ev_unlock": ["Dauerhaft freigeschaltet", "Permanently unlocked"],
+	"ev_global": ["Dauerhafter Faktor", "Permanent factor"],
+	"ev_todo": ["Fortschritt", "Progress"],
+	"req": ["Voraussetzung", "Needs"],
+	"special_rule": ["Sonderregel", "Special rule"],
+	"lexicon": ["Poker-Nachschlagewerk", "Poker reference"],
+	"recipe": ["Rezept", "Recipe"],
+	"hand_lost": ["-1 Hand", "-1 Hand"],
 	"master": ["Gesamtlautstärke", "Master volume"], "ambient": ["Umgebung", "Ambience"], "dynamic": ["Dynamische Musik", "Dynamic music"], "shuffle_opt": ["Zufällige Musikauswahl", "Random music"], "repeat_opt": ["Musikstück wiederholen", "Repeat track"], "audio_filter": ["Retro-Audiofilter", "Retro audio filter"], "show_title": ["Musiktitel anzeigen", "Show track title"], "menu_track": ["Musik im Hauptmenü", "Main menu music"],
 	"rew_upkeep": ["Unterhalt für Anomalien", "Anomaly upkeep"], "news_futures": ["Termingeschäft", "Futures"], "news_loan": ["Kreditrückzahlung", "Loan repayment"], "seized": ["Gepfändet", "Seized"], "box_empty": ["Die Black Box ist leer", "The black box is empty"], "box_got": ["In der Black Box", "Inside the black box"], "contract_ok": ["Vertrag läuft", "Contract active"], "rewound": ["Zurückgespult", "Rewound"], "reset": ["Zurückgesetzt", "Reset"], "hidden": ["Verdeckte Karten", "Hidden cards"], "ghosts": ["Hier spuken", "Haunting"], "none_yet": ["noch niemand", "nobody yet"],
 	"disabled": ["Ausgefallen", "Disabled"], "debuffed": ["Zählt gegen diesen Boss nicht", "Does not score against this boss"], "rule_off": ["Regel aufgehoben", "Rule cancelled"], "reward": ["Belohnung", "Reward"], "secret": ["Noch nicht gespielt", "Not played yet"], "copy_ok": ["Kopiert Nachbarn", "Copying neighbour"], "copy_no": ["Nichts zu kopieren", "Nothing to copy"], "drawn": ["%d von %d im Nachziehstapel", "%d of %d left to draw"], "need_card": ["Diese Karte", "This card"], "slots_full": ["Alle Slots belegt. Verkaufe zuerst eine Anomalie.", "All slots are full. Sell an anomaly first."],
@@ -147,9 +262,16 @@ static func boss_desc(b: Dictionary, run: RunState) -> String:
 		if v is Array and v.size() == 3: v = v[0]
 		if (v is int or v is float) and v == 0: continue
 		var s: String = Content.rules[k]["de" if de_ else "en"]
+		if k == "rotate":
+			var at: int = run.turn % v.size() if run and run.phase == "round" and run.bosses.get("id", "") == b.id else 0
+			for i in 2:
+				var q: Array = v[(at + i) % v.size()]
+				s += " [color=#ffd84d]%s:[/color] %s" % [["Jetzt", "Danach"][i] if de_ else ["Now", "Next"][i], Content.rules[q[0]]["de" if de_ else "en"].replace("{p}", str(roundi(float(q[1]) * 100.0)))]
+			out.append(s)
+			continue
 		if v is Array: s = s.replace("{a}", num(v[0])).replace("{b}", num(v[1]))
 		else:
-			s = s.replace("{p}", str(roundi(float(v) * 100.0))).replace("{v}", num(v) if not k in ["hands", "discards", "hand_size"] else ("+" if v > 0 else "") + num(v))
+			s = s.replace("{p}", num(snappedf(float(v) * 100.0, 0.1))).replace("{v}", num(v) if not k in ["hands", "discards", "hand_size"] else ("+" if v > 0 else "") + num(v))
 		if run and run.bosses.get("id", "") == b.id:
 			var i := run.anomaly_index(run.bosses.get("uid", -1))
 			s = s.replace("{suit}", suit(run.bosses.suit)).replace("{hand}", n(Content.hand[run.bosses.hand])) \
@@ -164,6 +286,31 @@ static func boss_desc(b: Dictionary, run: RunState) -> String:
 static func group(g: String) -> String:
 	var d := {"even": ["gerade Zahlenkarten", "even number cards"], "odd": ["ungerade Zahlenkarten", "odd number cards"], "low": ["Karten von 2 bis 5", "cards from 2 to 5"], "high": ["10, Bildkarten und Asse", "tens, faces and aces"]}
 	return d[g][0 if de() else 1] if d.has(g) else ""
+
+
+## Text aus einem Paar [deutsch, englisch].
+static func pick(a: Array) -> String:
+	return a[0 if de() else 1]
+
+
+static func classes(d: Dictionary) -> String:
+	return " ".join(d.cls.map(func(k): return "[color=#%s]%s[/color]" % [Content.shop.classes[k].color, n(Content.shop.classes[k])]))
+
+
+## Aktuelle Grundwerte einer Kombination mit Stufe und Boss-Einfluss: [Punkte, Mult]
+static func base_values(run: RunState, hand: String) -> Array:
+	var h: Dictionary = Content.hand[hand]
+	var l: int = run.levels[hand] - 1 if run else 0
+	var half: float = run.rule("halve_base") if run and run.phase == "round" and run.has_rule("halve_base") else 1.0
+	return [num(ceilf((h.p + l * h.up[0]) * half)), num(maxf(1.0, (h.m + l * h.up[1]) * half))]
+
+
+## Entwicklungsweg einer Anomalie, mit Fortschritt der übergebenen Instanz.
+static func evo_line(a: Dictionary) -> String:
+	var r := Evolution.rule(a.id)
+	if r.is_empty(): return ""
+	var pr := "  %s / %s" % [num(floorf(Evolution.progress(a))), num(r.n)] if a.has("uid") else ""
+	return rich("<l>%s:</> %s%s" % [t("evolution"), pick([r.de, r.en]), pr])
 
 
 ## Alle Regeländerungen einer Stufe gegenüber Arcade, direkt aus den Daten.
@@ -194,7 +341,7 @@ static func reward(r: String) -> String:
 		"deck": return ("Startdeck " if de() else "Deck ") + n(Content.decks[p[1]])
 		"bg": return ("Hintergrund wählbar: " if de() else "Background: ") + t("bg_" + p[1])
 		"track": return ("Musikstück " if de() else "Track ") + Sound.TRACKS[p[1]].title
-	var b := {"sunset": ["Sonnenuntergang", "Sunset"], "circuit": ["Platine", "Circuit"], "pixel": ["Pixelflotte", "Pixel Fleet"], "tape": ["Mixtape", "Mixtape"], "holo": ["Hologramm", "Hologram"], "failure": ["Systemfehler", "System Failure"], "grid": ["Tunnel", "Tunnel"]}
+	var b := {"sunset": ["Sonnenuntergang", "Sunset"], "circuit": ["Platine", "Circuit"], "pixel": ["Pixelflotte", "Pixel Fleet"], "tape": ["Mixtape", "Mixtape"], "holo": ["Hologramm", "Hologram"], "failure": ["Systemfehler", "System Failure"], "grid": ["Tunnel", "Tunnel"], "signal": ["Frequenz", "Frequency"]}
 	return ("Kartenrückseite " if de() else "Card back ") + b[p[1]][0 if de() else 1]
 
 

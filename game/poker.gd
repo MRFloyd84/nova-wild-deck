@@ -18,6 +18,8 @@ static func suit_of(c: Dictionary) -> int:
 
 
 static func points_of(c: Dictionary) -> int:
+	if c.trait == "burned":
+		return 0
 	if c.trait == "wild":
 		return 11
 	return 11 if c.r == 14 else mini(c.r, 10)

@@ -44,6 +44,27 @@ func _ready() -> void:
 	v.name = "Ver"
 	add_child(v)
 	layout()
+	if Meta.settings.assist < 0: _ask_assist.call_deferred()
+
+
+## Einmalige Frage an Spieler, die schon vor 0.5.0 dabei waren.
+func _ask_assist() -> void:
+	if not is_inside_tree() or not main.popups.is_empty(): return
+	var p := Ui.panel(Color("b06bff"))
+	var v := Ui.vbox(16)
+	p.add_child(v)
+	v.add_child(Ui.label(T.t("as_ask"), 32, Color("c9a2ff"), Ui.pixel))
+	v.add_child(Ui.rich(T.t("as_ask_d"), 22, 700))
+	var h := Ui.hbox(12)
+	v.add_child(h)
+	var pop := main.popup(p, false)
+	for k in [[1, "as_soft", Color("b06bff")], [2, "as_full", Color("b06bff")], [0, "as_off", Ui.LINE.lightened(0.35)]]:
+		var b := Ui.button(T.t(k[1]), k[2], 23, Vector2(200, 66))
+		b.pressed.connect(func():
+			Meta.settings.assist = k[0]
+			Meta.save()
+			main.close(pop))
+		h.add_child(b)
 
 
 func _btn(k: String, col: Color, cb: Callable) -> void:

@@ -33,3 +33,7 @@ for r in R:
         for j in range(i): pr[(s[j], s[i])].append(r['won'])
 q = sorted(((sum(v)/len(v), len(v), k) for k, v in pr.items() if len(v) >= max(8, n*.012)), reverse=True)[:12]
 print('Stärkste Paare:', ', '.join(f'{k[0]}+{k[1]} {100*p:.0f}/{m}' for p, m, k in q))
+
+t = C.Counter()
+for r in R: t.update(r.get('tally', {}))
+if t: print('Neue Mechaniken je Durchlauf:', ', '.join(f'{k} {v/n:.2f}' for k, v in t.items()))

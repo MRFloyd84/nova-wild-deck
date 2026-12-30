@@ -23,7 +23,7 @@ func _ready() -> void:
 		if id in ["dead_frequency", "power_on"]:
 			list.add_child(Ui.label(Sound.PROFILES.dark if Sound.TRACKS[id].has("dark") else Sound.PROFILES.retro, 19, Ui.CORAL, Ui.bold))
 		var open: bool = Sound.is_open(id)
-		var b := Ui.button("%02d   %s" % [Sound.ORDER.find(id) % 10 + 1, Sound.TRACKS[id].title if open else T.t("locked")], Ui.CYAN, 21, Vector2(430, 54))
+		var b := Ui.button("%02d   %s" % [Sound.ORDER.find(id) + 1 if Sound.TRACKS[id].has("dark") else Sound.ORDER.find(id) - Sound.ORDER.find("power_on") + 1, Sound.TRACKS[id].title if open else T.t("locked")], Ui.CYAN, 21, Vector2(430, 54))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.disabled = not open
 		b.pressed.connect(func(): Sound.me._start(id, true))

@@ -45,6 +45,13 @@ var sheet_views := []
 var shown_score := BigNumber.new()
 var pitch := 0
 var sheet_tween: Tween
+var asst := PokerAssistant.new()
+var asst_panel: AssistPanel
+var l_tip: Label
+## Im erweiterten Modus gewählte Kombination und Variante
+var combo := ""
+var variant := 0
+var tip := {}
 
 
 func _ready() -> void:
@@ -55,13 +62,36 @@ func _ready() -> void:
 	if not Meta.settings.tutorial:
 		Meta.settings.tutorial = true
 		Meta.save()
-		_help()
+		_welcome()
 
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
+	if not run.phase in ["won", "lost"]: run.playtime += dt
+	# Nur solange eine neue Lage noch nicht fertig gerechnet ist, höchstens 3 ms je Bild
+	if not asst.done and not busy and Meta.settings.assist > 0 and run.phase == "round" and asst.run == run:
+		if asst.work(): _show_tip()
 	# Container wachsen beim Umbruch kurz über ihr Ziel hinaus; hier wird die Größe gehalten.
 	if sheet.visible:
 		sheet.size = Vector2(size.x, size.y - 228)
+
+
+## Erster Start: Regeln lesen oder gleich mitmachen.
+func _welcome() -> void:
+	var p := Ui.panel(Ui.AMBER)
+	var v := Ui.vbox(16)
+	p.add_child(v)
+	v.add_child(Ui.label(T.t("learn"), 34, Ui.AMBER, Ui.pixel))
+	v.add_child(Ui.rich(T.t("learn_d"), 22, 560))
+	var h := Ui.hbox(12)
+	v.add_child(h)
+	var pop := [null]
+	for k in [["learn", Ui.MINT, func(): main.go("learn")], ["help", Ui.CYAN, _help], ["skip", Ui.LINE.lightened(0.35), func(): pass]]:
+		var b := Ui.button(T.t(k[0]), k[1], 22, Vector2(180, 64))
+		b.pressed.connect(func():
+			main.close(pop[0])
+			k[2].call())
+		h.add_child(b)
+	pop[0] = main.popup(p)
 
 
 func _help() -> void:
@@ -143,6 +173,21 @@ func _build() -> void:
 	Ui.outline(l_prev)
 	l_prev.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	table.add_child(l_prev)
+	l_tip = Ui.label("", 20, Color("c9a2ff"), Ui.bold)
+	Ui.outline(l_tip)
+	l_tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	table.add_child(l_tip)
+	asst_panel = AssistPanel.new()
+	asst_panel.visible = false
+	asst_panel.chosen.connect(func(h):
+		combo = h
+		variant = 0
+		_show_tip())
+	asst_panel.stepped.connect(func(d):
+		variant += d
+		_show_tip())
+	asst_panel.applied.connect(_apply_tip)
+	table.add_child(asst_panel)
 
 	b_disc = Ui.button("", Ui.CORAL, 23, Vector2(186, 108))
 	b_disc.pressed.connect(_on_discard)
@@ -202,6 +247,11 @@ func layout() -> void:
 	readout.position = Vector2((w - 420) / 2, 226)
 	l_prev.size = Vector2(500, 30)
 	l_prev.position = Vector2((w - 500) / 2, 322)
+	l_tip.size = Vector2(500, 28)
+	l_tip.position = Vector2((w - 500) / 2, 356)
+	asst_panel.position = Vector2(w - 384, 230)
+	asst_panel.size = Vector2(384, h - 452)
+	asst_panel.custom_minimum_size = asst_panel.size
 	var by := h - 116
 	b_disc.position = Vector2(0, by)
 	b_play.position = Vector2(w - 186, by)
@@ -315,13 +365,16 @@ func sync(first := false) -> void:
 	_top()
 	_readout()
 	var m := "calm"
-	if run.phase in ["shop", "pack", "reward"]: m = "shop"
+	if run.phase in ["shop", "pack", "reward", "event"]: m = "shop"
 	elif run.stage == 2 and run.phase == "round": m = "boss"
 	main.energy_goal = 1.0 if m == "boss" else 0.0
 	_music(m)
 	main.bg.show_scene("room" if m == "shop" else ("cosmic" if run.endless else ["highway", "city", "void", "cosmic"][mini((run.sector - 1) / 2, 3)]))
 	if run.stage == 2 and run.phase == "briefing":
 		run.prepare_boss()
+	for a in run.anomalies:
+		var cat: String = Content.anomalies[a.id].get("cat", "")
+		if cat in ["cursed", "evolved"]: Meta.discover(cat, a.id)
 	if in_round:
 		_close_sheet()
 	else:
@@ -339,17 +392,24 @@ func _music(m: String) -> void:
 		t = _picked
 	if Meta.settings.repeat_track and Sound.me.track in Sound.round_tracks() and m == "calm": t = Sound.me.track
 	match run.phase:
-		"won": t = Sound.pick("won")
+		"won": t = "beyond_system" if "machine" in run.secrets and Meta.settings.soundtrack != "retro" else Sound.pick("won")
 		"lost": t = Sound.pick("lost")
-		"shop", "pack": t = Sound.pick("shop", run.sector)
-		"reward": return Sound.round_state(1.0, 4, false, false, true)
+		"shop", "pack": t = Sound.pick("workshop" if _in_workshop else "shop", run.sector)
+		"event": t = Sound.pick(Content.event[run.event.id].music, run.sector)
+		"reward":
+			# Sieg über einen geheimen Boss: eigenes Stück für besondere Entdeckungen
+			if run.reward.has("secret") and Meta.settings.soundtrack != "retro":
+				_layers()
+				return Sound.music("beyond_system")
+			return Sound.round_state(1.0, 4, false, false, true)
 		"round":
-			if m == "boss": t = Sound.pick("final" if run.boss_def().get("final", false) else "boss", run.sector)
+			if m == "boss": t = Sound.pick("secret" if run.bosses.get("secret", false) else "final" if run.boss_def().get("final", false) else "boss", run.sector)
 	_layers()
 	Sound.music(t)
 
 
 var _mood := "calm"
+var _in_workshop := false
 var _pick_for := []
 var _picked := ""
 
@@ -462,7 +522,9 @@ func _readout() -> void:
 	b_play.disabled = not can or sel.is_empty() or run.hands_left <= 0
 	b_disc.disabled = not can or sel.is_empty() or run.discards_left <= 0
 	if busy or run.phase != "round":
+		_clear_tip()
 		return
+	_ask_tip()
 	l_prev.text = ""
 	if sel.is_empty():
 		l_hand.text = T.t("pick_cards")
@@ -488,6 +550,61 @@ func _readout() -> void:
 		if r.ok:
 			l_prev.text = T.t("no_points") if r.blocked else "%s: %s%s" % [T.t("preview"), T.t("atleast") + " " if r.uncertain else "", T.big(r.total)]
 			l_prev.add_theme_color_override("font_color", Ui.CORAL if r.blocked else Ui.AMBER)
+
+
+# ---------------------------------------------------------------- Poker-Assistent
+
+## Nach jeder Änderung von Hand, Auswahl oder Regeln. Der Assistent selbst entscheidet, ob neu gerechnet wird.
+func _ask_tip() -> void:
+	if Meta.settings.assist <= 0:
+		_clear_tip()
+		return
+	run.assist_used = maxi(run.assist_used, Meta.settings.assist)
+	if asst.update(run):
+		combo = ""
+		variant = 0
+		_clear_tip(false)
+	else: _show_tip()
+
+
+func _clear_tip(all := true) -> void:
+	tip = {}
+	l_tip.text = ""
+	if all: asst_panel.visible = false
+	for v in hand_views.values(): v.hint = false
+	for v in played_views:
+		if is_instance_valid(v): v.hint = false
+
+
+func _show_tip() -> void:
+	var best := asst.best(sel)
+	tip = best
+	var full: bool = Meta.settings.assist >= 2
+	if full:
+		var hs := asst.hands(sel)
+		if not combo in hs: combo = best.get("hand", hs[-1] if not hs.is_empty() else "")
+		var l := asst.variants(combo, sel)
+		variant = posmod(variant, maxi(1, l.size()))
+		tip = l[variant] if not l.is_empty() else {}
+		asst_panel.visible = true
+		asst_panel.show_state(run, asst, hs, tip, variant, l.size(), best.get("hand", ""))
+	else:
+		asst_panel.visible = false
+	for id in hand_views: hand_views[id].hint = id in tip.get("ids", []) and not tip.get("blocked", false)
+	l_tip.add_theme_font_size_override("font_size", 25 if Meta.settings.big_help else 20)
+	if not tip.is_empty(): l_tip.text = "" if full else "%s: %s" % [T.t("as_tip"), T.n(Content.hand[tip.hand])]
+	elif sel.is_empty() and not asst.by_hand.is_empty() and not full: l_tip.text = T.t("as_zero")
+	else: l_tip.text = ""
+
+
+## Übernimmt nur die Auswahl. Ausspielen bleibt Sache des Spielers.
+func _apply_tip() -> void:
+	if busy or tip.is_empty(): return
+	sel = tip.ids.duplicate()
+	for id in hand_views: hand_views[id].selected = id in sel
+	Sound.play("select")
+	_place_hand()
+	_readout()
 
 
 func _pm(p: BigNumber, m: BigNumber) -> void:
@@ -620,7 +737,11 @@ func _after_change() -> void:
 	elif run.phase == "reward":
 		Sound.play("win")
 		Sound.buzz(40)
+		if run.reward.has("secret"):
+			Meta.discover("secrets", run.bosses.id)
+			main.toast(T.t("sb_won"))
 	sync()
+	_show_evolved()
 
 
 func _on_discard() -> void:
@@ -733,6 +854,11 @@ func _events(ev: Array) -> void:
 			"tax": _hit(e, "-1 " + T.t("discard"), Ui.CORAL, "deselect", quiet)
 			"grow": _hit(e, "+" + T.num(v) if v > 0 else "+", Ui.MINT, "anomaly", quiet)
 			"reset": _hit(e, T.t("reset"), Ui.CORAL, "deselect", quiet)
+			"lose_hand": _float(T.t("hand_lost"), Vector2(size.x / 2, 330), Ui.CORAL, 40)
+			"synergy":
+				if Meta.discover("synergies", e.id): _secret(e.id)
+				else: _float(T.n(Content.synergy[e.id]), Vector2(size.x / 2, 200), Color("c9a2ff"), 26)
+			"evolve": _evolved.append(e)
 			"rewind": _float(T.t("rewound"), Vector2(size.x / 2, 330), Ui.MINT, 40)
 			"destroy":
 				var c := _find_card(e.card)
@@ -773,6 +899,61 @@ func _hit(e: Dictionary, t: String, col: Color, snd: String, quiet: bool) -> voi
 	else: Sound.play(snd)
 
 
+var _evolved := []
+
+
+## Dezente Meldung für eine neu entdeckte Synergie.
+func _secret(id: String) -> void:
+	Sound.play("resonance", 0.75)
+	Sound.buzz(30)
+	var p := Ui.panel(Color("b06bff"), Color(0.07, 0.02, 0.15, 0.96), 14)
+	p.mouse_filter = MOUSE_FILTER_IGNORE
+	var v := Ui.vbox(4)
+	p.add_child(v)
+	v.add_child(Ui.label(T.t("syn_title"), 24, Color("c9a2ff"), WorkshopPanel.term))
+	v.add_child(Ui.rich("[b]%s[/b]  %s" % [T.n(Content.synergy[id]), T.desc(Content.synergy[id])], 20, 520))
+	fx.add_child(p)
+	p.reset_size()
+	p.position = Vector2((size.x - p.size.x) / 2, 226)
+	p.modulate.a = 0.0
+	var tw := p.create_tween()
+	tw.tween_property(p, "modulate:a", 1.0, 0.4)
+	tw.tween_interval(3.2)
+	tw.tween_property(p, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(p.queue_free)
+
+
+## Zeigt nach dem Rundensieg, was sich weiterentwickelt hat.
+func _show_evolved() -> void:
+	for e in _evolved:
+		Meta.discover("evolved", e.id)
+		if anom_views.has(e.uid):
+			anom_views[e.uid].queue_free()
+			anom_views.erase(e.uid)
+		var p := Ui.panel(Ui.MINT)
+		var v := Ui.vbox(12)
+		p.add_child(v)
+		v.add_child(Ui.label(T.t("evolved_to"), 32, Ui.MINT, Ui.pixel))
+		var h := Ui.hbox(18)
+		v.add_child(h)
+		for id in [e.from, e.id]:
+			var o := Control.new()
+			o.custom_minimum_size = ItemView.SIZE
+			var i := ItemView.make("anomaly", id)
+			i.mouse_filter = MOUSE_FILTER_IGNORE
+			i.modulate.a = 0.5 if id == e.from else 1.0
+			o.add_child(i)
+			h.add_child(o)
+			if id == e.from: h.add_child(Ui.label(">", 40, Ui.MINT, Ui.pixel))
+		h.add_child(Ui.rich("[b]%s[/b]\n%s" % [T.n(Content.anomalies[e.id]), T.desc(Content.anomalies[e.id])], 21, 380))
+		var b := Ui.button(T.t("next"), Ui.MINT)
+		v.add_child(b)
+		var pop := main.popup(p)
+		b.pressed.connect(func(): main.close(pop))
+		Sound.play("rare")
+	_evolved = []
+
+
 func _pulse(c: Control) -> void:
 	c.pivot_offset = c.size / 2
 	c.scale = Vector2(1.14, 1.14)
@@ -796,6 +977,7 @@ func _float(t: String, p: Vector2, col: Color, fs: int) -> void:
 
 
 func _burst(p: Vector2, col: Color, n: int) -> void:
+	if Meta.settings.reduced: return
 	var c := CPUParticles2D.new()
 	c.position = p
 	c.amount = n
@@ -1005,9 +1187,10 @@ func pause() -> void:
 	add.call("resume", Ui.AMBER, func(): pass)
 	add.call("hand_table", Ui.CYAN, func():
 		var q := Ui.panel()
-		q.add_child(Screens.hand_table(main, run))
+		q.add_child(Screens.lexicon(main, run, Vector2(minf(1080, size.x - 90), size.y - 90)))
 		main.popup(q))
 	add.call("help", Ui.CYAN, _help)
+	add.call("learn", Ui.CYAN, func(): main.go("learn"))
 	add.call("giveup", Ui.CORAL, func(): main.confirm(T.t("giveup_q"), func():
 		run.give_up()
 		main.save_run()
@@ -1080,6 +1263,7 @@ func _open_sheet(phase: String, animate: bool) -> void:
 		"briefing": _sheet_briefing()
 		"reward": _sheet_reward()
 		"shop": _sheet_shop()
+		"event": _sheet_event()
 		"pack": _sheet_pack(animate)
 		"won", "lost": _sheet_end()
 	sheet.size = Vector2(size.x, size.y - 228)
@@ -1130,6 +1314,8 @@ func _sheet_briefing() -> void:
 		sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(sp)
 		if now:
+			_routes(v)
+			_secret_boss(v)
 			var b := Ui.button(T.t("start"), col, 28, Vector2(150, 76))
 			b.pressed.connect(func():
 				if not run.start_round().ok: return
@@ -1147,9 +1333,140 @@ func _sheet_briefing() -> void:
 	var t := Ui.button(T.t("hand_table"), Ui.LINE.lightened(0.35), 17, Vector2(140, 80))
 	t.pressed.connect(func():
 		var q := Ui.panel()
-		q.add_child(Screens.hand_table(main, run))
+		q.add_child(Screens.lexicon(main, run, Vector2(minf(1080, size.x - 90), size.y - 90)))
 		main.popup(q))
 	side.add_child(t)
+
+
+## Wegewahl: nur wenn dieser Sektor eine bietet. Standard ist vorausgewählt.
+func _routes(v: Control) -> void:
+	var o := Routes.offered(run)
+	if o.is_empty(): return
+	var h := Ui.hbox(5)
+	for id in o:
+		var b := Ui.button(T.t("route_" + id), {"std": Ui.CYAN, "risk": Ui.CORAL, "eco": Ui.AMBER, "unknown": Color("b06bff")}[id] if id == run.route else Ui.LINE.lightened(0.15), 14, Vector2(60, 46))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(func():
+			Routes.choose(run, id)
+			_commit())
+		h.add_child(b)
+	v.add_child(h)
+	var d := T.t("route_%s_d" % run.route)
+	if run.route == "unknown": d = d % T.t("risk%d" % Content.event[run.route_offer.event].risk)
+	v.add_child(Ui.rich(T.rich(d), 16))
+
+
+func _secret_boss(v: Control) -> void:
+	var id := SecretBoss.available(run)
+	if id == "" and run.boss_alt.is_empty(): return
+	if id != "": v.add_child(Ui.rich(T.t("sb_ask"), 15))
+	var b := Ui.button(T.t("sb_go") % T.n(Content.bosses[id]) if id != "" else T.t("sb_back"), Color("b06bff"), 16, Vector2(100, 46))
+	b.pressed.connect(func():
+		if id != "": Sound.play("boss", 0.8, 0.7)
+		if (SecretBoss.challenge(run) if id != "" else SecretBoss.back_out(run)).ok: _commit())
+	v.add_child(b)
+
+
+func _sheet_event() -> void:
+	var e: Dictionary = Content.event[run.event.id]
+	Meta.discover("events", e.id)
+	var h := Ui.hbox(24)
+	sheet.add_child(h)
+	var left := Ui.vbox(8)
+	left.custom_minimum_size.x = minf(380, size.x * 0.3)
+	h.add_child(left)
+	left.add_child(Ui.icon("ev_" + e.id, Vector2(150, 150)))
+	var nm := Ui.label(T.n(e), 26, Color("c9a2ff"), Ui.pixel)
+	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	left.add_child(nm)
+	left.add_child(Ui.rich("[center]%s[/center]" % T.desc(e), 20))
+	left.add_child(Ui.rich("[center][color=#a294c8]%s: %s[/color][/center]" % [T.t("risk"), T.t("risk%d" % e.risk)], 17))
+	var right := Ui.vbox(10)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(right)
+	if run.event.done:
+		right.alignment = BoxContainer.ALIGNMENT_CENTER
+		right.add_child(Ui.label(T.n(e.opts[run.event.pick]), 28, Ui.BONE, Ui.bold))
+		var t := event_log()
+		right.add_child(Ui.scroll(Ui.rich(t, 23)))
+		var b := Ui.button(T.t("next"), Ui.AMBER, 26, Vector2(260, 76))
+		b.pressed.connect(func():
+			if Events.leave(run).ok: _commit())
+		right.add_child(b)
+		return
+	for i in e.opts.size():
+		var o: Dictionary = e.opts[i]
+		var why := Events.blocked(run, o)
+		var last: bool = i == e.opts.size() - 1
+		var b := Ui.button("", Ui.LINE.lightened(0.35) if last else Color("b06bff"), 20, Vector2(200, 58 if last else 84))
+		b.size_flags_vertical = Control.SIZE_FILL if last else Control.SIZE_EXPAND_FILL
+		b.disabled = why != ""
+		var t := Ui.rich(("[b]%s[/b]%s   [color=#a294c8]%s[/color]" if last else "[b]%s[/b]%s\n%s") % [T.n(o), "   [color=#ff6aa8]%s[/color]" % T.t("err_" + why) if why != "" else "", T.desc(o)], 20)
+		t.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 12)
+		t.offset_left = 22
+		t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		t.fit_content = false
+		if why != "": t.modulate.a = 0.5
+		b.add_child(t)
+		b.pressed.connect(func():
+			var r := Events.choose(run, i)
+			if not r.ok:
+				main.error(r.err)
+				return
+			_unlocks(r.log)
+			Sound.play("back" if last else "anomaly")
+			_commit())
+		right.add_child(b)
+
+
+## Dauerhafte Funde liegen außerhalb des Durchlaufs. Wer sie schon hat, bekommt den genannten Ersatz.
+func _unlocks(l: Array) -> void:
+	for x in l:
+		if x[0] != "unlock": continue
+		if Unlocks.has(x[1]):
+			run.earn(x[2])
+			x.assign(["money", x[2]])
+		else:
+			Meta.discover("unlocks", x[1])
+			Sound.play("unlock")
+
+
+func event_log() -> String:
+	var o := []
+	for x in run.event.log:
+		match x[0]:
+			"money": o.append(T.rich("<l>%s%d Lumen</>" % ["+" if x[1] >= 0 else "", x[1]]))
+			"got": o.append("%s: [b]%s[/b]\n%s" % [T.t("ev_got"), T.n(Content.anomalies[x[1]]), T.desc(Content.anomalies[x[1]])])
+			"lost": o.append("%s: [b]%s[/b]" % [T.t("ev_lost"), T.n(Content.anomalies[x[1]])])
+			"cons": o.append("%s: [b]%s[/b]" % [T.t("ev_got"), T.n(Content.consumables[x[1]])])
+			"card":
+				if run.cards.has(x[1]):
+					var c: Dictionary = run.cards[x[1]]
+					var m := []
+					for k in [["material", c.mat], ["trait", c.trait], ["seal", c.seal]]:
+						if k[1] != "": m.append(T.n(Content.mods[k[0]][k[1]]))
+					o.append("%s: [b]%s %s[/b]%s" % [T.t("ev_card"), T.suit(c.s), T.rank(c.r), " (%s)" % ", ".join(m) if not m.is_empty() else ""])
+			"gone": o.append("%s: [b]%s %s[/b]" % [T.t("ev_lost"), T.suit(x[2]), T.rank(x[1])])
+			"level": o.append("[b]%s[/b]: %s %d" % [T.n(Content.hand[x[1]]), T.t("level"), x[2]])
+			"evolve": o.append("%s: [b]%s[/b]" % [T.t("ev_todo"), T.n(Content.anomalies[x[1]])])
+			"full": o.append("[color=#ff6aa8]%s[/color]" % T.t("ev_full"))
+			"global": o.append(T.rich("%s: <x>×%s</>" % [T.t("ev_global"), T.num(x[1])]))
+			"unlock": o.append("%s: [b]%s[/b]" % [T.t("ev_unlock"), T.reward(x[1])])
+	if o.is_empty(): o.append(T.t("ev_nothing") if run.event.pick == Content.event[run.event.id].opts.size() - 1 or Content.event[run.event.id].opts[run.event.pick].ops.any(func(q): return q[0] == "if") else T.desc(Content.event[run.event.id].opts[run.event.pick]))
+	return "\n".join(o)
+
+
+func _workshop() -> void:
+	_in_workshop = true
+	_music(_mood)
+	WorkshopPanel.open(main, run, func():
+		main.save_run()
+		_sync_rail()
+		_top())
+	main.popups[-1].set_meta("on_close", func():
+		_in_workshop = false
+		if is_inside_tree(): sync())
 
 
 func _sheet_reward() -> void:
@@ -1161,7 +1478,7 @@ func _sheet_reward() -> void:
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
 	var r := run.reward
-	for k in [["rew_base", r.base], ["rew_hands", r.hands], ["rew_interest", r.interest], ["rew_gold", r.gold], ["rew_upkeep", -r.get("upkeep", 0)]] + run.news.filter(func(n): return n[1] is int).map(func(n): return ["news_" + n[0], n[1]]):
+	for k in [["rew_base", r.base], ["rew_hands", r.hands], ["rew_interest", r.interest], ["rew_gold", r.gold], ["rew_secret", r.get("secret", 0)], ["rew_route", r.get("route", 0)], ["rew_upkeep", -r.get("upkeep", 0)]] + run.news.filter(func(n): return n[1] is int).map(func(n): return ["news_" + n[0], n[1]]):
 		if k[1] == 0 and not k[0] in ["rew_interest", "news_futures"]: continue
 		var h := Ui.hbox(20)
 		var l := Ui.label(T.t(k[0]), 24)
@@ -1179,6 +1496,7 @@ func _sheet_reward() -> void:
 				Meta.record_end(run)
 				Sound.play("rare")
 			for n in run.news:
+				if n[0] == "gift": main.toast("%s: %s" % [T.t("gift"), T.n(Content.consumables[n[1]])])
 				if n[0] == "seized": main.toast("%s: %s" % [T.t("seized"), T.n(Content.anomalies[n[1]])])
 			_commit()
 			main.celebrate(Meta.check_challenges(run)))
@@ -1265,6 +1583,10 @@ func _sheet_shop() -> void:
 	var dk := Ui.button("%s %d" % [T.t("deck"), run.cards.size()], Ui.LINE.lightened(0.35), 20, Vector2(190, 62))
 	dk.pressed.connect(deck_view)
 	side.add_child(dk)
+	if run.workshop.get("open", false):
+		var ws := Ui.button(T.t("workshop"), WorkshopPanel.GREEN, 21, Vector2(190, 66))
+		ws.pressed.connect(_workshop)
+		side.add_child(ws)
 	var goods := Ui.panel(Ui.LINE, Ui.PANEL, 10)
 	goods.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(goods)
@@ -1400,6 +1722,12 @@ func _sheet_end() -> void:
 	var n := Ui.button(T.t("new"), Ui.MINT if won else Ui.AMBER, 26, Vector2(330, 74))
 	n.pressed.connect(func(): _leave("deck"))
 	b.add_child(n)
+	var at := Scores.rank(run)
+	if at >= 0:
+		var s := Ui.button(T.t("sc_enter") % (at + 1), Color("ffe04d"), 22, Vector2(330, 70))
+		s.pressed.connect(func(): ScoreScreen.ask_name(main, run, func(): _open_sheet(run.phase, false)))
+		b.add_child(s)
+		b.move_child(s, 0)
 	var m := Ui.button(T.t("menu"), Ui.CYAN, 24, Vector2(330, 74))
 	m.pressed.connect(func(): _leave("menu"))
 	b.add_child(m)

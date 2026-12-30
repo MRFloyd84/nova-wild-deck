@@ -32,10 +32,12 @@ jobs:
           godot --headless --path . --import >/dev/null 2>&1
       - name: Simulieren
         run: |
-          n=$(cat sim/anzahl.txt)
+          # Eintrag "arcade+routes,events" misst Arcade ohne diese Mechaniken, "arcade+klassisch" den Stand vor 0.5.0
+          n=$(cat sim/anzahl.txt); m="${{ matrix.diff }}"; d="${m%%+*}"; o=""; [[ "$m" == *+* ]] && o="${m#*+}"
+          [[ "$o" == klassisch ]] && export KLASSISCH=1; [[ "$o" == geheim ]] && export GEHEIM=1; export OHNE="$o"
           p=$(nproc)
           for k in $(seq 0 $((p-1))); do
-            godot --headless --path . -s sim/difficulty.gd -- ${{ matrix.diff }} $((n/p)) $((k*n/p)) out_$k.json > log_$k.txt 2>&1 &
+            godot --headless --path . -s sim/difficulty.gd -- $d $((n/p)) $((k*n/p)) out_$k.json > log_$k.txt 2>&1 &
           done
           wait
           ! grep -hA3 "SCRIPT ERROR" log_*.txt

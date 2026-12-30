@@ -20,21 +20,28 @@ const TRACKS := {
 	"silence": {"title": "Terminal Silence", "key": 1, "bpm": 60, "dark": true, "once": true},
 	"infinite": {"title": "Infinite Darkness", "key": -2, "bpm": 102, "dark": true, "stems": true, "round": true},
 	"dead_future": {"title": "Memories of a Dead Future", "key": -6, "bpm": 76, "dark": true},
+	"workshop": {"title": "The Workshop", "key": -5, "bpm": 96, "dark": true},
+	"transmission": {"title": "Unknown Transmission", "key": 0, "bpm": 64, "dark": true},
+	"market": {"title": "The Black Market", "key": 5, "bpm": 74, "dark": true},
+	"ghost": {"title": "Ghost Protocol", "key": -1, "bpm": 126, "dark": true, "stems": true},
+	"beyond_system": {"title": "Beyond the System", "key": -4, "bpm": 84, "dark": true},
 	"power_on": {"title": "Power On", "key": 5, "bpm": 80}, "highway": {"title": "Neon Highway", "key": 0, "bpm": 100, "stems": true, "round": true},
 	"midnight": {"title": "Midnight Protocol", "key": -5, "bpm": 104, "stems": true, "round": true}, "coin": {"title": "Insert Coin", "key": 0, "bpm": 92},
 	"overload": {"title": "System Overload", "key": 5, "bpm": 118, "stems": true}, "final": {"title": "Final Transmission", "key": 5, "bpm": 122, "stems": true},
 	"high_score": {"title": "High Score", "key": 2, "bpm": 108}, "signal_lost": {"title": "Signal Lost", "key": 2, "bpm": 66, "once": true},
 	"beyond": {"title": "Beyond Infinity", "key": -3, "bpm": 96, "stems": true, "round": true}, "memories": {"title": "Memories of 1984", "key": -5, "bpm": 72}}
 const ORDER := ["dead_frequency", "neon_abyss", "black_circuit", "underground", "dominion", "final_protocol", "beyond_machine", "silence", "infinite", "dead_future",
+	"workshop", "transmission", "market", "ghost", "beyond_system",
 	"power_on", "highway", "midnight", "coin", "overload", "final", "high_score", "signal_lost", "beyond", "memories"]
 ## Soundtrack-Profile (Einstellung „soundtrack“)
 const PROFILES := {"retro": "RETROWAVE", "dark": "DARK SIGNAL", "hybrid": "HYBRID", "random": "RANDOM"}
 ## Rolle im Spiel -> [Retrowave, Dark Signal]
 const ROLES := {"menu": ["power_on", "dead_frequency"], "menu2": ["memories", "dead_future"], "calm": ["highway", "neon_abyss"],
 	"deep": ["midnight", "black_circuit"], "shop": ["coin", "underground"], "boss": ["overload", "dominion"], "final": ["final", "final_protocol"],
-	"won": ["high_score", "beyond_machine"], "lost": ["signal_lost", "silence"], "endless": ["beyond", "infinite"]}
+	"won": ["high_score", "beyond_machine"], "lost": ["signal_lost", "silence"], "endless": ["beyond", "infinite"],
+	"workshop": ["coin", "workshop"], "event": ["power_on", "transmission"], "market": ["midnight", "market"], "secret": ["overload", "ghost"]}
 ## HYBRID: feste Seite je Rolle (0 Retrowave, 1 Dark Signal); fehlende Rollen wechseln von Sektor zu Sektor
-const HYBRID := {"menu": 1, "menu2": 1, "deep": 1, "final": 1, "won": 0, "lost": 1}
+const HYBRID := {"menu": 1, "menu2": 1, "deep": 1, "final": 1, "won": 0, "lost": 1, "workshop": 1, "event": 1, "market": 1, "secret": 1}
 ## Effekte, die es nur in der dunklen Fassung gibt
 const DARK_ONLY := ["huge", "deep"]
 const SCALE := [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24]
@@ -185,7 +192,7 @@ static func pick(role: String, variant := 0) -> String:
 
 
 static func is_open(id: String) -> bool:
-	return id != "memories" or Unlocks.has("track:memories")
+	return not id in ["memories", "beyond_system"] or Unlocks.has("track:" + id)
 
 
 ## Stücke für normale Runden, die zum gewählten Profil gehören.

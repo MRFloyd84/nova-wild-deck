@@ -9,17 +9,25 @@ static var settings := {"lang": "de", "music": 0.7, "sfx": 0.8, "haptics": true,
 	"shake": true, "sci": false, "tutorial": false, "master": 1.0, "ambient": 0.4, "dynamic": true, "shuffle": false,
 	"repeat_track": false, "audio_filter": false, "show_title": true, "profile": "classic", "fx": {}, "bg_anim": 2, "bg_pick": "auto",
 	"fps": 60, "quality": 1, "eco": false, "boot": true, "back": "std", "menu_track": "power_on", "difficulty": "arcade", "seen_update": 0,
-	"soundtrack": "dark"}
+	"soundtrack": "dark",
+	# Poker-Assistent: 0 aus, 1 dezent, 2 erweitert, -1 noch nicht gefragt
+	"assist": 1, "hint_power": 1.0, "hint_pulse": true, "hint_mark": false, "hint_color": "violet", "hint_symbol": true, "reduced": false, "big_help": false, "initials": "AAA"}
 ## Erreichte Herausforderungen
 static var done := []
 static var stats := {"started": 0, "won": 0, "lost": 0, "best_hand": [0.0, 0], "best_mult": [0.0, 0], "best_sector": 0,
 	"cards_played": 0, "destroyed": 0, "earned": 0, "bosses": 0, "playtime": 0, "plays": {}, "decks": {},
 	"anomalies": {}, "resonances": [], "boss_seen": false, "diff_wins": {}, "diff_runs": {}}
 static var history := []
+## Entdeckungen für die Sammlung
+static var found := {"fusions": [], "evolved": [], "cursed": [], "synergies": [], "events": [], "secrets": [], "unlocks": []}
+## Abgeschlossene Lektionen
+static var learned := []
+static var scores := {}
 
 
 static func load_all() -> void:
 	_absorb(SaveStore.read(META_FILE))
+	Synergy.known = found.synergies
 
 
 static func _absorb(d: Dictionary) -> void:
@@ -33,10 +41,16 @@ static func _absorb(d: Dictionary) -> void:
 		done = d.done
 	if d.get("history") is Array:
 		history = d.history
+	if d.get("found") is Dictionary:
+		for k in found:
+			if d.found.get(k) is Array: found[k] = d.found[k]
+	Synergy.known = found.synergies
+	if d.get("learned") is Array: learned = d.learned
+	if d.get("scores") is Dictionary: scores = d.scores
 
 
 static func save() -> void:
-	SaveStore.write(META_FILE, {"settings": settings, "stats": stats, "history": history, "done": done})
+	SaveStore.write(META_FILE, {"settings": settings, "stats": stats, "history": history, "done": done, "found": found, "learned": learned, "scores": scores})
 
 
 static func save_run(run: RunState) -> bool:
@@ -86,6 +100,14 @@ static func record_end(run: RunState) -> void:
 	history = history.slice(0, 50)
 	save()
 	save_run(run)
+
+
+## Merkt eine Entdeckung dauerhaft. Liefert true beim ersten Mal.
+static func discover(kind: String, id: String) -> bool:
+	if id in found[kind]: return false
+	found[kind].append(id)
+	save()
+	return true
 
 
 ## Vergibt neu erreichte Herausforderungen und liefert ihre Kennungen.

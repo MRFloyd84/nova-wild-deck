@@ -10,7 +10,9 @@ const FIELDS := ["seed_text", "deck_id", "phase", "sector", "stage", "endless", 
 	"boss_null", "stasis_uid", "start_size", "destroyed", "bosses_beaten", "cards_scored", "global_x", "bonus_hands",
 	"bonus_discards", "shop_items", "rerolls", "module_offer", "probe", "pack", "reward", "sort_mode", "best_hand",
 	"best_mult", "stats", "recorded", "seen_resonances", "started_at", "difficulty", "contracts", "last_hand",
-	"round_scored", "round_income", "hidden", "track", "news"]
+	"round_scored", "round_income", "hidden", "track", "news", "era", "turn", "seen_syn", "route", "route_offer",
+	"event", "seen_events", "workshop", "discount", "next_discount", "next_target", "points", "playtime", "assist_used",
+	"custom_seed", "secrets", "boss_alt", "lost_anoms", "scored", "shop_bonus"]
 
 var seed_text := ""
 var deck_id := "standard"
@@ -74,11 +76,35 @@ var hidden := []
 var track := {"max_r": -1, "rerolls": 0, "discards": 0, "low": 0, "scored": 0, "classes": []}
 ## Meldungen aus Verträgen für die Belohnungsansicht: [[Kennung, Betrag]]
 var news := []
+## 5 = mit den Mechaniken aus 0.5.0. Ältere Durchläufe behalten 0 und damit ihre alten Regeln.
+var era := 0
+## Gespielte Hände der Runde, erst nach der Wertung erhöht (Black Cassette, Ghost Protocol)
+var turn := 0
+var seen_syn := []
+var route := "std"
+var route_offer := {}
+var event := {}
+var seen_events := []
+var workshop := {}
+var discount := 1.0
+var next_discount := 1.0
+var next_target := 1.0
+## Summe aller Handwertungen, Grundlage der Rangliste
+var points := [0.0, 0]
+var playtime := 0.0
+var assist_used := 0
+var custom_seed := false
+var secrets := []
+var boss_alt := {}
+var lost_anoms := 0
+## Ranglisten, in die dieser Durchlauf schon eingetragen ist
+var scored := []
 var rng := SeedRng.new()
 
 ## Nur zur Laufzeit
 var preview := false
 var quiet := false
+var shop_bonus := 0
 
 
 # ---------------------------------------------------------------- Aufbau
@@ -86,6 +112,8 @@ var quiet := false
 static func create(deck: String, seed_in: String, diff := "arcade") -> RunState:
 	Content.load_all()
 	var r := RunState.new()
+	r.era = 5
+	r.custom_seed = seed_in.strip_edges() != ""
 	r.deck_id = deck if Content.decks.has(deck) else "standard"
 	r.difficulty = diff if Content.difficulties.has(diff) else "arcade"
 	r.seed_text = SeedRng.clean_seed(seed_in)
@@ -154,7 +182,11 @@ static func from_dict(d: Dictionary) -> RunState:
 func is_valid() -> bool:
 	if not Content.difficulties.has(difficulty) or (not bosses.is_empty() and not Content.bosses.has(bosses.id)):
 		return false
-	if not Content.decks.has(deck_id) or not phase in ["briefing", "round", "reward", "shop", "pack", "won", "lost"]:
+	if not Content.decks.has(deck_id) or not phase in ["briefing", "round", "reward", "shop", "pack", "event", "won", "lost"]:
+		return false
+	if phase == "event" and not Content.event.has(event.get("id", "")):
+		return false
+	if not Routes.DATA.has(route):
 		return false
 	for pile in [draw, hand, discard_pile, probe]:
 		for id in pile:
@@ -210,16 +242,19 @@ func hand_size() -> int:
 		t += int(rule("hand_size"))
 	if phase == "round" and has_rule("leak"):
 		t = maxi(mini(t, int(rule("leak"))), t - hands_used)
+	if phase == "round" and stage < 2:
+		t += int(Routes.val(self, "hand_size"))
 	return maxi(4, t)
 
 
 ## Gilt diese Boss-Regel gerade?
 func has_rule(name: String) -> bool:
-	return stage == 2 and not boss_null and not bosses.is_empty() and bosses.rules.has(name)
+	if stage != 2 or boss_null or bosses.is_empty(): return false
+	return bosses.rules.has(name) or (bosses.rules.has("rotate") and bosses.rules.rotate[turn % bosses.rules.rotate.size()][0] == name)
 
 
 func rule(name: String):
-	return bosses.rules[name]
+	return bosses.rules[name] if bosses.rules.has(name) else bosses.rules.rotate[turn % bosses.rules.rotate.size()][1]
 
 
 ## Regeln eines Bosses mit den Werten des Schwierigkeitsgrads.
@@ -249,7 +284,12 @@ func boss_def() -> Dictionary:
 
 
 func is_disabled(a: Dictionary) -> bool:
-	return phase == "round" and (a.uid == stasis_uid or (has_rule("sys_failure") and a.uid == bosses.get("uid", -1)))
+	if phase != "round": return false
+	if a.uid == stasis_uid or (has_rule("sys_failure") and a.uid == bosses.get("uid", -1)): return true
+	if turn % 2 == 1:
+		var i := anomalies.find(a)
+		return i > 0 and Content.anomalies[anomalies[i - 1].id].get("jam", false)
+	return false
 
 
 func anomaly_index(uid: int) -> int:
@@ -263,6 +303,8 @@ func card_debuffed(c: Dictionary) -> bool:
 	if phase != "round":
 		return false
 	if has_rule("debuff_suit") and Poker.suit_of(c) == bosses.suit:
+		return true
+	if c.r >= 11 and c.trait != "wild" and anomalies.any(func(a): return Content.anomalies[a.id].get("dead_high", false) and not is_disabled(a)):
 		return true
 	return has_rule("debuff_face") and c.r >= 11 and c.r <= 13 and c.trait != "wild"
 
@@ -291,6 +333,12 @@ func target_for(sec: int, st: int) -> BigNumber:
 	t.mulf(bal.stage_mult[st] * diff().target * pow(diff().growth, sec - 1))
 	if st == 2 and sec == sector and not boss_null and not bosses.is_empty():
 		t.mulf(1.0 + float(bosses.rules.get("target", 0.0)))
+		if bosses.rules.has("collector"):
+			t.mulf(1.0 + minf(0.5, float(bosses.rules.collector) * (SecretBoss.modified(self) + maxi(0, cards.size() - start_size))))
+	if st == 2 and sec == sector:
+		t.mulf(1.0 + passive("boss_target") / 100.0)
+	if st == stage and sec == sector:
+		t.mulf(next_target * float(Routes.val(self, "target", 1.0)))
 	return t.floored()
 
 
@@ -330,7 +378,12 @@ func sell_value(a: Dictionary) -> int:
 
 
 func random_mod(kind: String, stream: String) -> String:
-	return rng.pick(stream, Content.mods[kind].keys())
+	return rng.pick(stream, mod_ids(kind))
+
+
+## Auslosbare Modifikationen; schädliche entstehen nur durch Ereignisse.
+func mod_ids(kind: String) -> Array:
+	return Content.mods[kind].keys().filter(func(k): return not Content.mods[kind][k].get("bad", false))
 
 
 # ---------------------------------------------------------------- Ablauf
@@ -340,6 +393,7 @@ func _setup_sector() -> void:
 	var pool := []
 	for id in Content.bosses:
 		var b: Dictionary = Content.bosses[id]
+		if b.get("secret", false): continue
 		var is_final: bool = b.get("final", false)
 		if sector == int(Content.balance.sectors):
 			if is_final and (id == "core" or diff().order > 0) and (id != "core" or diff().order < 3):
@@ -358,6 +412,8 @@ func _setup_sector() -> void:
 			left.append(id)
 	if not left.is_empty():
 		module_offer = rng.pick("shop", left)
+	boss_alt = {}
+	Routes.roll(self)
 
 
 ## System Failure legt sich vor der Runde auf eine Anomalie fest und zeigt sie an.
@@ -378,12 +434,13 @@ func start_round() -> Dictionary:
 	phase = "round"
 	stasis_uid = -1
 	hands_used = 0
+	turn = 0
 	discards_used = 0
 	round_types = []
 	score = [0.0, 0]
 	target = target_for(sector, stage).to_array()
 	hands_left = maxi(1, stat("hands") + bonus_hands + (int(rule("hands")) if has_rule("hands") else 0))
-	discards_left = maxi(0, stat("discards") + bonus_discards)
+	discards_left = maxi(0, stat("discards") + bonus_discards + int(Routes.val(self, "discards")))
 	bonus_hands = 0
 	bonus_discards = 0
 	var ev := Scoring.fire(self, "round_start")
@@ -488,6 +545,8 @@ func play(ids: Array) -> Dictionary:
 	if bn.cmp(BigNumber.from_array(best_hand)) > 0:
 		best_hand = bn.to_array()
 	score = BigNumber.from_array(score).add(bn).to_array()
+	points = BigNumber.from_array(points).add(bn).to_array()
+	turn += 1
 	for id in sel: hidden.erase(id)
 	if has_rule("rising") and not won_round():
 		target = BigNumber.from_array(target).mulf(1.0 + rule("rising")).floored().to_array()
@@ -529,6 +588,7 @@ func discard(ids: Array) -> Dictionary:
 		if cards.has(id):
 			discard_pile.append(id)
 	stats.discarded += sel.size()
+	ev.append_array(Scoring.fire(self, "discard_done"))
 	_refill()
 	if hand.is_empty():
 		phase = "lost"
@@ -548,8 +608,17 @@ func _win_round(ev: Array) -> void:
 	if was_boss:
 		bosses_beaten += 1
 		stats.bosses.append(bosses.id)
+		if bosses.get("secret", false):
+			secrets.append(bosses.id)
+			reward["secret"] = SecretBoss.REWARD
 		ev.append_array(Scoring.fire(self, "boss_defeated"))
 	reward["upkeep"] = maxi(0, anomalies.size() - int(diff().upkeep)) if diff().has("upkeep") else 0
+	for a in anomalies:
+		var cap: int = Content.anomalies[a.id].get("own_upkeep", 0)
+		if cap > 0: reward.upkeep += mini(cap, 1 + int(a.get("age", 0)) / 2)
+	ev.append_array(Evolution.round_won(self, was_boss))
+	reward["route"] = int(Routes.val(self, "reward"))
+	next_target = 1.0
 	_contracts()
 	stasis_uid = -1
 	draw = []
@@ -565,6 +634,12 @@ func _contracts() -> void:
 	var sum := 0
 	var keep := []
 	for c in contracts:
+		if c.id == "debt":
+			c.left -= 1
+			sum -= int(c.due)
+			news.append(["debt", -int(c.due)])
+			if c.left > 0: keep.append(c)
+			continue
 		var d: Dictionary = Content.invest[c.id]
 		c.left -= 1
 		if c.id == "futures":
@@ -581,7 +656,7 @@ func _contracts() -> void:
 
 
 func reward_total() -> int:
-	return int(reward.base) + int(reward.hands) + int(reward.gold) + int(reward.interest) + int(reward.get("contracts", 0)) - int(reward.get("upkeep", 0))
+	return int(reward.base) + int(reward.hands) + int(reward.gold) + int(reward.interest) + int(reward.get("contracts", 0)) + int(reward.get("secret", 0)) + int(reward.get("route", 0)) - int(reward.get("upkeep", 0))
 
 
 func collect_reward() -> Dictionary:
@@ -597,6 +672,15 @@ func collect_reward() -> Dictionary:
 		news.append(["seized", top.id])
 	earn(sum)
 	reward = {}
+	if Routes.val(self, "gift", false):
+		var id := Shop.random_consumable(self, "event", "", consumables)
+		if gain_consumable(id): news.append(["gift", id])
+	next_discount = minf(next_discount, float(Routes.val(self, "discount", 1.0)))
+	var more: int = Routes.val(self, "extra")
+	var forced: String = route_offer.get("event", "") if Routes.val(self, "event", false) else ""
+	route = "std"
+	if stage == route_offer.get("stage", -1): route_offer = {}
+	shop_bonus = more
 	if stage == 2:
 		if sector == int(Content.balance.sectors) and not endless:
 			phase = "won"
@@ -606,7 +690,10 @@ func collect_reward() -> Dictionary:
 		_setup_sector()
 	else:
 		stage += 1
-	_enter_shop()
+	if era >= 5 and (forced != "" or rng.unit("event") < Events.CHANCE):
+		Events.start(self, forced if forced != "" else Events.roll(self, "event"))
+	else:
+		_enter_shop()
 	return {"ok": true}
 
 
@@ -624,9 +711,16 @@ func continue_endless() -> Dictionary:
 func _enter_shop() -> void:
 	phase = "shop"
 	rerolls = 0
+	discount = next_discount
+	next_discount = 1.0
 	Shop.stock(self, true)
+	for i in shop_bonus:
+		var it := Shop._anomaly_item(self)
+		if not it.is_empty(): shop_items.append(it)
+	shop_bonus = 0
 	Scoring.fire(self, "shop_enter")
 	new_probe()
+	Workshop.roll(self)
 
 
 ## Kartenauswahl für Transmutationen außerhalb der Runde.
@@ -642,6 +736,8 @@ func leave_shop() -> Dictionary:
 	phase = "briefing"
 	shop_items = []
 	probe = []
+	workshop = {}
+	discount = 1.0
 	return {"ok": true}
 
 
@@ -659,18 +755,32 @@ static func fail(why := "invalid") -> Dictionary:
 func gain_anomaly(id: String) -> bool:
 	if anomalies.size() >= slots():
 		return false
-	anomalies.append({"uid": next_id, "id": id, "n": 0.0, "val": 0})
+	anomalies.append(make_anomaly(id))
+	var debt: Dictionary = Content.anomalies[id].get("debt", {})
+	if not debt.is_empty():
+		earn(debt.pay)
+		contracts.append({"id": "debt", "left": debt.left, "due": debt.due})
+	return true
+
+
+func make_anomaly(id: String) -> Dictionary:
+	var a := {"uid": next_id, "id": id, "n": 0.0, "val": 0}
 	next_id += 1
+	note_classes(id)
+	return a
+
+
+func note_classes(id: String) -> void:
 	var d: Dictionary = Content.anomalies[id]
 	track.max_r = maxi(track.max_r, d.r)
 	for k in d.cls:
 		if not k in track.classes: track.classes.append(k)
-	return true
 
 
 ## Entfernt eine Anomalie; "Ghost in the Machine" merkt sich ihre Wertungseffekte.
 func lose_anomaly(a: Dictionary) -> void:
 	anomalies.erase(a)
+	lost_anoms += 1
 	var d: Dictionary = Content.anomalies[a.id]
 	if d.has("ghost") or d.get("copy", false):
 		return
@@ -707,4 +817,5 @@ func destroy_card(id: int) -> bool:
 		graveyard.pop_front()
 	destroyed += 1
 	stats.destroyed += 1
+	Evolution.card_destroyed(self)
 	return true

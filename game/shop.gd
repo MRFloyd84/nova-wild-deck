@@ -5,7 +5,7 @@ extends RefCounted
 
 ## Preis mit Schwierigkeitsgrad, Deck und Teuerung je Sektor.
 static func price(run: RunState, base: float) -> int:
-	return maxi(1, roundi(base * run.diff().price * float(Content.decks[run.deck_id].get("price", 1.0)) * (1.0 + float(Content.balance.inflation) * (mini(run.sector, 12) - 1))))
+	return maxi(1, roundi(base * run.discount * (1.0 + run.passive("price") / 100.0) * run.diff().price * float(Content.decks[run.deck_id].get("price", 1.0)) * (1.0 + float(Content.balance.inflation) * (mini(run.sector, 12) - 1))))
 
 
 static func random_anomaly(run: RunState, stream: String, taken: Array, bonus := 1.0) -> String:
@@ -72,7 +72,7 @@ static func stock(run: RunState, full: bool) -> void:
 	var keep := []
 	if not full:
 		for i in run.shop_items:
-			if i.kind in ["pack", "module", "invest"]:
+			if i.kind in ["pack", "module", "invest"] or i.get("cursed", false):
 				keep.append(i)
 	run.shop_items = []
 	run.shop_items.append(_anomaly_item(run))
@@ -93,13 +93,22 @@ static func stock(run: RunState, full: bool) -> void:
 			var iv: Dictionary = run.rng.pick("shop", Content.shop.invest)
 			if not (iv.id == "loan" and run.contracts.any(func(c): return c.id == "loan")):
 				run.shop_items.append({"kind": "invest", "id": iv.id, "price": iv.price, "sold": false})
+		_cursed_offer(run)
 	else:
 		run.shop_items.append_array(keep)
 	run.shop_items = run.shop_items.filter(func(i): return not i.is_empty())
 	for i in run.shop_items:
-		if i.kind in ["anomaly", "consumable"] and not i.has("sale") and run.rng.unit("shop") < float(Content.shop.sale_chance):
+		if i.kind in ["anomaly", "consumable"] and not i.has("sale") and not i.has("cursed") and run.rng.unit("shop") < float(Content.shop.sale_chance):
 			i["sale"] = true
 			i.price = maxi(1, floori(i.price * float(Content.shop.sale)))
+
+
+## Gelegentliches verfluchtes Angebot aus eigenem Zufallsstrom.
+static func _cursed_offer(run: RunState) -> void:
+	if run.era < 5 or run.sector < 2 or run.rng.unit("event") > 0.12: return
+	var ids: Array = Content.special.cursed.filter(func(a): return not a in owned_ids(run))
+	var id: String = run.rng.pick("event", ids)
+	run.shop_items.append({"kind": "anomaly", "id": id, "cursed": true, "price": price(run, Content.shop.rarities[Content.anomalies[id].r].price), "sold": false})
 
 
 static func can_buy(run: RunState, i: int) -> String:

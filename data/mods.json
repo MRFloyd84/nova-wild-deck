@@ -13,7 +13,8 @@
 {"id":"wild","de":["Superposition","Zählt als <c>jeder Kartenwert</>."],"en":["Superposition","Counts as <c>every rank</>."]},
 {"id":"lucrative","de":["Ergiebig","<l>+1 Lumen</> bei Wertung."],"en":["Lucrative","<l>+1 lumen</> when scored."]},
 {"id":"anchored","de":["Verankert","Übersteht die nächsten <c>3 Zerstörungen</>. <p>+15 Punkte</>."],"en":["Anchored","Survives the next <c>3 destructions</>. <p>+15 points</>."]},
-{"id":"evolving","de":["Mutierend","Bei jeder Wertung dauerhaft <p>+6 Punkte</>."],"en":["Evolving","Permanently gains <p>+6 points</> each time it scores."]}],
+{"id":"evolving","de":["Mutierend","Bei jeder Wertung dauerhaft <p>+6 Punkte</>."],"en":["Evolving","Permanently gains <p>+6 points</> each time it scores."]},
+{"id":"burned","bad":true,"de":["Verbrannt","Gibt <c>keine Kartenpunkte</>. Die Werkstatt kann das beheben."],"en":["Burned","Gives <c>no card points</>. The workshop can fix this."]}],
 "seal":[
 {"id":"time","de":["Zeitsiegel","Wird <c>einmal erneut</> ausgelöst."],"en":["Time Seal","Triggers <c>one more time</>."]},
 {"id":"energy","de":["Energiesiegel","Beim Abwerfen entsteht eine <c>Transmutationskarte</>, wenn Platz ist."],"en":["Energy Seal","Creates a <c>transmutation card</> when discarded if there is room."]},
