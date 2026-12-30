@@ -7,3 +7,5 @@ fluchE | arcade | 240 | cursed | - | WERT=decks.cursed.curse_price:1,decks.curse
 nullA | arcade | 240 | zero_sector | - | WERT=decks.zero_sector.mods.discards:-1
 nullB | arcade | 240 | zero_sector | - | WERT=decks.zero_sector.mods.hands:-1
 nullC | arcade | 240 | zero_sector | - | WERT=decks.zero_sector.mods.hand_size:-2
+endlosA | cassette | 480 | - | - | ENDLOS=60;WERT=endless.growth:0.2,endless.accel:0.004
+endlosB | cassette | 480 | - | - | ENDLOS=60;WERT=endless.growth:0.17,endless.accel:0.003

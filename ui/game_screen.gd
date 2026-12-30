@@ -1436,7 +1436,9 @@ func _sheet_briefing() -> void:
 		h.add_child(p)
 		var v := Ui.vbox(8)
 		p.add_child(v)
-		v.add_child(Ui.label(T.t("stage%d" % st), 28, col.lightened(0.15), Ui.pixel))
+		var head := Ui.hbox(28)
+		v.add_child(head)
+		head.add_child(Ui.label(T.t("stage%d" % st), 28, col.lightened(0.15), Ui.pixel))
 		if st == 2:
 			var b := run.boss_def()
 			var r := Ui.hbox(14)
@@ -1452,8 +1454,11 @@ func _sheet_briefing() -> void:
 		g.add_child(Ui.label(T.t("target"), 18, Ui.DIM))
 		g.add_child(Ui.label(T.big(run.target_for(run.sector, st)), 34, Ui.BONE, Ui.pixel))
 		# Beim Boss Ziel und Belohnung nebeneinander: lange Regeltexte brauchen die Höhe
-		var row: Container = Ui.hbox(28) if st == 2 else v
-		if st == 2: v.add_child(row)
+		var row: Container = v
+		if st == 2 and Endless.on(run): row = head
+		elif st == 2:
+			row = Ui.hbox(28)
+			v.add_child(row)
 		row.add_child(g)
 		var rw: BoxContainer = Ui.vbox(4) if st == 2 else Ui.hbox(8)
 		rw.add_child(Ui.label(T.t("reward"), 18, Ui.DIM))

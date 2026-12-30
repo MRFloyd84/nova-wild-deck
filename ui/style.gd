@@ -67,6 +67,7 @@ static func label(t: String, size := 20, col := TEXT, font: Font = null) -> Labe
 static func rich(t: String, size := 20, width := 0.0) -> RichTextLabel:
 	var r := RichTextLabel.new()
 	r.bbcode_enabled = true
+	t = t.replace(" %", "\u00a0%")
 	r.fit_content = true
 	r.scroll_active = false
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE

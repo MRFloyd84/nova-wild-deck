@@ -11,7 +11,7 @@ func _init() -> void:
 	# WERT="decks.cursed.price:1.2,endless.growth:0.2" ändert Werte nur für diese Messung
 	for w in OS.get_environment("WERT").split(",", false):
 		var p := w.get_slice(":", 0).split(".")
-		var o = Content.get(p[0]) if p[0] in ["decks", "endless", "balance", "anomalies"] else null
+		var o = {"decks": Content.decks, "endless": Content.endless, "balance": Content.balance, "anomalies": Content.anomalies}[p[0]]
 		for k in range(1, p.size() - 1): o = o[p[k]]
 		o[p[-1]] = float(w.get_slice(":", 1))
 	Expert.without = OS.get_environment("OHNE").split(",", false)
