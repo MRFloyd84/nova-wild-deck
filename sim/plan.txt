@@ -1,11 +1,11 @@
 # Name | Stufe | Anzahl | Deck (-, alt oder Kennung) | Stand (- oder Commit) | Umgebung (A=1;B=2)
-fluchA | arcade | 240 | cursed | - | WERT=decks.cursed.curse_price:0.75,decks.cursed.price:1.2
-fluchB | arcade | 240 | cursed | - | WERT=decks.cursed.curse_price:1
-fluchC | arcade | 240 | cursed | - | WERT=decks.cursed.curse_price:0.75,decks.cursed.mods.hands:-1
-fluchD | arcade | 240 | cursed | - | WERT=decks.cursed.curse_price:0.75,decks.cursed.curse_x:1.05,decks.cursed.price:1.2,decks.cursed.mods.discards:-1
-fluchE | arcade | 240 | cursed | - | WERT=decks.cursed.curse_price:1,decks.cursed.curse_x:1.05,decks.cursed.mods.slots:-1
-nullA | arcade | 240 | zero_sector | - | WERT=decks.zero_sector.mods.discards:-1
-nullB | arcade | 240 | zero_sector | - | WERT=decks.zero_sector.mods.hands:-1
-nullC | arcade | 240 | zero_sector | - | WERT=decks.zero_sector.mods.hand_size:-2
-endlosA | cassette | 480 | - | - | ENDLOS=60;WERT=endless.growth:0.2,endless.accel:0.004
-endlosB | cassette | 480 | - | - | ENDLOS=60;WERT=endless.growth:0.17,endless.accel:0.003
+end-cursed-arcade | arcade | 480 | cursed | - |
+end-glitch-arcade | arcade | 480 | glitch | - |
+end-zero-arcade | arcade | 480 | zero_sector | - |
+end-cursed-nightmare | nightmare | 320 | cursed | - |
+end-glitch-nightmare | nightmare | 320 | glitch | - |
+end-zero-nightmare | nightmare | 320 | zero_sector | - |
+end-arcade | arcade | 800 | alt | - |
+end-endlos-cassette | cassette | 480 | - | - | ENDLOS=60
+end-endlos-arcade | arcade | 480 | - | - | ENDLOS=60
+end-endlos-nightmare | nightmare | 480 | - | - | ENDLOS=60

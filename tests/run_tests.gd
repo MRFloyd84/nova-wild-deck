@@ -2065,7 +2065,8 @@ func test_startdecks_060() -> void:
 	Shop.stock(r, true)
 	var off: Array = r.shop_items.filter(func(i): return i.has("cursed"))
 	eq(off.size(), 1, "Fluch in jedem Shop")
-	eq(off[0].price, Shop.price(r, Content.shop.rarities[Content.anomalies[off[0].id].r].price * 0.5), "Halber Preis")
+	eq(off[0].price, Shop.price(r, Content.shop.rarities[Content.anomalies[off[0].id].r].price), "Normaler Preis")
+	eq(r.slots(), 4, "Ein Platz weniger")
 	r = RunState.create("glitch", "GLITCH")
 	r.start_round()
 	eq(r.glitch.size(), 2, "Zwei angekündigte Verwandlungen")
@@ -2356,3 +2357,11 @@ func test_grosse_zahlen_060() -> void:
 	s.levels.pair = 1_000_000
 	var res := s.play(s.hand.duplicate())
 	ok(res.total.m > 0 and s.clone().best_hand == s.best_hand, "Extreme Hand spielbar und speicherbar")
+
+
+## Effektlisten werden je Hand einmal aufgestellt. Das ist nur erlaubt, solange dabei keine Anomalie kommt oder geht.
+func test_effektlisten() -> void:
+	for l in [Content.anomalies, Content.resonance, Content.synergy]:
+		for id in l:
+			for fx in l[id].fx:
+				if fx.on in Scoring.STEADY: ok(not fx["do"] in ["self_destroy", "curse"], id + " ändert die Reihe nicht während der Wertung")

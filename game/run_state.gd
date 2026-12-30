@@ -344,7 +344,7 @@ func is_disabled(a: Dictionary) -> bool:
 	if phase != "round": return false
 	if a.uid == over_uid or (not sys.is_empty() and sys.has("cls") and sys.cls in Content.anomalies[a.id].cls): return true
 	if a.uid == stasis_uid or (has_rule("sys_failure") and a.uid == bosses.get("uid", -1)): return true
-	var i := anomalies.find(a)
+	var i := anomaly_index(a.uid)
 	if i > 0:
 		var left: Dictionary = Content.anomalies[anomalies[i - 1].id]
 		if turn % 2 == 1 and left.get("jam", false): return true

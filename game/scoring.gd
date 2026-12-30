@@ -45,6 +45,8 @@ class Ctx:
 	var syn := []
 	## Brücken des Bauplans: [{i, id}]
 	var bridges := []
+	## Vorbereitete Effektlisten je Auslöser, siehe _plan
+	var plans := {}
 	## Verstärkung je Platz: {uid: [für alles, nur für Vorteile]}
 	var boosts := {}
 	var f_all := 1.0
@@ -111,10 +113,13 @@ static func play_hand(run: RunState, ids: Array) -> Dictionary:
 	x.bridges = Resonance.bridges(run)
 	x.resonances = x.links.size() - x.links.count("") + x.bridges.size()
 	x.boosts = _boosts(run)
-	if run.era >= 6 and run.anomalies.any(func(a): return Content.anomalies[a.id].get("recall", false) and not run.is_disabled(a)):
-		x.contains = res.contains.duplicate()
-		for h in run.round_types:
-			for k in HOLDS.get(h, []): x.contains[k] = true
+	if not run.round_types.is_empty():
+		for a in run.anomalies:
+			if not Content.anomalies[a.id].has("recall") or run.is_disabled(a): continue
+			x.contains = res.contains.duplicate()
+			for h in run.round_types:
+				for k in HOLDS.get(h, []): x.contains[k] = true
+			break
 	x.prev = run.last_hand
 	x.amp = _amps(run)
 	for s in Synergy.active(run):
@@ -315,13 +320,21 @@ static func _score_card(x: Ctx, f: float) -> void:
 
 static func _retriggers(x: Ctx) -> int:
 	var t := 1 if x.card.seal == "time" else 0
-	var hit := [t]
-	_each(x, "retrigger", func(fx: Dictionary, inst): hit[0] += int(value(x.run, fx.v, inst, x)))
-	return hit[0]
+	for p in _plan(x, "retrigger"):
+		x.src = p[0]
+		x.f_all = p[3]
+		x.f_pos = p[4]
+		if _conditions(x, p[1], p[2]): t += int(value(x.run, p[1].v, p[2], x))
+	return t
 
 
-## Ruft cb für jeden passenden Effekt in fester Reihenfolge auf.
+## Ruft cb für jeden Effekt des Auslösers in fester Reihenfolge auf, dessen Bedingungen erfüllt sind.
 static func _each(x: Ctx, trigger: String, cb: Callable) -> void:
+	_walk(x, trigger, func(fx, inst):
+		if _conditions(x, fx, inst): cb.call(fx, inst))
+
+
+static func _walk(x: Ctx, trigger: String, cb: Callable) -> void:
 	var run := x.run
 	var n := run.anomalies.size()
 	var rev := run.has_rule("reverse") or run.sys_on("time_distortion")
@@ -340,14 +353,12 @@ static func _each(x: Ctx, trigger: String, cb: Callable) -> void:
 					if fx.on != trigger or (copied and (fx["do"] in NO_COPY or fx.get("nocopy", false))):
 						continue
 					x.src = "a:%d" % own.uid
-					if _conditions(x, fx, inst):
-						cb.call(fx, inst)
+					cb.call(fx, inst)
 				for g in inst.get("ghosts", []):
 					for fx in Content.anomalies[g.id].fx:
 						if fx.on != trigger or fx["do"] in NO_COPY or fx.get("nocopy", false): continue
 						x.src = "a:%d" % own.uid
-						if _conditions(x, fx, g):
-							cb.call(fx, g)
+						cb.call(fx, g)
 			x.f_all = 1.0
 			x.f_pos = 1.0
 			for q in x.bridges:
@@ -359,7 +370,7 @@ static func _each(x: Ctx, trigger: String, cb: Callable) -> void:
 		for fx in s.fx:
 			if fx.on != trigger: continue
 			x.src = "s:" + s.id
-			if _conditions(x, fx, {}): cb.call(fx, {})
+			cb.call(fx, {})
 
 
 static func _reso(x: Ctx, trigger: String, id: String, src: String, times: int, cb: Callable) -> void:
@@ -367,7 +378,7 @@ static func _reso(x: Ctx, trigger: String, id: String, src: String, times: int, 
 		if fx.on != trigger: continue
 		for rep in times:
 			x.src = src
-			if _conditions(x, fx, {}): cb.call(fx, {})
+			cb.call(fx, {})
 
 
 const _ONE := [1.0, 1.0]
@@ -379,14 +390,16 @@ static func _boosts(run: RunState) -> Dictionary:
 	if run.era < 6: return out
 	var n := run.anomalies.size()
 	var sun := 1.0
+	var shift := run.phase == "round" and run.sys_on("gravity_shift") and n > 1
+	var dark := run.phase == "round" and run.sys.has("cls")
 	for a in run.anomalies:
 		if Content.anomalies[a.id].has("sun") and not run.is_disabled(a): sun = maxf(sun, float(Content.anomalies[a.id].sun))
 	for i in n:
 		var a: Dictionary = run.anomalies[i]
 		var d: Dictionary = Content.anomalies[a.id]
 		var f := float(d.get("alt_boost", 1.0))
-		if run.phase == "round" and run.sys_on("gravity_shift") and n > 1: f *= 1.5 if i == 0 else (0.7 if i == n - 1 else 1.0)
-		if run.phase == "round" and run.sys.has("cls"): f *= 1.25
+		if shift: f *= 1.5 if i == 0 else (0.7 if i == n - 1 else 1.0)
+		if dark: f *= 1.25
 		var p := sun if d.get("cat", "") == "cursed" else 1.0
 		if f != 1.0 or p != 1.0: out[a.uid] = [f, p]
 	return out
@@ -444,7 +457,32 @@ static func _source(run: RunState, i: int) -> Dictionary:
 	return {}
 
 
+## Auslöser, während derer sich die Anomalienreihe nicht ändern kann. Ihre Effektliste steht für die ganze Hand fest
+## und wird nur einmal aufgestellt; geprüft in test_effektlisten.
+const STEADY := ["before", "retrigger", "card", "held", "hand"]
+
+
+## Alle Effekte eines Auslösers in Wertungsreihenfolge: [[Quelle, Effekt, Anomalie, Verstärkung, Verstärkung nur für Vorteile]]
+static func _plan(x: Ctx, trigger: String) -> Array:
+	if x.plans.has(trigger): return x.plans[trigger]
+	var out := []
+	_walk(x, trigger, func(fx, inst): out.append([x.src, fx, inst, x.f_all, x.f_pos]))
+	x.f_all = 1.0
+	x.f_pos = 1.0
+	x.plans[trigger] = out
+	return out
+
+
 static func _all(x: Ctx, trigger: String) -> void:
+	if trigger in STEADY and x.hid != "":
+		for p in _plan(x, trigger):
+			x.src = p[0]
+			x.f_all = p[3]
+			x.f_pos = p[4]
+			if _conditions(x, p[1], p[2]): _apply(x, p[1], p[2])
+		x.f_all = 1.0
+		x.f_pos = 1.0
+		return
 	_each(x, trigger, func(fx: Dictionary, inst: Dictionary): _apply(x, fx, inst))
 
 
