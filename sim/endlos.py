@@ -8,6 +8,7 @@ print(f'n={n} siege={100*len(W)/n:.1f}% davon Endlos: ', end='')
 if W:
     s=sorted(r['sec'] for r in W); q=lambda p:s[min(len(s)-1,int(p*len(s)))]
     print('Median',q(.5),'90%',q(.9),'99%',q(.99),'max',s[-1], 'Verteilung',dict(sorted(C.Counter(s).items())))
+    w=C.Counter(b for r in W for b in r['beat']); print('Endlosbosse, verlorene Begegnungen:',{k:f"{l0}/{l0+w[k]}" for k in ('observer','archivist','reflection','broken_system','abyss') for l0 in [sum(1 for r in W if r['stage']==2 and r['boss']==k)]})
     print('beste Hand 10^',round(max(r['best'] for r in W),1))
     l=C.Counter((r['boss'] if r['stage']==2 else 'normal') for r in W); print('Ende durch',l.most_common(16)); print('sys beim Ende',C.Counter(x for r in W for x in r.get('sys',[])).most_common())
     t=C.Counter()

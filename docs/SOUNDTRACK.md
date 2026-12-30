@@ -25,7 +25,17 @@
 | Ghost Protocol | Geheime Bosse | 126 BPM | gis-Moll | 2:48 | -14,3 LUFS | 8 |
 | Beyond the System | Sieg über einen geheimen Boss, Sieg nach The Machine, Jukebox | 84 BPM | f-Moll | 3:03 | -15,5 LUFS | Mischung |
 
-Die Stücke spielen in DARK SIGNAL, HYBRID und RANDOM. RETROWAVE nutzt an diesen Stellen passende Stücke aus 0.4.0. In der Jukebox wird „Beyond the System“ über ein Ereignis freigeschaltet. Die 20 bisherigen Stücke sind unverändert.
+### Ergänzung in 0.6.0
+
+| Titel | Einsatz | Tempo | Grundton | Laufzeit | Lautheit | Ebenen |
+|---|---|---|---|---|---|---|
+| Infinite Signal | Endlosmodus, Phase I und V | 96 BPM | h-Moll | 3:40 | -15,0 LUFS | 8 |
+| System Corruption | Endlosmodus, Phase II | 126 BPM | d-Moll, phrygisch gefärbt | 3:03 | -14,3 LUFS | 8 |
+| The Abyss | Endlosmodus, Phase IV | 58 BPM | c-Moll | 4:25 | -16,5 LUFS | Mischung |
+
+Phase III spielt weiter Infinite Darkness. Die 25 bisherigen Stücke sind unverändert.
+
+Die Stücke aus 0.5.0 spielen in DARK SIGNAL, HYBRID und RANDOM. RETROWAVE nutzt an diesen Stellen passende Stücke aus 0.4.0. In der Jukebox wird „Beyond the System“ über ein Ereignis freigeschaltet. Die 20 bisherigen Stücke sind unverändert.
 
 ## Profile
 

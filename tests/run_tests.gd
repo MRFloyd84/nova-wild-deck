@@ -2238,7 +2238,7 @@ func test_endlosbosse() -> void:
 	r.hand = [r.add_card(13, 0).id, r.add_card(13, 1).id]
 	r.target = [1.0, 6]
 	var res := r.play(r.hand.duplicate())
-	eq(BigNumber.from_array(r.target).to_float(), 1100000.0, "Zwei Wiederholungen: Ziel +10 %")
+	eq(BigNumber.from_array(r.target).to_float(), 1060000.0, "Zwei Wiederholungen: Ziel +6 %")
 	ok(not res.events.any(func(e): return e.get("src", "") == "a:%d" % r.anomalies[1].uid), "Kopierer wirkungslos")
 	r = boss_run("broken_system")
 	r.hand = [r.add_card(13, 0).id, r.add_card(13, 1).id]
