@@ -1,5 +1,55 @@
 # Balancing
 
+## Version 0.5.0
+
+Gemessen am 30.12.2026, 3000 Durchläufe je Stufe, 24.000 insgesamt, mit demselben Vergleichsspieler wie für 0.4.0. Er nutzt jetzt auch Wege, Ereignisse, Werkstatt und verfluchte Angebote.
+
+| Stufe | Ziel % | 0.4.1 | **0.5.0** | Differenz | Niederlagen in Sektor 1–8 |
+|---|---|---|---|---|---|
+| Cassette | 65–85 | 78,8 | **83,4** | +4,6 | 9 · 5 · 7 · 8 · 7 · 26 · 64 · 371 |
+| Arcade | 35–55 | 41,9 | **47,8** | +5,9 | 60 · 60 · 32 · 52 · 96 · 187 · 306 · 773 |
+| VHS | 25–40 | 26,2 | **31,4** | +5,2 | 48 · 79 · 42 · 84 · 150 · 278 · 400 · 976 |
+| Overdrive | 15–25 | 20,1 | **24,3** | +4,2 | 112 · 106 · 69 · 120 · 157 · 331 · 454 · 922 |
+| Neon Nightmare | 8–15 | 11,8 | **14,4** | +2,6 | 127 · 145 · 101 · 155 · 269 · 451 · 507 · 812 |
+| Blackout | 3–8 | 4,5 | **6,8** | +2,3 | 159 · 305 · 172 · 290 · 421 · 495 · 483 · 470 |
+| Singularity | 1–5 | 3,5 | **5,6** | +2,1 | 317 · 296 · 201 · 294 · 429 · 516 · 435 · 345 |
+| System Failure | unter 3 | 1,1 | **2,0** | +0,9 | 366 · 451 · 319 · 449 · 506 · 439 · 266 · 143 |
+
+Unsicherheit höchstens ±1,8 Prozentpunkte. **Sieben von acht Stufen liegen im Ziel, Singularity 0,6 Punkte darüber.** Das Spiel ist auf allen Stufen etwas leichter als 0.4.1, weil der Bot jede neue Möglichkeit nur nutzt, wenn sie ihm hilft. Auf Singularity ist der Anstieg verhältnismäßig am deutlichsten.
+
+### Unverändert
+
+Zielpunktzahlen, Startkapital, Hände, Abwürfe, Shop-Preise, Boss-Regeln, Kartenwerte und Schwierigkeitsgrade. Gegenprobe mit abgeschalteten neuen Mechaniken: Arcade 41,5 % von 800 Durchläufen, praktisch gleich den 41,9 % aus 0.4.1.
+
+### Wie die neuen Inhalte gezähmt wurden
+
+Der erste Entwurf hob Arcade auf über 70 %. Gemessen wurde je Mechanik, wie stark die Siegquote ohne sie fällt.
+
+| Schritt | Arcade | Änderung |
+|---|---|---|
+| Entwurf | 71–78 % | – |
+| 1 | 59,6 % (800 Läufe) | Entwicklungen schwächer und später, Synergien halbiert, Ereignisse teurer und seltener, Wege mit höheren Zielen, Werkstatt seltener und teurer |
+| 2 | 46,9 % (800 Läufe) | Verfluchte Faktoren gesenkt (Glass Crown ×2,8 auf ×2,1, Blood Circuit ×2,1 auf ×1,75) und voller Preis statt Rabatt, Entwicklungen nochmals schwerer |
+| 3 | **47,8 %** (3000 Läufe) | Overdrive mit 25,1 % und Singularity mit 5,4 % lagen am oberen Rand: Ereignischance von 9 auf 7 %, Wege Risiko +80 %, Ökonomie und Unbekannt +30 %. Overdrive danach 24,3 %, Singularity unverändert |
+
+Nach Schritt 2 brachte jede Mechanik für sich höchstens rund 2 Punkte: Ereignisse 2,3, Wege 1,3, Entwicklungen 1,1, verfluchte 0,5. Diese Einzelwerte liegen innerhalb der Messunsicherheit.
+
+### Nutzung je Durchlauf auf Arcade
+
+Ereignisse 2,0 · Wege 1,3 · Entwicklungen 1,1 · Werkstattarbeiten 0,5 · Verfluchte 0,08 · Fusionen 0,01
+
+### Grenzen der Messung
+
+- **Fusionen** kommen im Bot-Spiel fast nie zustande, weil er nicht gezielt auf Zutaten spart. Ihre Stärke ist deshalb nicht über Siegquoten abgesichert, nur über Einzeltests.
+- **Geheime Bosse** nimmt der Bot in dieser Messung nicht an. Eine frühere Messung (nach Schritt 1, Arcade, 800 Läufe), in der er jeden annahm, senkte die Siegquote von 59,6 auf 35,4 %. Sie sind also deutlich schwerer als normale Bosse.
+- Der Endlosmodus wurde nicht gesondert gemessen.
+
+Die folgenden Abschnitte beschreiben die Grundlagen aus 0.4.0, die weiter gelten.
+
+---
+
+## Version 0.4.0
+
 Gemessen am 30.12.2026 für Version 0.4.0, 3000 Durchläufe je Stufe, 24.000 insgesamt. Spieler: `sim/expert.gd`, verteilt auf 10 Startdecks und 5 Spielweisen. Auswertung: `sim/auswertung.py`.
 
 ## Ergebnis
