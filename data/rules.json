@@ -26,5 +26,11 @@
 "no_reso": {"de": "Zwischen deinen Anomalien wirkt <c>keine Resonanz</>.", "en": "<c>No resonance</> works between your anomalies."},
 "collector": {"de": "Das Ziel steigt um <c>{p} %</> für jede <c>modifizierte Karte</> und jede Karte über deiner Startgröße, höchstens um 50 %.", "en": "The target rises by <c>{p}%</> for every <c>modified card</> and every card above your starting size, up to 50%."},
 "zero_signal": {"de": "Gewertete Karten geben <c>keine Kartenpunkte</>, dafür je <m>+{v} Multiplikator</>.", "en": "Scored cards give <c>no card points</>, but <m>+{v} multiplier</> each."},
-"rotate": {"de": "Die Regel wechselt mit jeder Hand, die nächste siehst du immer vorher.", "en": "The rule changes with every hand, and you always see the next one."}
+"rotate": {"de": "Die Regel wechselt mit jeder Hand, die nächste siehst du immer vorher.", "en": "The rule changes with every hand, and you always see the next one."},
+"observe": {"de": "Wiederholst du eine deiner <c>letzten 3 Hände</>, auch aus früheren Runden, gilt <x>×{a} Multiplikator</>. Jede andere Kombination erhält <x>×{b}</>.", "en": "Repeating one of your <c>last 3 hands</>, even from earlier rounds, applies <x>×{a} multiplier</>. Any other hand type gets <x>×{b}</>."},
+"confiscate": {"de": "Die besten <c>{p} %</> deiner Karten sind in dieser Runde eingezogen. Es zählen Kartenwert und Modifikationen.", "en": "The best <c>{p}%</> of your cards are confiscated this round, judged by rank and modifications."},
+"reflect": {"de": "Jede <c>erneute Auslösung</> einer Karte erhöht das Ziel um <c>{p} %</>. Kopierende Anomalien sind wirkungslos.", "en": "Every <c>repeated trigger</> of a card raises the target by <c>{p}%</>. Copying anomalies do nothing."},
+"swap_base": {"de": "<p>Punkte</> und <m>Multiplikator</> der Kombination selbst sind <c>vertauscht</>.", "en": "The hand type's own <p>points</> and <m>multiplier</> are <c>swapped</>."},
+"cap": {"de": "Eine einzelne Hand zählt höchstens <c>{p} %</> des Ziels.", "en": "A single hand counts for at most <c>{p}%</> of the target."},
+"depth": {"de": "Drei Tiefen: Die Regel wechselt bei einem und bei zwei Dritteln des Ziels.", "en": "Three depths: the rule changes at one third and two thirds of the target."}
 }

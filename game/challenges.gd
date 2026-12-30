@@ -8,6 +8,14 @@ const RETRO := ["sys_failure", "corrupted", "overheat", "leak", "black_screen", 
 static func met(run: RunState, id: String) -> bool:
 	match id:
 		"million": return BigNumber.from_array(run.best_hand).gte(BigNumber.of(1e6))
+		"net5":
+			if not run.phase in ["reward", "shop", "won"]: return false
+			var l := Resonance.links(run)
+			return l.size() - l.count("") + Resonance.bridges(run).size() >= 4
+		"hidden_one": return not run.secrets.is_empty()
+		"kilomult": return BigNumber.from_array(run.best_mult).gte(BigNumber.of(1000))
+		"phase2": return run.endless and run.era >= 6 and run.sector >= 13
+		"phase3": return run.endless and run.era >= 6 and run.sector >= 17
 		"endless12": return run.endless and run.sector >= 12
 	if run.phase != "won":
 		return false
@@ -25,6 +33,9 @@ static func met(run: RunState, id: String) -> bool:
 		"few_discards": return run.track.discards <= 20
 		"one_class": return run.track.classes.size() <= 4
 		"boss_hunter": return "final_protocol" in run.stats.bosses and run.stats.bosses.filter(func(b): return b in RETRO).size() >= 2
+		"pact": return run.anomalies.any(func(a): return Content.anomalies[a.id].get("cat", "") == "cursed")
+		"chaos_win": return run.deck_id == "chaos"
+		"clean_room": return run.destroyed >= 10
 		"overdrive": return o >= 3
 		"nightmare": return o >= 4
 		"failure": return o >= 7

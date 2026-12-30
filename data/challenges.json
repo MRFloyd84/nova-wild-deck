@@ -12,5 +12,13 @@
 {"id": "nightmare", "de": ["Schlaflos", "Gewinne auf <c>Neon Nightmare</> oder höher."], "en": ["Sleepless", "Win on <c>Neon Nightmare</> or higher."], "reward": "back:holo"},
 {"id": "failure", "de": ["Alles rot", "Gewinne auf <c>System Failure</>."], "en": ["All Red", "Win on <c>System Failure</>."], "reward": "back:failure"},
 {"id": "endless12", "de": ["Geisterfahrer", "Erreiche im Endlosmodus <c>Sektor 12</>."], "en": ["Ghost Driver", "Reach <c>sector 12</> in endless mode."], "reward": "bg:city"},
-{"id": "million", "de": ["Zählwerk am Anschlag", "Erziele mit einer Hand <c>1 Million</> Punkte."], "en": ["Counter Maxed", "Score <c>1 million</> with one hand."], "reward": "back:grid"}
+{"id": "million", "de": ["Zählwerk am Anschlag", "Erziele mit einer Hand <c>1 Million</> Punkte."], "en": ["Counter Maxed", "Score <c>1 million</> with one hand."], "reward": "back:grid"},
+{"id": "pact", "de": ["Der Pakt", "Gewinne mit mindestens einer <c>verfluchten Anomalie</> im Besitz."], "en": ["The Pact", "Win while owning at least one <c>cursed anomaly</>."], "reward": "deck:cursed"},
+{"id": "chaos_win", "de": ["Ordnung im Rauschen", "Gewinne mit dem <c>Chaosdeck</>."], "en": ["Order in the Noise", "Win with the <c>Chaos Deck</>."], "reward": "deck:glitch"},
+{"id": "clean_room", "de": ["Reinraum", "Zerstöre in einem Durchlauf mindestens <c>10 Karten</> und gewinne ihn."], "en": ["Clean Room", "Destroy at least <c>10 cards</> in one run and win it."], "reward": "deck:zero_sector"},
+{"id": "net5", "de": ["Volles Netz", "Gewinne eine Herausforderung mit <c>4 aktiven Resonanzen</>."], "en": ["Full Mesh", "Win a challenge with <c>4 active resonances</>."], "reward": "legend:masterplan"},
+{"id": "hidden_one", "de": ["Verborgener Gegner", "Besiege einen <c>geheimen Boss</>."], "en": ["Hidden Enemy", "Beat a <c>secret boss</>."], "reward": "legend:black_sun"},
+{"id": "kilomult", "de": ["Überspannung", "Erreiche in einer Hand <c>1.000 Multiplikator</>."], "en": ["Overvoltage", "Reach <c>1,000 multiplier</> in one hand."], "reward": "legend:last_resort"},
+{"id": "phase2", "de": ["Signal gefunden", "Erreiche im Endlosmodus <c>System Corruption</>."], "en": ["Signal Found", "Reach <c>System Corruption</> in endless mode."], "reward": "legend:infinity"},
+{"id": "phase3", "de": ["Jenseits der Realität", "Erreiche im Endlosmodus <c>Beyond Reality</>."], "en": ["Past Reality", "Reach <c>Beyond Reality</> in endless mode."], "reward": "back:abyss"}
 ]

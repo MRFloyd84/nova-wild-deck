@@ -13,7 +13,7 @@ static func active(run: RunState) -> Array:
 	for a in run.anomalies:
 		if not run.is_disabled(a): own[Fusion.base(a.id)] = true
 	for s in Content.synergies:
-		if s.need.all(func(id): return own.has(id)): out.append(s)
+		if s.get("era", 5) <= run.era and s.need.all(func(id): return own.has(id)): out.append(s)
 	return out
 
 

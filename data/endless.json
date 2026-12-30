@@ -1,0 +1,41 @@
+{
+ "phases": [
+  {"id": "instability", "from": 9, "de": "Signal Instability", "en": "Signal Instability", "color": "2fe6ff", "systems": 1, "extra": 0, "pool": 1, "info": ["Jeder Sektor bringt eine Systemanomalie. Du wählst eine von zwei.", "Every sector brings a system anomaly. You choose one of two."]},
+  {"id": "corruption", "from": 13, "de": "System Corruption", "en": "System Corruption", "color": "ff9a3c", "systems": 1, "extra": 1, "pool": 2, "info": ["Bosse tragen jetzt eine zweite Regel.", "Bosses now carry a second rule."]},
+  {"id": "reality", "from": 17, "de": "Beyond Reality", "en": "Beyond Reality", "color": "c77dff", "systems": 1, "extra": 1, "pool": 3, "info": ["Die Regeln der Wertung selbst geraten ins Wanken.", "The rules of scoring themselves begin to shift."]},
+  {"id": "abyss", "from": 21, "de": "The Abyss", "en": "The Abyss", "color": "ff3b4e", "systems": 2, "extra": 1, "pool": 3, "info": ["Zwei Systemanomalien wirken zugleich.", "Two system anomalies are active at once."]},
+  {"id": "infinite", "from": 31, "de": "Infinite Signal", "en": "Infinite Signal", "color": "ffd84d", "systems": 2, "extra": 2, "pool": 3, "info": ["Jeder Sektor ist eine neue Mischung. Ein Ende gibt es nicht.", "Every sector is a new mixture. There is no end."]}
+ ],
+ "systems": [
+  {"id": "interference", "pool": 1, "no": ["blue_screen", "no_reso"], "de": ["Signal Interference", "Jede <c>zweite Verbindung</> zwischen deinen Anomalien ist tot. Alle übrigen Resonanzen wirken <c>doppelt</>."], "en": ["Signal Interference", "Every <c>second link</> between your anomalies is dead. All other resonances work <c>twice</>."], "tip": ["Lege deine beste Resonanz auf Verbindung 1 oder 3.", "Put your best resonance on link 1 or 3."]},
+  {"id": "gravity_shift", "pool": 1, "no": [], "de": ["Gravity Shift", "Deine Anomalie <c>ganz links</> wirkt <c>50 %</> stärker, die <c>ganz rechts</> <c>30 %</> schwächer."], "en": ["Gravity Shift", "Your <c>leftmost</> anomaly is <c>50%</> stronger, the <c>rightmost</> one <c>30%</> weaker."], "tip": ["Nach links gehört, was ohne die anderen auskommt.", "What works on its own belongs on the left."]},
+  {"id": "market_crash", "pool": 1, "no": [], "de": ["Economic Collapse", "Jeder Kauf verteuert den restlichen Shop um <c>20 %</>. Anomalien bringen beim Verkauf das <c>Doppelte</>."], "en": ["Economic Collapse", "Every purchase raises all other prices in the shop by <c>20%</>. Anomalies sell for <c>double</>."], "tip": ["Kaufe das Wichtigste zuerst und trenne dich von Ballast.", "Buy what matters first and let go of dead weight."]},
+  {"id": "memory_corruption", "pool": 1, "no": ["corrupted"], "de": ["Memory Corruption", "Zu Rundenbeginn erhalten <c>8 zufällige Karten</> ein Material und <c>4 andere</> geben keine Punkte. Beides endet mit der Runde."], "en": ["Memory Corruption", "At round start <c>8 random cards</> gain a material and <c>4 others</> give no points. Both end with the round."], "tip": ["Sieh zu Rundenbeginn ins Deck. Halte die veränderten Karten.", "Check your deck at round start. Hold on to the changed cards."]},
+  {"id": "shortage", "pool": 2, "no": ["tax_discard"], "de": ["Energy Shortage", "<c>1 Abwurf weniger</> pro Runde. Jeder Abwurf, den du beim Rundensieg übrig hast, bringt <l>{v} Lumen</>."], "en": ["Energy Shortage", "<c>1 fewer discard</> per round. Every discard left when you win the round gives <l>{v} lumen</>."], "v": 3, "tip": ["Spiele auch mittelmäßige Hände und kassiere den Rest.", "Play decent hands and cash in the rest."]},
+  {"id": "overload", "pool": 2, "no": ["stasis", "cap"], "de": ["Signal Overload", "Bringt eine Hand mehr als <c>60 %</> des Ziels, erhältst du <l>{v} Lumen</>. Dafür fällt in der <c>nächsten Hand</> deine linke Anomalie aus."], "en": ["Signal Overload", "If one hand brings more than <c>60%</> of the target you get <l>{v} lumen</>. In return your leftmost anomaly fails on the <c>next hand</>."], "v": 4, "tip": ["Schiebe nach dem großen Treffer etwas Entbehrliches nach links.", "After the big hit move something expendable to the left."]},
+  {"id": "time_distortion", "pool": 3, "no": ["reverse"], "de": ["Time Distortion", "Karten und Anomalien wirken von <c>rechts nach links</>. Die zuletzt gewertete Karte wird 1-mal erneut ausgelöst."], "en": ["Time Distortion", "Cards and anomalies work from <c>right to left</>. The last card to score triggers 1 more time."], "tip": ["Drehe die Reihenfolge deiner Anomalien um.", "Reverse the order of your anomalies."]},
+  {"id": "blackout", "pool": 3, "no": ["stasis", "sys_failure"], "de": ["Blackout", "Anomalien der Klasse <c>{class}</> sind abgeschaltet. Alle anderen wirken <c>25 %</> stärker."], "en": ["Blackout", "Anomalies of the <c>{class}</> class are switched off. All others are <c>25%</> stronger."], "tip": ["Nutze den Shop, um die betroffene Klasse zu ersetzen.", "Use the shop to replace the affected class."]}
+ ],
+ "clash": [["interference", "blackout"], ["shortage", "memory_corruption"]],
+ "extra": [["toll", 2], ["tax_discard", 1], ["rising", 0.08], ["blue_screen", 1], ["overheat", 0.7], ["leak", 5], ["halve_base", 0.6], ["virus", 0.85]],
+ "extra_no": {"overheat": ["unique", "observe", "reflect", "cap"], "leak": ["hand_size"], "halve_base": ["swap_base", "rotate", "depth"], "virus": ["debuff_suit", "cap"], "blue_screen": ["no_reso", "rotate", "depth"], "rising": ["collector", "reflect", "cap"], "tax_discard": [], "toll": []},
+ "directives": [
+  {"id": "fast", "de": "Gewinne mit mindestens <c>2 übrigen Händen</>.", "en": "Win with at least <c>2 hands left</>."},
+  {"id": "no_discard", "de": "Gewinne, <c>ohne abzuwerfen</>.", "en": "Win <c>without discarding</>."},
+  {"id": "variety", "de": "Spiele mindestens <c>3 verschiedene</> Kombinationen.", "en": "Play at least <c>3 different</> hand types."},
+  {"id": "line", "de": "Spiele eine <c>Straße</> oder einen <c>Flush</>.", "en": "Play a <c>straight</> or a <c>flush</>."},
+  {"id": "small", "de": "Spiele höchstens <c>10 Karten</> aus.", "en": "Play at most <c>10 cards</>."},
+  {"id": "one_shot", "de": "Erreiche das Ziel mit <c>einer einzigen Hand</>.", "en": "Reach the target with <c>a single hand</>."}
+ ],
+ "rewards": [
+  {"id": "lumen", "v": 12, "de": "<l>+{v} Lumen</>", "en": "<l>+{v} lumen</>"},
+  {"id": "level", "v": 2, "de": "Deine häufigste Kombination steigt <c>{v} Stufen</>", "en": "Your most played hand type gains <c>{v} levels</>"},
+  {"id": "legend", "v": 0.5, "de": "Eine legendäre Anomalie zum <c>halben Preis</> im nächsten Shop", "en": "A legendary anomaly at <c>half price</> in the next shop"},
+  {"id": "global", "v": 1.15, "de": "Dauerhaft <x>×{v} Multiplikator</>", "en": "<x>×{v} multiplier</> for the rest of the run"}
+ ],
+ "growth": 0.235,
+ "accel": 0.006,
+ "legend_chance": 0.05,
+ "legend_endless": 0.15,
+ "legend_from": 3
+}

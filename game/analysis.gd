@@ -5,7 +5,8 @@ extends RefCounted
 
 ## Vor dem Ausspielen aufnehmen: Danach können Karten und Anomalien verschwunden oder verschoben sein.
 static func context(run: RunState) -> Dictionary:
-	var c := {"anoms": {}, "links": Resonance.links(run), "cards": {}, "boss": run.bosses.get("id", "")}
+	var c := {"anoms": {}, "links": Resonance.links(run), "cards": {}, "boss": run.bosses.get("id", ""), "bridges": {}, "deck": run.deck_id}
+	for q in Resonance.bridges(run): c.bridges[run.anomalies[q.i].uid] = q.id
 	for a in run.anomalies: c.anoms[a.uid] = a.id
 	for id in run.hand: c.cards[id] = run.cards[id].duplicate()
 	return c
@@ -21,7 +22,7 @@ static func build(res: Dictionary, ctx: Dictionary) -> Dictionary:
 				out.base = [e.P, e.M]
 				out.final = [e.P, e.M, out.final[2]]
 			"total": out.final = [e.P, e.M, e.total]
-			"points", "card_bonus", "xpoints", "mult", "xmult", "money", "again", "debuffed", "level", "grow", "reset", "tax", "blocked":
+			"points", "card_bonus", "xpoints", "mult", "xmult", "money", "again", "debuffed", "level", "grow", "reset", "tax", "blocked", "capped":
 				var l: Array = out.lines
 				var v: float = e.v if e.v is float or e.v is int else 0.0
 				# Aufeinanderfolgende gleiche Beiträge zusammenfassen

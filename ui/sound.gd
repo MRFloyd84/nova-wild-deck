@@ -10,6 +10,9 @@ const STEMS_DARK := ["sub", "bass", "drums", "arp", "lead", "ambient", "industri
 ## key: Transposition der Effekte in Halbtönen, damit sie zur Tonart passen (Effekte stehen in A)
 ## bpm: für Übergänge auf dem Taktschlag; dark: gehört zu DARK SIGNAL; round: läuft in normalen Runden
 const TRACKS := {
+	"infinite_signal": {"title": "Infinite Signal", "key": 2, "bpm": 96, "dark": true, "stems": true},
+	"system_corruption": {"title": "System Corruption", "key": 5, "bpm": 126, "dark": true, "stems": true},
+	"the_abyss": {"title": "The Abyss", "key": 3, "bpm": 58, "dark": true},
 	"dead_frequency": {"title": "Dead Frequency", "key": 3, "bpm": 88, "dark": true},
 	"neon_abyss": {"title": "Neon Abyss", "key": -3, "bpm": 108, "dark": true, "stems": true, "round": true},
 	"black_circuit": {"title": "Black Circuit", "key": -5, "bpm": 120, "dark": true, "stems": true, "round": true},
@@ -31,17 +34,17 @@ const TRACKS := {
 	"high_score": {"title": "High Score", "key": 2, "bpm": 108}, "signal_lost": {"title": "Signal Lost", "key": 2, "bpm": 66, "once": true},
 	"beyond": {"title": "Beyond Infinity", "key": -3, "bpm": 96, "stems": true, "round": true}, "memories": {"title": "Memories of 1984", "key": -5, "bpm": 72}}
 const ORDER := ["dead_frequency", "neon_abyss", "black_circuit", "underground", "dominion", "final_protocol", "beyond_machine", "silence", "infinite", "dead_future",
-	"workshop", "transmission", "market", "ghost", "beyond_system",
+	"workshop", "transmission", "market", "ghost", "beyond_system", "infinite_signal", "system_corruption", "the_abyss",
 	"power_on", "highway", "midnight", "coin", "overload", "final", "high_score", "signal_lost", "beyond", "memories"]
 ## Soundtrack-Profile (Einstellung „soundtrack“)
 const PROFILES := {"retro": "RETROWAVE", "dark": "DARK SIGNAL", "hybrid": "HYBRID", "random": "RANDOM"}
 ## Rolle im Spiel -> [Retrowave, Dark Signal]
 const ROLES := {"menu": ["power_on", "dead_frequency"], "menu2": ["memories", "dead_future"], "calm": ["highway", "neon_abyss"],
 	"deep": ["midnight", "black_circuit"], "shop": ["coin", "underground"], "boss": ["overload", "dominion"], "final": ["final", "final_protocol"],
-	"won": ["high_score", "beyond_machine"], "lost": ["signal_lost", "silence"], "endless": ["beyond", "infinite"],
+	"won": ["high_score", "beyond_machine"], "lost": ["signal_lost", "silence"], "endless": ["beyond", "infinite"], "endless1": ["beyond", "infinite_signal"], "endless2": ["overload", "system_corruption"], "endless4": ["beyond", "the_abyss"],
 	"workshop": ["coin", "workshop"], "event": ["power_on", "transmission"], "market": ["midnight", "market"], "secret": ["overload", "ghost"]}
 ## HYBRID: feste Seite je Rolle (0 Retrowave, 1 Dark Signal); fehlende Rollen wechseln von Sektor zu Sektor
-const HYBRID := {"menu": 1, "menu2": 1, "deep": 1, "final": 1, "won": 0, "lost": 1, "workshop": 1, "event": 1, "market": 1, "secret": 1}
+const HYBRID := {"menu": 1, "menu2": 1, "deep": 1, "final": 1, "won": 0, "lost": 1, "workshop": 1, "event": 1, "market": 1, "secret": 1, "endless1": 1, "endless2": 1, "endless4": 1}
 ## Effekte, die es nur in der dunklen Fassung gibt
 const DARK_ONLY := ["huge", "deep"]
 const SCALE := [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24]
@@ -354,10 +357,12 @@ static func play(name: String, pitch := 1.0, vol := 1.0) -> void:
 	me._last[name] = t
 	var p: AudioStreamPlayer = me.pool[me.next]
 	me.next = (me.next + 1) % me.pool.size()
-	p.stream = load("res://assets/audio/%s%s.wav" % ["dark/" if dark else "", name])
+	var sig: bool = name.begins_with("lg_") or name.begins_with("bs_") or name in ["phase", "record", "glitch"]
+	p.stream = load("res://assets/audio/%s%s.wav" % ["sig/" if sig else "dark/" if dark else "", name])
 	p.pitch_scale = clampf(pitch, 0.4, 4.0)
 	p.volume_linear = vol
 	p.play()
+	if name.begins_with("bs_") or name == "phase": me.duck = minf(me.duck, 0.4)
 	if name in ["win", "lose", "boss", "rare", "unlock", "logo", "big", "huge"]:
 		me.duck = minf(me.duck, 0.65 if name == "big" else (0.5 if name == "huge" else 0.35))
 

@@ -482,5 +482,67 @@ def beyond_system():
      dict(ch=O, sub=['0---------------'], p=[(WARM, .5, 0), (CHOIR, .35, 0)], l=[(GHOST, late(mA), .4, 0)], i=(m, .5), amb=.9, d=('heart', .6), fill=False, a=[(NEEDLE, (0, None, None, 2, None, None, 1, None), (0,), (.9, .6), .28, 2, 12)])], 115, 'F', 56)
     atmosphere(s, 1.1, .8, 8); finish(s, 'beyond_system', False, dist=(2.2, .45), space=1.3, duck=.35, levels=dict(pads=-21.5, lead=-21.5, drums=-20, bass=-20), dyn=(.76, .84, .92, .98, .76, .88, 1, .78), target=-15.5)
 
+# ------------------------------------------------------------------ INFINITE SIGNAL (0.6.0): drei Stücke für den Endlosmodus
+@song
+def infinite_signal():
+    # Hypnotisch: lange Akkordbögen, eine Sequenz mit 7 gegen 16, deren Filter über das ganze Stück atmet
+    A = ['Bm']*4+['Gmaj7']*2+['Em7']*2; B = ['Em']*2+['G']*2+['A']*2+['F#sus4', 'F#']; H = ['Gmaj7']*4+['Bm']*4; O = ['Bm']*8
+    mA = 'F#4:4 | -:2 D4:2 | E4:3 C#4:1 | B3:4 | D4:3 F#4:1 | B4:4 | A4:2 G4:2 | E4:4'; mB = 'G4:3 B4:1 | E5:4 | D5:2 B4:2 | G4:4 | E5:3 C#5:1 | A4:4 | B4:2 C#5:2 | A#4:4'; mH = 'B4:6 | -:2 A4:2 | F#4:4 | -:4 | D5:6 | -:2 C#5:2 | B4:4 | -:4'
+    S = ['0-----0---------', '0-----0-----0---']; R = ['0---------------']; P = ['0..0..0.0..0..0.', '0..0..0.0..0..3.', '0..0..0.0..0..0.', '0..0..0.0..5..7.']; G1 = ['0.00..0.0.00..0.', '0.00..0.0.00..3.', '0.00..0.0.00..0.', '0.00..0.1.00..5.']
+    far = ['................', '......p.........', '................', '...........w....', '..g.............']; m = ['q.....q...q.....', 'q.....q...q...a.', 'q.....q...q.....', 'q..v..q...q.....']; m2 = ['q...q.c...q.....', 'q...q.c...q.p...', 'q...q.c...q...s.', 'q...q.c.a.q.....']
+    a7 = (0, 1, 2, 1, 3, 2, 1); a5 = (0, 2, 1, 3, None); n11 = (0, None, None, 2, None, None, None, 1, None, 3, None)
+    s = start(96, [
+     dict(ch=O, sub=R, p=[(VOID, .4, 0)], a=[(SEQ, a7, (0,), (.3, .6), .42, 4, 12)], i=(far, .9), amb=.9, fill=False, x='v'),
+     dict(ch=A, sub=S, bass=[(REESE, R, (.3, .7), .5)], p=[(VOID, .45, 0)], a=[(SEQ, a7, (0,), (.6, .9), .42, 4, 12)], d=('heart', .85), i=(far, 1.), fill=False),
+     dict(ch=A, sub=S, bass=[(PULSB, P, (.6, 1.), .72)], p=[(VOID, .45, 0)], a=[(SEQ, a7, (0,), (.9, 1.2), .42, 4, 12)], l=[(GHOST, mA, .55, 0)], d=('walk', .85), i=(m, .8), x='c'),
+     dict(ch=B, sub=S, bass=[(PULSB, P, (1., 1.3), .74)], p=[(VOID, .5, 0), (CHOIR, .4, 12)], a=[(SEQP, a5, (0, 1), (.8, 1.1), .4, 4, 0)], l=[(OLD, mB, .55, 0)], d=('walk', .95), i=(m, .9), x='v'),
+     dict(ch=H, sub=R, p=[(GLASS, .4, 0), (CHOIR, .45, 0)], a=[(NEEDLE, n11, (0,), (.7, 1.), .36, 4, 12)], l=[(GHOST, mH, .5, 0)], i=(far, 1.2), amb=1., x='d'),
+     dict(ch=A, sub=S, bass=[(GRIND, G1, (.5, .9), .68)], p=[(VOID, .45, 0)], a=[(SEQ, a7, (0, 1), (.7, 1.3), .42, 4, 0), (NEEDLE, n11, (0,), (.6, .8), .22, 4, 12)], d=('step', .92), i=(m2, .9), x='d'),
+     dict(ch=B, sub=S, bass=[(GRIND, G1, (.9, 1.3), .7)], p=[(VOID, .5, 0), (CHOIR, .45, 12)], a=[(SEQP, a5, (0, 1), (1., 1.4), .4, 4, 0)], l=[(BLADE, mB, .55, 0)], d=('step', 1.), i=(m2, 1.), x='cv'),
+     dict(ch=A, sub=S, bass=[(GRIND, G1, (1.2, .8), .7)], p=[(WARM, .45, 0), (CHOIR, .45, 0)], a=[(SEQ, a7, (0, 1), (1.4, 1.), .42, 4, 0)], l=[(OLD, thin(mA), .5, 0), (GHOST, late(mA), .35, 12)], d=(['four', 'step'], .95), i=(m2, 1.), x='c'),
+     dict(ch=H, sub=R, bass=[(REESE, R, (.8, .4), .55)], p=[(GLASS, .4, 0)], a=[(NEEDLE, n11, (0,), (1., .6), .36, 4, 12)], d=('heart', .75), i=(far, 1.2), amb=1., fill=False, x='d'),
+     dict(ch=B, sub=S, bass=[(PULSB, P, (.7, 1.2), .72)], p=[(WARM, .5, 0)], a=[(SEQ, a7, (0,), (.5, 1.1), .42, 4, 12)], l=[(GHOST, mB, .5, 0)], d=('half', .9), i=(m, .9), x='r'),
+     dict(ch=A, sub=S, bass=[(PULSB, P, (1.1, .6), .72)], p=[(VOID, .5, 0), (CHOIR, .35, 12)], a=[(SEQ, a7, (0,), (1.1, .5), .42, 4, 12)], l=[(OLD, thin(mA), .4, 0)], d=('walk', .85), i=(m, .8), fill=False)], 201, 'B')
+    atmosphere(s, 1.2, .9, 10); finish(s, 'infinite_signal', True, dist=(2.4, .48), space=1.15, duck=.42, levels=dict(pads=-22.5, lead=-22, drums=-18.5), dyn=(.72, .78, .88, .95, .74, .9, 1, .98, .76, .88, .82), target=-15)
+
+@song
+def system_corruption():
+    # Industriell: phrygische Halbtonreibung, Maschinen tragen den Takt, Aussetzer sitzen immer an denselben Stellen
+    A = c8('Dm Dm Eb Dm Dm Dm Gm A'); B = c8('Bb Bb Gm Gm Eb Eb A A'); O = c8('Dm Dm Dm Dm Eb Eb Dm Dm')
+    mA = 'D4:1 F4:1 Eb4:2 | D4:3 A3:1 | Eb4:1 G4:1 Bb4:2 | A4:4 | D4:1 F4:1 A4:2 | F4:3 D4:1 | Bb4:2 G4:2 | C#4:4'; mB = 'F4:3 D4:1 | Bb4:4 | D5:2 Bb4:2 | G4:4 | G4:2 Bb4:2 | Eb5:3 D5:1 | C#5:4 | E4:2 A4:2'
+    S1 = ['0---0---0---0---']; S2 = ['0--0--0-0--0--0-']; G1 = ['0.0.0010.0.0.001', '0.0.0010.0.0.032', '0.0.0010.0.0.001', '0.0.0010.0.53.10']; G2 = ['000.000.00.0.010', '000.000.00.0.320']; X = ['0..0..0..0..0.1.', '0..0..0..0..3.5.']; R = ['0---------------']
+    m1 = ['c.q.a.q.c.q...q.', 'c.q.a.q.c.qcg...', 'c.q.a.q.c.q...q.', 'c.q.a.q.p...G...']; m2 = ['b.....v.......q.', '....g.......c...', 'b.....w...p.....', '..c...c.....G.s.']; m3 = ['q.c.q.c.q.c.q.cs', 'q.c.q.c.b.......', 'q.c.q.c.q.c.q.ca', 'q.g.....q.c.G...']; st = ['x.....x.........', '................', 'x.....x.....x...', '................']
+    s = start(126, [
+     dict(ch=O, sub=R, i=(m2, 1.2), bass=[(REESE, R, (.3, .8), .6)], amb=1., d=('tick', .9), fill=False, x='d'),
+     dict(ch=O, sub=S1, bass=[(STEEL, X, (.5, .9), .7)], i=(m1, 1.), d=('four', .92), p=[(VOID, .32, 0)], x='c'),
+     dict(ch=A, sub=S1, bass=[(GRIND, G1, (.8, 1.2), .76)], i=(m1, 1.), d=('ebm', .98), p=[(VOID, .4, 0)], l=[(OLD, mA, .5, 0)], x='c'),
+     dict(ch=A, sub=S1, bass=[(GRIND, G2, (1., 1.4), .76)], i=(m3, .95), stab=(st, .32), d=('ebm', 1.), a=[(SEQ, (0, 0, 1, None, 2, 0, None), (0,), (.6, 1.1), .4, 4, 12)], p=[(VOID, .4, 0)], x='cv'),
+     dict(ch=B, sub=S2, bass=[(STEEL, X, (.9, 1.3), .72)], i=(m1, .9), d=('war', .95), p=[(VOID, .45, 0), (CHOIR, .5, 12)], l=[(BLADE, mB, .58, 0)], a=[(SEQP, (0, 1, 3, 2, 1), (0, 1), (.8, 1.2), .38, 4, 0)], x='d'),
+     dict(ch=O, sub=R, i=(m2, 1.4), p=[(GLASS, .34, 0), (CHOIR, .4, 0)], amb=1., a=[(NEEDLE, (0, None, None, 1, None, None, None, 2, None), (0,), (.7, 1.), .36, 4, 12)], x='d'),
+     dict(ch=O, sub=S1, bass=[(REESE, ['0---0---0---0---'], (.4, 1.4), .66)], i=(m3, 1.), d=('half', .95), a=[(SEQ, (0, 1, 2), (0, 1), (.4, 1.3), .42, 4, 0)], p=[(VOID, .4, 0)], x='rv'),
+     dict(ch=A, sub=S1, bass=[(GRIND, G2, (1.2, 1.6), .8)], i=(m3, 1.05), stab=(st, .35), d=('ebm', 1.), p=[(VOID, .45, 0), (CHOIR, .5, 12)], l=[(BLADE, mA, .62, 0)], x='dc'),
+     dict(ch=B, sub=S2, bass=[(GRIND, G1, (1.2, 1.5), .78)], i=(m1, 1.), d=('war', 1.), p=[(VOID, .5, 0)], a=[(SEQP, (0, 2, 1, 3, 4, 2), (0, 1), (1.1, 1.4), .4, 4, 0)], l=[(OLD, mB, .55, 0), (GHOST, thin(mB), .35, 12)], x='c'),
+     dict(ch=O, sub=S1, bass=[(STEEL, X, (1., .6), .72)], i=(m2, 1.3), d=('march', .9), amb=.9, x='d'),
+     dict(ch=A, sub=S1, bass=[(GRIND, G2, (1.3, 1.7), .8)], i=(m3, 1.1), stab=(st, .34), d=('ebm', 1.), p=[(VOID, .45, 0), (CHOIR, .55, 12)], l=[(BLADE, mA, .64, 0), (OLD, mA, .3, 12)], a=[(SEQ, (0, 0, 1, None, 2, 0, None), (0, 1), (1.1, 1.4), .4, 4, 0)], x='dc'),
+     dict(ch=O, sub=S1, bass=[(GRIND, G1, (1., .5), .74)], i=(m1, 1.), d=('four', .9), p=[(VOID, .34, 0)], fill=False, x='v')], 202, 'D')
+    atmosphere(s, .9, 1.3, 12); finish(s, 'system_corruption', True, dist=(3.8, .6), duck=.55, levels=dict(industrial=-24.5, bass=-17.8, drums=-17, pads=-24.5), dyn=(.74, .84, .93, .97, .98, .72, .86, 1, 1, .84, 1, .82), target=-14.3)
+
+@song
+def the_abyss():
+    # Dunkler Ambient in einem einzigen langen Bogen: erst Druck, dann Puls, dann Maschine, zurück in die Tiefe
+    O = ['Cm']*4+['Abmaj7']*4; A = c8('Cm Cm Abmaj7 Abmaj7 Fm7 Fm7 Gsus4 G'); B = c8('Fm Fm Db Db Ab Ab G G'); D = ['Cm']*2+['Dbmaj7']*2+['Cm']*4
+    mA = 'G4:6 | -:2 Eb4:2 | C4:4 | -:4 | Ab4:6 | -:2 F4:2 | D4:4 | B3:4'; mB = 'C5:4 | Ab4:4 | F4:6 | -:2 Db4:2 | Eb4:4 | C4:4 | D4:4 | G4:4'; mD = 'C4:8 | -:4 | Db4:6 | -:2 F4:2 | G4:8 | -:4 | -:4 | -:4'
+    R = ['0---------------']; P2 = ['0-------0-------', '0---------0-----']; far = ['................', 'b...............', '................', '.......w........', '................', '...p............']; mid = ['q...............', '......b.........', 'q.......q.......', '...v......p.....']; mach = ['q.......q.....c.', 'q...b...q.......', 'q.......q...a.c.', 'q..g....q.....w.']
+    s = start(58, [
+     dict(ch=O, sub=R, p=[(DRONE, .4, 0)], i=(far, 1.1), amb=1.2, x='d'),
+     dict(ch=D, sub=R, p=[(DRONE, .4, 0), (VOID, .35, 0)], l=[(GHOST, mD, .5, 0)], i=(far, 1.2), amb=1.1),
+     dict(ch=A, sub=R, p=[(VOID, .45, 0), (CHOIR, .4, 0)], l=[(GHOST, mA, .55, 0)], i=(mid, 1.), a=[(NEEDLE, (0, None, None, None, 2, None, None, 1, None, None), (0,), (.6, .8), .28, 2, 12)], amb=1., x='r'),
+     dict(ch=A, sub=P2, p=[(VOID, .45, 0)], bass=[(REESE, R, (.3, .8), .5)], d=('heart', .7), i=(mid, 1.1), a=[(SEQ, (0, 1, 2, 1, 3), (0,), (.3, .7), .34, 4, 12)], fill=False, amb=1., x='d'),
+     dict(ch=B, sub=P2, p=[(VOID, .5, 0), (CHOIR, .5, 12)], bass=[(PULSB, ['0.0.0.0.0.0.0.0.', '0.0.0.0.0.0.0.1.'], (.5, 1.), .62)], l=[(OLD, mB, .5, 0)], d=('slow', .85), i=(mach, 1.), a=[(SEQ, (0, 1, 2, 1, 3), (0,), (.7, 1.1), .36, 4, 12)], x='c'),
+     dict(ch=A, sub=P2, p=[(VOID, .5, 0), (CHOIR, .55, 12)], bass=[(GRIND, ['0.0.0.010.0.0.0.', '0.0.0.010.0.3.1.'], (.7, 1.2), .64)], l=[(BLADE, thin(mA), .5, 0), (GHOST, mA, .4, 12)], d=('march', .9), i=(mach, 1.2), a=[(SEQP, (0, 1, 2, 3, 2), (0, 1), (.9, 1.3), .34, 4, 0)], x='dc'),
+     dict(ch=D, sub=R, p=[(DRONE, .45, 0), (CHOIR, .5, 0)], i=(far, 1.5), l=[(GHOST, mD, .5, 12)], amb=1.3, x='d'),
+     dict(ch=O, sub=R, p=[(DRONE, .4, 0), (GLASS, .28, 0)], i=(far, 1.2), amb=1.2, a=[(NEEDLE, (0, None, None, None, None, 1, None, None, None), (0,), (.6, .4), .24, 2, 12)])], 203, 'C', 52)
+    atmosphere(s, 1.8, 1.3, 14); finish(s, 'the_abyss', False, dist=(2.2, .45), space=1.45, duck=.25, levels=dict(ambient=-25.5, pads=-21, industrial=-25, drums=-20.5, bass=-20.5, lead=-22.5, sub=-23), dyn=(.7, .74, .8, .87, .95, 1, .78, .7), target=-16.5)
+
 if __name__ == '__main__':
     for n in sys.argv[1:] or SONGS: SONGS[n]()

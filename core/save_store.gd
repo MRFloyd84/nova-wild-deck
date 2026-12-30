@@ -4,7 +4,7 @@ extends RefCounted
 ## Die vorige Fassung bleibt als .bak erhalten. Inhalt ist Binärdaten ohne Objekte.
 
 const MAGIC := "NOVA"
-const VERSION := 5
+const VERSION := 6
 
 static var dir := "user://"
 
@@ -57,7 +57,23 @@ static func migrate(d: Dictionary, from: int) -> Dictionary:
 		# v4: bestehende Spieler werden nach dem Update einmal gefragt, bis dahin bleibt der Assistent aus.
 		# Laufende Durchläufe behalten era 0 und damit die Regeln, unter denen sie begonnen wurden.
 		d.settings["assist"] = -1
+	# v6 (0.6.0) ergänzt nur neue Felder. Fehlende Werte setzt RunState auf ihre Ruhewerte, era bleibt erhalten.
 	return d
+
+
+## Version einer gespeicherten Datei, 0 wenn sie fehlt oder beschädigt ist.
+static func version_of(name: String) -> int:
+	var b := FileAccess.get_file_as_bytes(dir + name) if FileAccess.file_exists(dir + name) else PackedByteArray()
+	if unpack(b).is_empty(): return 0
+	return int(bytes_to_var(b.slice(36)).v)
+
+
+## Legt vor der ersten Änderung durch eine neue Version einmalig eine unveränderte Kopie an.
+static func keep_old(names: Array) -> void:
+	for n in names:
+		var v := version_of(n)
+		if v > 0 and v < VERSION and not FileAccess.file_exists("%s%s.v%d" % [dir, n, v]):
+			DirAccess.copy_absolute(_abs(dir + n), _abs("%s%s.v%d" % [dir, n, v]))
 
 
 static func write(name: String, d: Dictionary) -> bool:

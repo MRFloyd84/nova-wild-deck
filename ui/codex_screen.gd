@@ -5,7 +5,7 @@ var main: Main
 var tab := "help"
 var filter := -1
 var query := ""
-const TABS := ["help", "hand_table", "anomalies", "resonances", "consumables", "materials", "bosses", "fusions", "evolved", "cursed", "synergies", "events", "secrets", "records"]
+const TABS := ["help", "hand_table", "anomalies", "resonances", "consumables", "materials", "bosses", "fusions", "evolved", "cursed", "legends", "synergies", "systems", "events", "secrets", "records"]
 var body: Control
 var tabs: GridContainer
 
@@ -16,7 +16,7 @@ func _ready() -> void:
 	add_child(v)
 	v.add_child(Screens.header(main, T.t("codex")))
 	tabs = GridContainer.new()
-	tabs.columns = 7
+	tabs.columns = 8
 	tabs.add_theme_constant_override("h_separation", 6)
 	tabs.add_theme_constant_override("v_separation", 6)
 	v.add_child(tabs)
@@ -68,7 +68,7 @@ func _show() -> void:
 				_grid("anomaly", _hits()))
 			body.add_child(e)
 			_grid("anomaly", _hits())
-		"fusions", "evolved", "cursed", "synergies", "events", "secrets", "records": _special()
+		"fusions", "evolved", "cursed", "legends", "synergies", "systems", "events", "secrets", "records": _special()
 		"consumables": _grid("consumable", Content.consumables.keys())
 		"bosses": _grid("boss", Content.bosses.keys().filter(func(b): return not b in Content.secret_bosses))
 		"resonances":
@@ -153,6 +153,21 @@ func _special() -> void:
 		"cursed":
 			_count(f.cursed.size(), Content.special.cursed.size())
 			_grid("anomaly", Content.special.cursed)
+		"legends":
+			_count(f.legends.size(), Content.special.legend.size())
+			var l := Ui.vbox(6)
+			for id in Content.special.legend:
+				if Unlocks.has_legend(id): continue
+				var c := Unlocks.challenge_for("legend:" + id)
+				l.add_child(Ui.rich("[color=#ff6aa8]%s:[/color] [b]%s[/b]  %s" % [T.t("locked"), T.n(Content.anomalies[id]), T.desc(c)], 17))
+			body.add_child(l)
+			_grid("anomaly", Content.special.legend)
+		"systems":
+			_count(f.systems.size(), Content.endless.systems.size())
+			var rows := []
+			for p in Content.endless.phases: rows.append(["", "[color=#%s]%s[/color]  %s %d+" % [p.color, T.n(p), T.t("sector"), p.from], T.pick(p.info), true])
+			for s in Content.endless.systems: rows.append(["sys_" + s.id, T.n(s), "%s\n[color=#a294c8]%s: %s[/color]" % [EndlessPanel.desc(null, s.id), T.t("counter"), T.pick(s.tip)], true])
+			_rows(rows)
 		"synergies":
 			_count(f.synergies.size(), Content.synergies.size())
 			_rows(Content.synergies.map(func(s):

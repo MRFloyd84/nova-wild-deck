@@ -61,5 +61,6 @@ static func fuse(run: RunState, id: String) -> Dictionary:
 		made.val = int(o.a.val) + int(o.b.val)
 		run.anomalies.insert(at, made)
 		run.workshop["fused"] = true
+		run.stats["fused"] = run.stats.get("fused", []) + [id]
 		return {"ok": true, "events": [], "uid": made.uid, "id": id}
 	return RunState.fail()

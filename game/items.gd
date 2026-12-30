@@ -40,6 +40,8 @@ static func can_use(run: RunState, i: int, targets: Array) -> String:
 				return "no_boss"
 			if run.phase == "round" and run.stage == 2 and (run.has_rule("hands") or run.has_rule("collapse")):
 				return "too_late"
+		"duplicate":
+			if run.sealed(): return "sealed"
 		"destroy":
 			if run.cards.size() - targets.size() < 10:
 				return "deck_small"
@@ -159,7 +161,9 @@ static func _new_deck(run: RunState, mats: int) -> void:
 	run.draw = []
 	run.hand = []
 	run.discard_pile = []
-	for i in 52:
+	run.glitch = {}
+	run.temp = {}
+	for i in (28 if run.sealed() else 52):
 		run.add_card(run.rng.below("effect", 13) + 2, run.rng.below("effect", 4),
 			run.random_mod("material", "effect") if i < mats else "")
 	if run.phase == "round":

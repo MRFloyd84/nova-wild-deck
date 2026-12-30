@@ -44,6 +44,10 @@ func _build() -> void:
 		b.pressed.connect(func():
 			if not open:
 				var c := Unlocks.challenge_for("back:" + id)
+				for d in Content.decks.values(): if d.get("back", "") == id: c = Unlocks.challenge_for("deck:" + d.id)
+				if c.is_empty():
+					main.toast(T.t("locked"))
+					return
 				main.toast("%s: %s" % [T.t("locked"), T.n(c)])
 				Sound.play("error")
 				return

@@ -7,6 +7,7 @@ func _init() -> void:
 	Expert.without = OS.get_environment("OHNE").split(",", false)
 	if "evo" in Expert.without: Content.evolution_from = {}
 	Expert.classic = OS.has_environment("KLASSISCH")
+	Expert.endless_to = int(OS.get_environment("ENDLOS")) if OS.has_environment("ENDLOS") else 0
 	Expert.secrets = OS.has_environment("GEHEIM")
 	var a := OS.get_cmdline_user_args()
 	var d: String = a[0]
@@ -16,9 +17,10 @@ func _init() -> void:
 	var decks: Array = Content.decks.keys() if a.size() < 5 else [a[4]]
 	var t0 := Time.get_ticks_msec()
 	for i in range(start, start + n):
-		var st: String = ["balanced", "economy", "mult", "resonance", "deck"][i % 5]
-		var r := Expert.run_one(st, decks[(i / 5) % decks.size()], "D%s%d" % [d.left(3).to_upper(), i], 24, d)
-		out.runs.append({"st": st, "deck": r.deck_id, "won": r.phase == "won", "sec": r.sector, "stage": r.stage, "boss": r.bosses.id,
+		var styles: Array = OS.get_environment("STILE").split(",") if OS.has_environment("STILE") else ["balanced", "economy", "mult", "resonance", "deck"]
+		var st: String = styles[i % styles.size()]
+		var r := Expert.run_one(st, decks[(i / styles.size()) % decks.size()], "D%s%d" % [d.left(3).to_upper(), i], 24, d)
+		out.runs.append({"st": st, "deck": r.deck_id, "won": r.stats.get("won", r.phase == "won"), "contrib": r.stats.get("contrib", {}), "plays": r.plays, "sys": r.sys.get("ids", []), "sec": r.sector, "stage": r.stage, "boss": r.bosses.id,
 			"rules": r.get("bosses").get("mods", []), "beat": r.stats.bosses, "earn": r.stats.earned, "money": r.money, "best": BigNumber.from_array(r.best_hand).log10v(),
 			"mult": BigNumber.from_array(r.best_mult).log10v(), "an": r.anomalies.map(func(x): return x.id), "log": r.stats.get("log", []), "tally": r.stats.get("tally", {})})
 	out["ms"] = Time.get_ticks_msec() - t0

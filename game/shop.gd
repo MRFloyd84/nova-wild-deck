@@ -72,7 +72,7 @@ static func stock(run: RunState, full: bool) -> void:
 	var keep := []
 	if not full:
 		for i in run.shop_items:
-			if i.kind in ["pack", "module", "invest"] or i.get("cursed", false):
+			if i.kind in ["pack", "module", "invest"] or i.get("cursed", false) or i.get("legend", false):
 				keep.append(i)
 	run.shop_items = []
 	run.shop_items.append(_anomaly_item(run))
@@ -82,7 +82,7 @@ static func stock(run: RunState, full: bool) -> void:
 	if full:
 		var w := []
 		for p in Content.shop.packs:
-			w.append(p.w)
+			w.append(0 if p.id == "cards" and run.sealed() else p.w)
 		for i in 2:
 			var p: Dictionary = Content.shop.packs[run.rng.weighted("shop", w)]
 			run.shop_items.append({"kind": "pack", "id": p.id, "price": price(run, p.price), "sold": false})
@@ -94,21 +94,47 @@ static func stock(run: RunState, full: bool) -> void:
 			if not (iv.id == "loan" and run.contracts.any(func(c): return c.id == "loan")):
 				run.shop_items.append({"kind": "invest", "id": iv.id, "price": iv.price, "sold": false})
 		_cursed_offer(run)
+		_legend_offer(run)
 	else:
 		run.shop_items.append_array(keep)
 	run.shop_items = run.shop_items.filter(func(i): return not i.is_empty())
 	for i in run.shop_items:
-		if i.kind in ["anomaly", "consumable"] and not i.has("sale") and not i.has("cursed") and run.rng.unit("shop") < float(Content.shop.sale_chance):
+		if i.kind in ["anomaly", "consumable"] and not i.has("sale") and not i.has("cursed") and not i.has("legend") and run.rng.unit("shop") < float(Content.shop.sale_chance):
 			i["sale"] = true
 			i.price = maxi(1, floori(i.price * float(Content.shop.sale)))
 
 
 ## Gelegentliches verfluchtes Angebot aus eigenem Zufallsstrom.
 static func _cursed_offer(run: RunState) -> void:
-	if run.era < 5 or run.sector < 2 or run.rng.unit("event") > 0.12: return
+	var bound: bool = Content.decks[run.deck_id].has("curse_x")
+	if run.era < 5 or (not bound and (run.sector < 2 or run.rng.unit("event") > 0.12)): return
 	var ids: Array = Content.special.cursed.filter(func(a): return not a in owned_ids(run))
+	if ids.is_empty(): return
 	var id: String = run.rng.pick("event", ids)
-	run.shop_items.append({"kind": "anomaly", "id": id, "cursed": true, "price": price(run, Content.shop.rarities[Content.anomalies[id].r].price), "sold": false})
+	run.shop_items.append({"kind": "anomaly", "id": id, "cursed": true, "price": price(run, Content.shop.rarities[Content.anomalies[id].r].price * (0.5 if bound else 1.0)), "sold": false})
+
+
+## Legendäres Angebot aus eigenem Zufallsstrom. Der übrige Shop bleibt bei gleichem Seed unverändert.
+static func _legend_offer(run: RunState) -> void:
+	if run.era < 6 or run.legends.is_empty(): return
+	var e: Dictionary = Content.endless
+	var due := run.legend_due
+	run.legend_due = 0.0
+	var lucky: bool = run.sector >= int(e.legend_from) and run.rng.unit("legend") < float(e.legend_endless if run.endless else e.legend_chance)
+	if not lucky and due <= 0.0: return
+	var ids: Array = run.legends.filter(func(a): return not a in owned_ids(run))
+	if ids.is_empty(): return
+	var id: String = run.rng.pick("legend", ids)
+	run.shop_items.append({"kind": "anomaly", "id": id, "legend": true, "price": price(run, Content.shop.rarities[Content.anomalies[id].r].price * (due if due > 0.0 else 1.0)), "sold": false})
+
+
+## Kapsel zu Beginn einer Endlosphase.
+static func open_signal(run: RunState) -> void:
+	var ids: Array = run.legends.filter(func(a): return not a in owned_ids(run))
+	run.rng.shuffle("legend", ids)
+	if ids.is_empty(): return
+	run.pack = {"id": "legend", "options": ids.slice(0, int(Content.packs.legend.n)).map(func(x): return {"kind": "anomaly", "id": x})}
+	run.phase = "pack"
 
 
 static func can_buy(run: RunState, i: int) -> String:
@@ -131,6 +157,8 @@ static func buy(run: RunState, i: int) -> Dictionary:
 	var it: Dictionary = run.shop_items[i]
 	run.money -= it.price
 	it.sold = true
+	if market(run):
+		for o in run.shop_items: if not o.sold: o.price = ceili(o.price * 1.2)
 	match it.kind:
 		"anomaly": run.gain_anomaly(it.id)
 		"consumable": run.gain_consumable(it.id)
@@ -140,6 +168,11 @@ static func buy(run: RunState, i: int) -> Dictionary:
 		"pack": _open(run, it.id)
 		"invest": return {"ok": true, "events": [], "result": _invest(run, it.id)}
 	return {"ok": true, "events": Scoring.fire(run, "item_bought")}
+
+
+## Economic Collapse gilt erst, wenn der Sektor begonnen hat.
+static func market(run: RunState) -> bool:
+	return run.sys_on("market_crash") and run.stage > 0
 
 
 ## Riskante Geschäfte. Liefert die Kennung des Ergebnisses für die Anzeige.
@@ -176,6 +209,7 @@ static func sell_anomaly(run: RunState, uid: int) -> Dictionary:
 	var i := run.anomaly_index(uid)
 	if i < 0 or run.phase in ["won", "lost"]:
 		return RunState.fail()
+	if not run.can_sell(run.anomalies[i]): return RunState.fail("bound")
 	var v := run.sell_value(run.anomalies[i])
 	run.lose_anomaly(run.anomalies[i])
 	run.earn(v)
@@ -237,8 +271,8 @@ static func pick(run: RunState, i: int) -> Dictionary:
 				return RunState.fail("slots")
 		"card":
 			var c: Dictionary = o.card
-			var n := run.add_card(c.r, c.s, c.mat, c.trait, c.seal)
-			ev.append({"k": "newcard", "card": n.id})
+			var n := run.accept_card(c)
+			if not n.is_empty(): ev.append({"k": "newcard", "card": n.id})
 		"consumable":
 			if run.pack.id == "evolution":
 				Items.level_up(run, Content.consumables[o.id].v, 1)

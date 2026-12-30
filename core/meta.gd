@@ -20,7 +20,7 @@ static var stats := {"started": 0, "won": 0, "lost": 0, "best_hand": [0.0, 0], "
 	"anomalies": {}, "resonances": [], "boss_seen": false, "diff_wins": {}, "diff_runs": {}}
 static var history := []
 ## Entdeckungen für die Sammlung
-static var found := {"fusions": [], "evolved": [], "cursed": [], "synergies": [], "events": [], "secrets": [], "unlocks": []}
+static var found := {"fusions": [], "evolved": [], "cursed": [], "synergies": [], "events": [], "secrets": [], "unlocks": [], "legends": [], "systems": [], "phases": []}
 ## Abgeschlossene Lektionen
 static var learned := []
 ## Bereits gezeigte Einmal-Hinweise
@@ -29,8 +29,11 @@ static var scores := {}
 
 
 static func load_all() -> void:
+	SaveStore.keep_old([META_FILE, RUN_FILE])
 	_absorb(SaveStore.read(META_FILE))
 	Synergy.known = found.synergies
+	Content.load_all()
+	RunState.legend_filter = Unlocks.legends()
 
 
 static func _absorb(d: Dictionary) -> void:
@@ -97,7 +100,7 @@ static func record_end(run: RunState) -> void:
 	for a in run.anomalies:
 		stats.anomalies[a.id] = stats.anomalies.get(a.id, 0) + 1
 	for r in run.seen_resonances:
-		if not r in stats.resonances:
+		if r != "" and not r in stats.resonances:
 			stats.resonances.append(r)
 	history.push_front({"seed": run.seed_text, "deck": run.deck_id, "diff": run.difficulty, "won": won, "sector": run.sector, "stage": run.stage,
 		"best": run.best_hand.duplicate(), "start": run.started_at, "time": int(Time.get_unix_time_from_system())})
@@ -119,5 +122,6 @@ static func check_challenges(run: RunState) -> Array:
 	var f := Challenges.fresh(run, done)
 	if not f.is_empty():
 		done.append_array(f)
+		RunState.legend_filter = Unlocks.legends()
 		save()
 	return f

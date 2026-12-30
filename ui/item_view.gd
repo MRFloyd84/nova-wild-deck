@@ -80,6 +80,19 @@ static func subtitle(k: String, i: String) -> String:
 	return ""
 
 
+var _ring := 0.0
+
+
+## Aktivierung einer Legendären: ein Ring in ihrer Farbe läuft einmal nach außen.
+func activate() -> void:
+	if Meta.settings.reduced: return
+	_ring = 1.0
+	var tw := create_tween()
+	tw.tween_method(func(x):
+		_ring = x
+		queue_redraw(), 1.0, 0.0, 0.5)
+
+
 func _draw() -> void:
 	draw_rect(Rect2(5, 9, 116, 164), Color(0, 0, 0, 0.35))
 	var full := Rect2(Vector2.ZERO, SIZE)
@@ -130,6 +143,17 @@ func _draw_cat(cat: String) -> void:
 				var x := 3.0 if i == 0 else 117.0
 				draw_polyline(PackedVector2Array([Vector2(60, 3), Vector2(x + (8 if i == 0 else -8), 3), Vector2(x, 11), Vector2(x, 157), Vector2(x + (8 if i == 0 else -8), 165), Vector2(60, 165)]), c, 4)
 			for y in [3, 165]: draw_colored_polygon(PackedVector2Array([Vector2(60, y - 6), Vector2(66, y), Vector2(60, y + 6), Vector2(54, y)]), Color.WHITE)
+		"legend":
+			# Doppelte Goldlinie mit Eckrauten in der Farbe der Karte
+			var k := Color(data(kind, id).col)
+			draw_polyline(PackedVector2Array([Vector2(9, 2), Vector2(111, 2), Vector2(118, 9), Vector2(118, 159), Vector2(111, 166), Vector2(9, 166), Vector2(2, 159), Vector2(2, 9), Vector2(9, 2)]), Color("ffe7a0"), 3)
+			draw_rect(Rect2(10, 16, 100, 100), k.lightened(0.15), false, 2)
+			for q in [Vector2(10, 16), Vector2(110, 16), Vector2(10, 116), Vector2(110, 116)]: draw_colored_polygon(PackedVector2Array([q + Vector2(0, -6), q + Vector2(6, 0), q + Vector2(0, 6), q + Vector2(-6, 0)]), Color("fff3d0"))
+			if _ring > 0.0:
+				var g := 1.0 - _ring
+				var e := 4.0 + g * 26.0
+				draw_rect(Rect2(-e, -e, 120 + 2 * e, 168 + 2 * e), Color(k.lightened(0.3), _ring * 0.8), false, 3.0 + 4.0 * _ring)
+				draw_rect(Rect2(12, 18, 96, 96), Color(k.lightened(0.4), _ring * 0.35))
 		"evolved":
 			for o in [0.0, 6.0]:
 				for q in [[Vector2(0, 0), 1, 1], [Vector2(120, 0), -1, 1], [Vector2(0, 168), 1, -1], [Vector2(120, 168), -1, -1]]:

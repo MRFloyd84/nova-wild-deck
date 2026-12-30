@@ -16,6 +16,15 @@ static func has(reward: String) -> bool:
 	return true
 
 
+static func has_legend(id: String) -> bool:
+	return has("legend:" + id)
+
+
+## Legendäre, die in neuen Durchläufen erscheinen können
+static func legends() -> Array:
+	return Content.special.legend.filter(has_legend)
+
+
 static func has_bg(id: String) -> bool:
 	return has("bg:" + id)
 
@@ -25,11 +34,14 @@ static func has_deck(id: String) -> bool:
 
 
 static func has_back(id: String) -> bool:
+	# Die drei Deckrückseiten gehören zu ihrem Startdeck
+	for d in Content.decks.values():
+		if d.get("back", "") == id: return has_deck(d.id)
 	return has("back:" + id)
 
 
 static func backs() -> Array:
-	return ["std", "sunset", "circuit", "pixel", "tape", "grid", "holo", "failure", "signal"]
+	return ["std", "sunset", "circuit", "pixel", "tape", "grid", "holo", "failure", "signal", "cursed", "glitch", "zero", "abyss"]
 
 
 static func challenge_for(reward: String) -> Dictionary:

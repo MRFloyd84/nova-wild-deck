@@ -169,3 +169,8 @@ static func scroll(child: Control) -> ScrollContainer:
 static func outline(l: Label) -> void:
 	l.add_theme_color_override("font_outline_color", Color("0a0314"))
 	l.add_theme_constant_override("outline_size", 8)
+
+
+## Text ohne Auszeichnung, für einfache Beschriftungen
+static func plain(t: String) -> String:
+	return RegEx.create_from_string("\\[img[^\\]]*\\][^\\[]*\\[/img\\] ?|\\[/?[a-z]+[^\\]]*\\]").sub(t, "", true)

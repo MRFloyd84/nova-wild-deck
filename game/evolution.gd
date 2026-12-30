@@ -26,7 +26,7 @@ static func after_hand(run: RunState, x: Scoring.Ctx) -> void:
 		var r := rule(a.id)
 		if r.is_empty(): continue
 		match r.cond:
-			"contains": if x.contains.get(r.arg, false): add(a, 1)
+			"contains": if x.raw.get(r.arg, false): add(a, 1)
 			"suit": add(a, x.scoring.filter(func(c): return Poker.suit_of(c) in [r.arg, Poker.ANY]).size())
 			"low": add(a, x.scoring.filter(func(c): return c.trait == "wild" or c.r <= r.arg).size())
 			"mult": a["evo"] = minf(r.n, maxf(float(a.get("evo", 0.0)), x.M.to_float()))

@@ -37,6 +37,9 @@ var b_suit: Button
 var b_deck: Button
 var b_menu: Button
 var b_an: Button
+var banner: SignalBanner
+## Symbole der aktiven Systemanomalien
+var chips: HBoxContainer
 var boss_box: PanelContainer
 var boss_text: RichTextLabel
 var boss_icon: TextureRect
@@ -216,6 +219,10 @@ func _build() -> void:
 	fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fx.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(fx)
+	banner = SignalBanner.new()
+	add_child(banner)
+	chips = Ui.hbox(4)
+	add_child(chips)
 
 
 func _num_box(col: Color) -> PanelContainer:
@@ -243,6 +250,7 @@ func layout() -> void:
 	l_target.size = Vector2(300, 30)
 	lumen_box.position = Vector2(w - 150, 8)
 	lumen_box.size = Vector2(150, 44)
+	chips.position = Vector2(w * 0.77 + 12, 6)
 	rail.position = Vector2(0, 76)
 	rail.size = Vector2(w, 142)
 	boss_box.position = Vector2(0, 234)
@@ -327,6 +335,13 @@ func _draw_rail() -> void:
 		slot.call(i * gap, Color(Ui.LINE, 0.55))
 	for i in range(run.consumables.size(), cons):
 		slot.call(size.x - cgap * (cons - i) + cgap - 100, Color(Ui.MINT, 0.28))
+	# Brücke des Bauplans: verbindet seine beiden Nachbarn unterhalb der Reihe
+	for q in Resonance.bridges(run):
+		var c := Color(Content.shop.classes[Content.resonance[q.id].pair[0]].color)
+		var a := Vector2((q.i - 1) * gap + 50, 141)
+		var b := Vector2((q.i + 1) * gap + 50, 141)
+		rail.draw_polyline(PackedVector2Array([a, a + Vector2(8, 7), b + Vector2(-8, 7), b]), Color(c, 0.3), 7)
+		rail.draw_polyline(PackedVector2Array([a, a + Vector2(8, 7), b + Vector2(-8, 7), b]), c.lightened(0.2), 2.5)
 
 
 # ---------------------------------------------------------------- Abgleich mit dem Spielstand
@@ -352,7 +367,7 @@ func sync(first := false) -> void:
 			fresh += 1
 			v.tapped.connect(_tap_card)
 			v.held.connect(func(x):
-				if not x.veiled: Screens.card_popup(main, x.card, x.debuffed))
+				if not x.veiled: Screens.card_popup(main, x.card, x.debuffed, [x.becoming] if not x.becoming.is_empty() else []))
 			v.drag_move.connect(_drag_card)
 			v.drag_end.connect(_drop_card)
 			table.add_child(v)
@@ -363,6 +378,7 @@ func sync(first := false) -> void:
 		c.selected = id in sel
 		c.debuffed = run.card_debuffed(run.cards[id]) or run.card_corrupted(run.cards[id])
 		c.veiled = id in run.hidden
+		c.becoming = run.glitch.get(id, [])
 		c.queue_redraw()
 	if first and Meta.settings.speed <= 0:
 		for v in hand_views.values(): v.delay = 0
@@ -374,17 +390,20 @@ func sync(first := false) -> void:
 	elif run.stage == 2 and run.phase == "round": m = "boss"
 	main.energy_goal = 1.0 if m == "boss" else 0.0
 	_music(m)
-	main.bg.show_scene("room" if m == "shop" else ("cosmic" if run.endless else ["highway", "city", "void", "cosmic"][mini((run.sector - 1) / 2, 3)]))
+	main.bg.show_scene("room" if m == "shop" else (["void", "city", "cosmic", "void", "cosmic"][clampi(Endless.index(run.sector) - 1, 0, 4)] if Endless.on(run) else "cosmic" if run.endless else ["highway", "city", "void", "cosmic"][mini((run.sector - 1) / 2, 3)]))
 	if run.stage == 2 and run.phase == "briefing":
 		run.prepare_boss()
 	for a in run.anomalies:
 		var cat: String = Content.anomalies[a.id].get("cat", "")
 		if cat in ["cursed", "evolved"]: Meta.discover(cat, a.id)
+		elif cat == "legend": Meta.discover("legends", a.id)
 	if in_round:
 		_close_sheet()
 	else:
 		_open_sheet(run.phase, sheet_phase != run.phase)
 	_hints()
+	_chips()
+	_signals()
 
 
 ## Meldet Mechaniken, die der Spieler gerade zum ersten Mal vor sich hat.
@@ -421,7 +440,7 @@ func _hints() -> void:
 ## Stück und Ebenen passend zur Lage. Zufallsauswahl betrifft nur normale Runden.
 func _music(m: String) -> void:
 	_mood = m
-	var t := Sound.pick("endless" if run.endless else ("calm" if run.sector <= 3 else "deep"), run.sector)
+	var t := Sound.pick(["endless", "endless1", "endless2", "endless", "endless4", "endless1"][Endless.index(run.sector)] if Endless.on(run) else "endless" if run.endless else ("calm" if run.sector <= 3 else "deep"), run.sector)
 	if Meta.settings.shuffle:
 		if _pick_for != [run.sector, run.stage, Meta.settings.soundtrack]:
 			_pick_for = [run.sector, run.stage, Meta.settings.soundtrack]
@@ -475,8 +494,10 @@ func _sync_rail() -> void:
 		var note := ""
 		for f in Content.anomalies[a.id].fx:
 			if f.v is Array and f.v.size() > 2 and not f.v[2] in ["scored_before", "fib_pairs", "rank"] and note == "":
+				if f.get("if", []).any(func(c): return (c[0] == "stack_min" and a.n < c[1]) or (c[0] == "stack_max" and a.n > c[1])): continue
 				note = {"points": "+", "mult": "+", "xmult": "×"}.get(f["do"], "") + T.num(Scoring.value(run, f.v, a))
 				q.note_col = {"points": Ui.CYAN, "mult": Ui.ORANGE}.get(f["do"], Ui.VIOLET)
+		if note == "" or Content.anomalies[a.id].has("series"): note = CardInfo.badge(a, note)
 		if q.note != note or q.off != run.is_disabled(a):
 			q.note = note
 			q.off = run.is_disabled(a)
@@ -525,6 +546,41 @@ func _sync_rail() -> void:
 	_place_rail()
 
 
+## Aktive Systemanomalien oben neben dem Ziel. Antippen erklärt sie.
+func _chips() -> void:
+	var ids: Array = run.sys.get("ids", [])
+	if chips.get_meta("ids", []) == ids: return
+	chips.set_meta("ids", ids.duplicate())
+	for c in chips.get_children(): c.queue_free()
+	for id in ids:
+		var b := Button.new()
+		b.flat = true
+		b.focus_mode = FOCUS_NONE
+		b.custom_minimum_size = Vector2(52, 52)
+		var i := Ui.icon("sys_" + id, Vector2(48, 48))
+		i.position = Vector2(2, 2)
+		i.size = Vector2(48, 48)
+		b.add_child(i)
+		b.pressed.connect(func(): EndlessPanel.popup(main, run, id))
+		chips.add_child(b)
+
+
+## Meldungen, die an einem neuen Zustand hängen: Endlosphase und legendäres Angebot.
+func _signals() -> void:
+	if run.new_phase != "":
+		var p := Endless.phase(run)
+		banner.tell(T.t("sig_phase"), "%s  ·  %s" % [T.n(p), T.pick(p.info)], Color(p.color), "phase")
+		if Meta.discover("phases", run.new_phase): Sound.buzz(60)
+		run.new_phase = ""
+		main.save_run()
+	for id in run.sys.get("ids", []): Meta.discover("systems", id)
+	if run.phase == "shop":
+		for it in run.shop_items:
+			if it.get("legend", false) and not it.sold and not it.get("seen", false):
+				it["seen"] = true
+				banner.tell(T.t("sig_legend"), T.n(Content.anomalies[it.id]), Color(Content.anomalies[it.id].col), "lg_" + it.id)
+
+
 func _top() -> void:
 	l_sector.text = "%s %d%s\n%s" % [T.t("sector"), run.sector, "" if run.endless else " / 8", T.n(run.diff())]
 	l_sector.add_theme_color_override("font_color", Color(run.diff().color).lerp(Color.WHITE, 0.4))
@@ -541,6 +597,7 @@ func _top() -> void:
 	if boss_box.visible:
 		var b := run.boss_def()
 		boss_icon.texture = Ui.tex("boss_" + b.id)
+		boss_text.add_theme_font_size_override("normal_font_size", 16 if run.bosses.rules.size() > 2 or run.has_rule("cap") else 18)
 		boss_text.text = "[b]%s[/b]\n%s" % [T.n(b), T.t("rule_off") if run.boss_null else T.boss_desc(b, run)]
 
 
@@ -582,9 +639,9 @@ func _readout() -> void:
 	var e := Poker.evaluate(ids.map(func(i): return run.cards[i]))
 	var h: Dictionary = Content.hand[e.id]
 	var l: int = run.levels[e.id]
-	var half: float = run.rule("halve_base") if run.has_rule("halve_base") else 1.0
 	l_hand.text = "%s  ·  %s %d" % [T.n(h), T.t("level"), l]
-	_pm(BigNumber.of(ceilf((h.p + (l - 1) * h.up[0]) * half)), BigNumber.of(maxf(1.0, (h.m + (l - 1) * h.up[1]) * half)))
+	var base := Scoring.base_of(run, e.id)
+	_pm(base[0], base[1])
 	if Meta.settings.preview:
 		var r := Scoring.preview(run, ids)
 		if r.ok:
@@ -718,6 +775,7 @@ func _on_play() -> void:
 	if busy or sel.is_empty(): return
 	var ids := order.filter(func(i): return i in sel)
 	var scoring: Array = Poker.evaluate(ids.map(func(i): return run.cards[i])).idx
+	var old_best := BigNumber.from_array(Meta.stats.best_hand)
 	var ctx := Analysis.context(run)
 	var res := run.play(ids)
 	if not res.ok:
@@ -753,6 +811,10 @@ func _on_play() -> void:
 	if not is_inside_tree(): return
 	await _finish_score(res)
 	if not is_inside_tree(): return
+	if res.total.cmp(old_best) > 0 and old_best.m > 0.0 and res.total.e >= 4:
+		# Der Bestwert wird sonst erst am Ende verbucht; so erscheint die Meldung je Rekord nur einmal
+		Meta.stats.best_hand = res.total.to_array()
+		banner.tell(T.t("sig_record"), T.big(res.total), Color("ffe04d"), "record")
 	for v in played_views:
 		if is_instance_valid(v):
 			v.home = Vector2(size.x + 160, 180)
@@ -782,6 +844,9 @@ func _after_change() -> void:
 		if run.reward.has("secret"):
 			Meta.discover("secrets", run.bosses.id)
 			main.toast(T.t("sb_won"))
+		elif run.reward.boss and Content.bosses[run.bosses.id].get("endless", false):
+			banner.tell(T.t("sig_limit"), T.n(Content.bosses[run.bosses.id]), Ui.CORAL)
+		if run.reward.has("directive"): main.toast("%s: %s" % [T.t("directive_ok"), Ui.plain(EndlessPanel.reward_text(run.reward.directive))])
 	sync()
 	_show_evolved()
 
@@ -845,6 +910,9 @@ func _source_pos(e: Dictionary) -> Vector2:
 		if i < link_views.size():
 			link_views[i].flash = 1.0
 			return rail.position + link_views[i].position + Vector2(link_views[i].size.x / 2, 120)
+	elif s.begins_with("b:"):
+		var m: ItemView = anom_views.get(int(s.substr(2)))
+		if m: return rail.position + m.home + Vector2(60, 168)
 	elif s == "boss":
 		return boss_box.position + Vector2(boss_box.size.x / 2, 20)
 	var c := _find_card(e.get("card", -1))
@@ -869,6 +937,7 @@ func _events(ev: Array) -> void:
 		var step := 0.30 * maxf(0.12, 1.0 - n * 0.022)
 		var quiet: bool = skip or Meta.settings.speed <= 0.0
 		var v: float = e.v if (e.v is float or e.v is int) else 0.0
+		if not quiet: _legend_fx(e)
 		match e.k:
 			"base":
 				row_pm.visible = true
@@ -895,6 +964,17 @@ func _events(ev: Array) -> void:
 				step = 0.8
 			"tax": _hit(e, "-1 " + T.t("discard"), Ui.CORAL, "deselect", quiet)
 			"grow": _hit(e, "+" + T.num(v) if v > 0 else "+", Ui.MINT, "anomaly", quiet)
+			"glitch":
+				_hit(e, "+%d" % int(Content.decks[run.deck_id].get("glitch_points", 0)), Ui.CYAN, "glitch", quiet)
+				var gc := _find_card(e.card)
+				if gc: gc.jolt()
+			"overload": _hit(e, "+%d" % int(v), Ui.GOLD, "warn", quiet)
+			"learn": _hit(e, T.n(Content.hand[e.hand]), Ui.MINT, "anomaly", quiet)
+			"discharged": _hit(e, T.t("discharged"), Ui.DIM, "deselect", quiet)
+			"cursed":
+				if not quiet: Sound.play("rare", 0.7, 0.7)
+				main.toast("%s: %s" % [T.t("cursed"), T.n(Content.anomalies[e.id])])
+			"capped": _hit(e, T.t("capped") % roundi(v * 100), Ui.CORAL, "error", quiet)
 			"reset": _hit(e, T.t("reset"), Ui.CORAL, "deselect", quiet)
 			"lose_hand": _float(T.t("hand_lost"), Vector2(size.x / 2, 330), Ui.CORAL, 40)
 			"synergy":
@@ -916,6 +996,22 @@ func _events(ev: Array) -> void:
 				_hit(e, T.n(Content.consumables[e.id]), Ui.MINT, "anomaly", quiet)
 			"total", "newcard": continue
 		if not quiet: await _wait(step)
+
+
+var _fx_at := {}
+
+
+## Legendäre Anomalien haben einen eigenen Klang und einen Ring in ihrer Farbe, höchstens einmal je halbe Sekunde.
+func _legend_fx(e: Dictionary) -> void:
+	var s: String = e.get("src", "")
+	if not s.begins_with("a:") or e.k in ["grow", "reset"] and e.v is int: return
+	var v: ItemView = anom_views.get(int(s.substr(2)))
+	if v == null or Content.anomalies[v.id].get("cat", "") != "legend": return
+	var now := Time.get_ticks_msec()
+	if now - int(_fx_at.get(v.id, -9999)) < 500: return
+	_fx_at[v.id] = now
+	v.activate()
+	Sound.play("lg_" + v.id, 1.0, 0.55)
 
 
 func _pm_ev(e: Dictionary) -> void:
@@ -1081,11 +1177,11 @@ func _tap_anomaly(v: ItemView) -> void:
 		return
 	var a: Dictionary = run.anomalies[run.anomaly_index(v.uid)]
 	Sound.play("select")
-	Screens.item_popup(main, "anomaly", a.id, [["%s  +%d" % [T.t("sell"), run.sell_value(a)], Ui.CORAL, func():
+	Screens.item_popup(main, "anomaly", a.id, [["%s  +%d" % [T.t("sell"), run.sell_value(a)] if run.can_sell(a) else T.t("bound"), Ui.CORAL, func():
 		var r := Shop.sell_anomaly(run, v.uid)
 		if r.ok:
 			Sound.play("sell")
-			_commit()]], run, a)
+			_commit(), run.can_sell(a)]], run, a)
 
 
 func _tap_link(l: LinkView) -> void:
@@ -1232,6 +1328,7 @@ func pause() -> void:
 		q.add_child(Screens.lexicon(main, run, Vector2(minf(1080, size.x - 90), size.y - 90)))
 		main.popup(q))
 	add.call("help", Ui.CYAN, _help)
+	add.call("report", Ui.CYAN, func(): ReportPanel.open(main, run))
 	add.call("learn", Ui.CYAN, func(): main.go("learn"))
 	add.call("giveup", Ui.CORAL, func(): main.confirm(T.t("giveup_q"), func():
 		run.give_up()
@@ -1318,7 +1415,13 @@ func _open_sheet(phase: String, animate: bool) -> void:
 
 func _sheet_briefing() -> void:
 	var h := Ui.hbox(16)
-	sheet.add_child(h)
+	if Endless.on(run):
+		var outer := Ui.vbox(8)
+		sheet.add_child(outer)
+		outer.add_child(EndlessPanel.bar(main, run, _commit))
+		h.size_flags_vertical = SIZE_EXPAND_FILL
+		outer.add_child(h)
+	else: sheet.add_child(h)
 	for st in 3:
 		var now := st == run.stage
 		var col: Color = [Ui.CYAN, Ui.AMBER, Ui.CORAL][st]
@@ -1356,14 +1459,17 @@ func _sheet_briefing() -> void:
 		sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(sp)
 		if now:
+			if Endless.has_directive(run): v.add_child(Ui.rich("[color=#ffd84d]%s:[/color] %s  >  %s" % [T.t("directive"), T.rich(T.n(Endless.directive(run.directive.id))), EndlessPanel.reward_text(run.directive.rew)], 17))
 			_routes(v)
 			_secret_boss(v)
 			var b := Ui.button(T.t("start"), col, 28, Vector2(150, 76))
 			b.pressed.connect(func():
 				if not run.start_round().ok: return
 				if run.stage == 2:
-					Sound.play("boss")
+					var special: bool = run.boss_def().get("endless", false)
+					Sound.play("bs_" + run.bosses.id if special else "boss")
 					main.shake(10)
+					if special: banner.tell(T.n(run.boss_def()), "", Ui.CORAL)
 				main.save_run()
 				sync())
 			v.add_child(b)
@@ -1520,7 +1626,7 @@ func _sheet_reward() -> void:
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
 	var r := run.reward
-	for k in [["rew_base", r.base], ["rew_hands", r.hands], ["rew_interest", r.interest], ["rew_gold", r.gold], ["rew_secret", r.get("secret", 0)], ["rew_route", r.get("route", 0)], ["rew_upkeep", -r.get("upkeep", 0)]] + run.news.filter(func(n): return n[1] is int).map(func(n): return ["news_" + n[0], n[1]]):
+	for k in [["rew_base", r.base], ["rew_hands", r.hands], ["rew_interest", r.interest], ["rew_gold", r.gold], ["rew_secret", r.get("secret", 0)], ["rew_route", r.get("route", 0)], ["rew_system", r.get("system", 0)], ["rew_upkeep", -r.get("upkeep", 0)]] + run.news.filter(func(n): return n[1] is int).map(func(n): return ["news_" + n[0], n[1]]):
 		if k[1] == 0 and not k[0] in ["rew_interest", "news_futures"]: continue
 		var h := Ui.hbox(20)
 		var l := Ui.label(T.t(k[0]), 24)
@@ -1718,7 +1824,7 @@ func _sheet_pack(animate: bool) -> void:
 		tw.tween_property(cap, "scale", Vector2(1.25, 1.25), 0.12)
 		tw.tween_callback(func():
 			main.shake(6)
-			var col := {"anomaly": Color("c77dff"), "evolution": Ui.MINT, "transmutation": Ui.CYAN, "cards": Ui.BONE, "paradox": Ui.CORAL}[run.pack.get("id", "cards")] as Color
+			var col := {"anomaly": Color("c77dff"), "evolution": Ui.MINT, "transmutation": Ui.CYAN, "cards": Ui.BONE, "paradox": Ui.CORAL, "legend": Ui.GOLD}[run.pack.get("id", "cards")] as Color
 			_burst(sheet.position + Vector2(cx + 16, 230), col, 46))
 		tw.tween_property(cap, "scale", Vector2(2.2, 2.2), 0.18)
 		tw.parallel().tween_property(cap, "modulate:a", 0.0, 0.18)
@@ -1733,6 +1839,7 @@ func _card_offer(c: Dictionary, take: Callable) -> void:
 	b.pressed.connect(func():
 		main.close(pop)
 		take.call())
+	if run.sealed(): holder.add_child(Ui.label(T.t("dissolves"), 18, Ui.CORAL))
 	holder.add_child(b)
 
 
@@ -1751,6 +1858,7 @@ func _sheet_end() -> void:
 	g.add_theme_constant_override("v_separation", 6)
 	v.add_child(g)
 	var rows := [[T.t("reached"), "%s %d · %s" % [T.t("sector"), run.sector, T.t("stage%d" % run.stage)], Ui.BONE]]
+	if Endless.on(run): rows.append([T.t("phase"), T.n(Endless.phase(run)), Color(Endless.phase(run).color)])
 	if not won:
 		rows.append(["%s / %s" % [T.t("stage%d" % run.stage), T.t("target")], "%s / %s" % [T.big_a(run.score), T.big_a(run.target)], Ui.AMBER])
 	rows.push_front([T.t("difficulty"), T.n(run.diff()), Color(run.diff().color)])
@@ -1780,6 +1888,9 @@ func _sheet_end() -> void:
 		var ab := Ui.button(T.t("analysis"), Ui.CYAN, 20, Vector2(330, 56))
 		ab.pressed.connect(func(): AnalysisPanel.open(main, main.last_log))
 		b.add_child(ab)
+	var rp := Ui.button(T.t("report"), Ui.CYAN, 20, Vector2(330, 56))
+	rp.pressed.connect(func(): ReportPanel.open(main, run))
+	b.add_child(rp)
 	var m := Ui.button(T.t("menu"), Ui.CYAN, 24, Vector2(330, 66))
 	m.pressed.connect(func(): _leave("menu"))
 	b.add_child(m)

@@ -28,7 +28,7 @@ var _count := 0
 ## Fingerabdruck von allem, was das Ergebnis beeinflusst.
 static func fingerprint(r: RunState) -> int:
 	return hash([r.phase, r.hand, r.hand.map(func(i): return r.cards[i]), r.hidden, r.anomalies, r.levels, r.plays, r.hands_left, r.hands_used, r.discards_left, r.discards_used,
-		r.turn, r.stasis_uid, r.money, r.round_types, r.bosses, r.boss_null, r.global_x, r.cards.size(), r.destroyed, r.last_hand, r.cards_scored, r.round_scored, r.round_income, r.seen_syn.size()])
+		r.turn, r.stasis_uid, r.money, r.round_types, r.bosses, r.boss_null, r.global_x, r.cards.size(), r.destroyed, r.last_hand, r.cards_scored, r.round_scored, r.round_income, r.seen_syn.size(), r.recent, r.sys, r.over_uid, r.score])
 
 
 ## Beginnt neu, wenn sich etwas geändert hat. Liefert true, wenn gearbeitet werden muss.

@@ -21,7 +21,8 @@ static var rules := {}
 static var challenges := []
 static var invest := {}
 ## Fusionen, Entwicklungen, verfluchte Anomalien, Synergien, Ereignisse (ab 0.5.0)
-static var special := {"fused": [], "evolved": [], "cursed": []}
+static var special := {"fused": [], "evolved": [], "cursed": [], "legend": []}
+static var endless := {}
 static var fusions := []
 static var evolutions := []
 static var evolution_from := {}
@@ -91,6 +92,7 @@ static func load_all() -> void:
 		modules[x.id] = x
 	for x in shop.packs:
 		packs[x.id] = x
+	packs[shop.signal.id] = shop.signal
 	for x in shop.invest:
 		invest[x.id] = x
 	for x in _json("difficulties"):
@@ -98,5 +100,6 @@ static func load_all() -> void:
 		difficulties[x.id] = x
 	rules = _json("rules")
 	challenges = _json("challenges")
+	endless = _json("endless")
 	balance = _json("balance")
 	ready = true

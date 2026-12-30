@@ -30,6 +30,8 @@ static func source(src: String, card: int, ctx: Dictionary) -> String:
 	if src.begins_with("r:"):
 		var i := int(src.substr(2))
 		return ("Resonanz " if T.de() else "Resonance ") + (T.n(Content.resonance[ctx.links[i]]) if i < ctx.links.size() and ctx.links[i] != "" else "")
+	if src.begins_with("b:"): return ("Brücke " if T.de() else "Bridge ") + (T.n(Content.resonance[ctx.bridges[int(src.substr(2))]]) if ctx.get("bridges", {}).has(int(src.substr(2))) else "")
+	if src == "deck": return T.n(Content.decks[ctx.deck]) if ctx.has("deck") else "Deck"
 	if src.begins_with("s:"): return ("Synergie " if T.de() else "Synergy ") + T.n(Content.synergy[src.substr(2)])
 	if src == "boss": return T.n(Content.bosses[ctx.boss]) if Content.bosses.has(ctx.boss) else "Boss"
 	if src == "global": return T.t("perm")

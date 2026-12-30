@@ -124,8 +124,8 @@ static func _run(run: RunState, ops: Array, log: Array) -> void:
 				ids.sort_custom(func(a, b): return worth(run.cards[a]) * 1000 + a > worth(run.cards[b]) * 1000 + b)
 				for k in o[1]:
 					var c: Dictionary = run.cards[ids[0]]
-					var n := run.add_card(c.r, c.s, c.mat, c.trait, c.seal)
-					n.bonus = c.bonus
+					var n := run.accept_card(c)
+					if n.is_empty(): continue
 					log.append(["card", n.id])
 			"restore":
 				for k in mini(o[1], run.graveyard.size()):
