@@ -1,155 +1,88 @@
 # Balancing
 
-Gemessen am 28.12.2026 mit `sim/simulate.gd`. Fünf automatische Spieler, 60 Durchläufe je Deck und Strategie, feste Seeds.
-
-**Einordnung.** Die Bots planen nicht voraus: Sie werfen einfach ab, nutzen Karten nach groben Regeln und stellen ihr Deck nicht gezielt um. Ein geübter Mensch sollte deutlich öfter gewinnen. Die Zahlen taugen für Vergleiche, nicht als Vorhersage deiner Gewinnquote.
+Gemessen am 30.12.2026 für Version 0.4.0, 3000 Durchläufe je Stufe, 24.000 insgesamt. Spieler: `sim/expert.gd`, verteilt auf 10 Startdecks und 5 Spielweisen. Auswertung: `sim/auswertung.py`.
 
 ## Ergebnis
 
-- Zufälliges Spiel gewinnt nie, planvolles Spiel je nach Deck in 3 bis 35 % der Fälle.
-- Seltenheit und Stärke passen zusammen: Kosmische und legendäre Anomalien führen die Liste an.
-- Hohe Lumenreserven (Strategie economy) sind auf fast jedem Deck am stärksten.
+| Stufe | Ziel % | Siege % | Ø Sektor | Niederlagen in Sektor 1–8 |
+|---|---|---|---|---|
+| Cassette | 65–85 | **78,8** | 7,87 | 11 · 8 · 3 · 12 · 13 · 42 · 79 · 469 |
+| Arcade | 35–55 | **41,9** | 7,22 | 61 · 64 · 35 · 47 · 121 · 218 · 364 · 832 |
+| VHS | 25–40 | **26,2** | 6,94 | 50 · 94 · 45 · 83 · 197 · 313 · 484 · 949 |
+| Overdrive | 15–25 | **20,1** | 6,58 | 112 · 116 · 85 · 113 · 199 · 378 · 549 · 846 |
+| Neon Nightmare | 8–15 | **11,8** | 6,15 | 130 · 171 · 92 · 150 · 321 · 513 · 579 · 690 |
+| Blackout | 3–8 | **4,5** | 5,24 | 164 · 312 · 207 · 296 · 494 · 545 · 471 · 377 |
+| Singularity | 1–5 | **3,5** | 4,86 | 319 · 319 · 200 · 338 · 469 · 543 · 430 · 277 |
+| System Failure | unter 3 | **1,1** | 4,08 | 371 · 469 · 349 · 477 · 530 · 438 · 219 · 113 |
 
-## Änderung: Der Kern
+Die statistische Unsicherheit liegt bei höchstens ±1,8 Prozentpunkten.
 
-57 % Niederlagen gegen höchstens 19 % bei allen anderen Bossen. Zielaufschlag von 25 auf 10 %, Anstieg je Hand von 12 auf 10 %. Danach mit dem Standarddeck: 51 %. Als letzter Boss darf er der härteste bleiben.
+**Einordnung.** Der Vergleichsspieler rechnet jede mögliche Hand exakt durch. Darin ist er einem Menschen überlegen, bei langfristiger Planung vermutlich unterlegen. Die Quoten sind ein Maßstab für die Abstände zwischen den Stufen, keine Vorhersage deiner eigenen Siege. Bei Black Screen kennt er die verdeckten Karten, riskante Geschäfte schließt er nie ab.
 
-| Strategie | Deck | Siege | Ø Sektor | Tod in Sektor 1–8 | Ø beste Hand (10^x) | Ø Lumen |
-|---|---|---|---|---|---|---|
-| random | standard | 0 % | 1.0 | 60 0 0 0 0 0 0 0 | 1.6 | 0 |
-| score | standard | 11 % | 5.8 | 0 3 4 9 10 9 9 9 | 4.4 | 165 |
-| economy | standard | 28 % | 5.8 | 0 2 13 5 7 4 3 9 | 4.5 | 216 |
-| mult | standard | 18 % | 6.4 | 1 2 2 9 4 6 8 17 | 4.5 | 181 |
-| resonance | standard | 13 % | 6.0 | 1 0 2 11 14 6 6 12 | 4.6 | 177 |
+## Warum 0.3.0 zu leicht war
+
+Die Bots aus 0.3.0 gewannen höchstens 35 % und täuschten Schwierigkeit vor. Der neue Vergleichsspieler gewann mit denselben Regeln 81 % von 200 Durchläufen. Die Messung zeigte vier Ursachen:
+
+1. **Runden endeten nach 1,1 bis 1,4 Händen.** Die Ziele wuchsen langsamer als die Punkte je Hand.
+2. **Geld war nie knapp.** Der Bestand wuchs von 7 auf 63 Lumen.
+3. **Alle Anomalieplätze waren in Sektor 3 voll.** Danach fiel keine Entscheidung mehr.
+4. **Nur der letzte Boss war gefährlich.**
+
+## Was geändert wurde
+
+| Ursache | Änderung | Wirkung auf Arcade |
+|---|---|---|
+| Zu niedrige Ziele | Neue Kurve 300 · 1250 · 3700 · 6800 · 11.000 · 17.500 · 28.000 · 45.500, angepasst an den gemessenen Punktezuwachs | 1,4 bis 2,5 Hände je Runde, steigend |
+| Zu viel Geld | Belohnungen 3/4/6, Sparbonus höchstens 4, Handbonus höchstens 2, Zusatzeinkommen höchstens 10 je Runde, Preise steigen je Sektor um 5 % | Bestand steigt bis 15 und fällt zum Ende auf 7 |
+| Plätze zu früh voll | Höhere Preise, seltene Anomalien später | Entscheidungen bis zum Schluss |
+| Harmlose Bosse | 8 neue Bosse, drei Boss-Stufen, zweite Regel auf System Failure | Verluste verteilen sich auf mehrere Bosse |
+
+Die höheren Stufen haben teils niedrigere Zielfaktoren als Arcade. Das ist Absicht: Ihre Schwierigkeit kommt aus weniger Händen, kleinerer Hand, Unterhalt, kleinerem Shop und schärferen Bossen.
+
+### Letzte Anpassungen
+
+- Ziele der Sektoren 7 und 8 von 28.500 und 47.000 auf 28.000 und 45.500: Arcade lag mit 36,4 % (800 Läufe) am unteren Rand.
+- Der Kern: Zielanstieg je Hand auf Arcade entfernt, auf den höheren Boss-Stufen 4 und 8 %.
+- Cassette: 87,4 % und 86,1 % lagen über dem Ziel. Zielfaktor von 0,80 auf 0,90, der abgeflachte Anstieg entfällt.
+
+## Siegquote nach Startdeck und Spielweise
+
+| Stufe | Decks | Spielweisen |
+|---|---|---|
+| Cassette | standard 72 %, economy 82 %, crystal 77 %, minimal 85 %, gravity 87 %, chaos 82 %, void 75 %, neon 80 %, arcade 69 %, highroller 78 % | balanced 78 %, economy 84 %, mult 81 %, resonance 75 %, deck 76 % |
+| Arcade | standard 33 %, economy 45 %, crystal 37 %, minimal 47 %, gravity 56 %, chaos 47 %, void 47 %, neon 44 %, arcade 37 %, highroller 25 % | balanced 40 %, economy 51 %, mult 41 %, resonance 37 %, deck 41 % |
+| VHS | standard 17 %, economy 28 %, crystal 24 %, minimal 35 %, gravity 32 %, chaos 35 %, void 28 %, neon 22 %, arcade 23 %, highroller 18 % | balanced 22 %, economy 37 %, mult 26 %, resonance 24 %, deck 22 % |
+| Overdrive | standard 15 %, economy 25 %, crystal 17 %, minimal 21 %, gravity 28 %, chaos 26 %, void 24 %, neon 18 %, arcade 18 %, highroller 8 % | balanced 20 %, economy 27 %, mult 18 %, resonance 16 %, deck 19 % |
+| Neon Nightmare | standard 8 %, economy 13 %, crystal 10 %, minimal 14 %, gravity 17 %, chaos 13 %, void 15 %, neon 11 %, arcade 12 %, highroller 5 % | balanced 14 %, economy 15 %, mult 11 %, resonance 10 %, deck 9 % |
+| Blackout | standard 1 %, economy 4 %, crystal 3 %, minimal 5 %, gravity 6 %, chaos 9 %, void 8 %, neon 4 %, arcade 5 %, highroller 1 % | balanced 5 %, economy 5 %, mult 6 %, resonance 3 %, deck 3 % |
+| Singularity | standard 2 %, economy 3 %, crystal 1 %, minimal 4 %, gravity 7 %, chaos 6 %, void 7 %, neon 2 %, arcade 3 %, highroller 0 % | balanced 4 %, economy 5 %, mult 3 %, resonance 3 %, deck 3 % |
+| System Failure | standard 1 %, economy 1 %, crystal 1 %, minimal 1 %, gravity 1 %, chaos 1 %, void 3 %, neon 1 %, arcade 1 %, highroller 0 % | balanced 2 %, economy 1 %, mult 1 %, resonance 1 %, deck 1 % |
+
+## Bosse: Anteil verlorener Begegnungen
+
+| Stufe | Bosse |
+|---|---|
+| Arcade | core 46 %, final_protocol 30 %, sys_failure 13 %, stasis 12 %, void 9 %, magnet 9 %, blue_screen 7 %, corrupted 5 %, rising 4 %, damper 4 %, blind 3 %, warden 3 % |
+| Overdrive | final_protocol 55 %, stasis 24 %, sys_failure 19 %, blue_screen 16 %, magnet 13 %, void 10 %, rising 10 %, corrupted 8 %, leak 7 %, blind 6 %, paradox 6 %, damper 5 % |
+| Blackout | final_protocol 70 %, magnet 38 %, blue_screen 35 %, stasis 33 %, void 32 %, sys_failure 30 %, collapse 13 %, rising 13 %, damper 13 %, warden 12 %, pulsar 11 %, blind 10 % |
+| System Failure | final_protocol 73 %, magnet 55 %, stasis 49 %, void 41 %, sys_failure 37 %, blue_screen 35 %, rising 21 %, damper 21 %, pulsar 20 %, warden 18 %, collapse 17 %, corrupted 17 % |
+
+## Anomalien auf Arcade
+
+Siegquote bei Besitz am Ende, dahinter die Zahl der Fälle. Wachsende und späte Anomalien stehen automatisch weiter oben, weil sie vor allem in langen Durchläufen vorkommen.
+
+singularity 96/148, supernova 89/132, arcade_master 80/151, unstable_core 73/218, archive 71/111, discipline 70/391, midnight_driver 67/148, vhs_archive 66/175, synthesizer 65/102, overclock 64/243, double_helix 62/452, black_hole 61/365, high_score 59/188, pocket_universe 58/36, scavenger 56/96, symbiosis 51/894, freight_contract 51/354, floppy_disk 51/77, star_chart 49/483, zero_point 48/279, overpopulation 48/188, tetrahedron 48/206, entropy 44/59, chain_reaction 42/84, analog_signal 41/151, solar_wind 41/93, regolith 40/829, prime_sieve 40/62, monochrome 40/270, eight_bit 40/65, ballast 38/1160, lower_deck 38/93, string_of_pearls 37/194, economy_flame 37/838, recycler 36/479, quantum_core 36/354, insert_coin 35/837, salvage_team 35/170, free_ticket 35/37, binary_star 34/766, redshift 34/521, dyson_sphere 34/80, lone_planet 34/188, background_noise 33/459, amber_light 33/387, protocol_chief 31/280, silent_observer 27/508, extra_shift 26/42, three_body 23/60, turbo_button 22/103, night_side 19/72, vacuum_chamber 9/34
+
+**Stärkste Paare:** singularity+symbiosis 98/48, discipline+unstable_core 97/37, discipline+double_helix 92/59, ballast+singularity 91/44, double_helix+unstable_core 89/38, arcade_master+symbiosis 89/46, supernova+symbiosis 89/53, arcade_master+binary_star 89/44, arcade_master+insert_coin 84/45, black_hole+double_helix 83/41, discipline+symbiosis 83/92, symbiosis+unstable_core 81/74
 
 ## Beobachten
 
-- **Disziplin**, **Sternenkarte**, **Schwarzes Loch**: stark für ihre Seltenheit
-- **Bergungsteam**, **Schredder**, **Sternenstaub**, **Mutagen**, **Klonlabor**: schwach bei den Bots, weil diese keine Zerstörungs- oder Deckbaustrategie spielen. Erst mit einer passenden Bot-Strategie bewerten.
-- **Wirtschaftsstrategie**: Sparbonus im Auge behalten
+- **Highroller** ist auf jeder Stufe eines der schwächsten Decks. Als freischaltbares Deck für Geübte bleibt es vorerst so.
+- **Sparsame Spielweise** ist im Mittelfeld der Stufen weiter am stärksten, bricht aber nicht mehr aus.
+- **Turbo Button, Nachtseite, Vakuumkammer, Dreikörperproblem** liegen auf Arcade deutlich unter dem Schnitt.
+- **Disziplin** ist für ihren Preis stark, vor allem zusammen mit Instabiler Kern und Doppelhelix.
+- Der Endlosmodus wurde nicht gesondert auf eine Zielquote hin gemessen.
 
-## Vollständige Messung vor der Änderung
+## Selbst messen
 
-| Strategie | Deck | Siege | Ø Sektor | Tod in Sektor 1–8 | Ø beste Hand (10^x) | Ø Lumen |
-|---|---|---|---|---|---|---|
-| random | standard | 0 % | 1.0 | 60 0 0 0 0 0 0 0 | 1.6 | 0 |
-| score | standard | 10 % | 5.8 | 0 3 4 9 10 9 9 10 | 4.4 | 165 |
-| economy | standard | 23 % | 5.8 | 0 2 13 5 7 4 3 12 | 4.5 | 215 |
-| mult | standard | 13 % | 6.4 | 1 2 2 9 4 6 8 20 | 4.6 | 181 |
-| resonance | standard | 13 % | 6.0 | 1 0 2 11 14 6 6 12 | 4.6 | 177 |
-| random | economy | 0 % | 1.1 | 59 0 0 0 1 0 0 0 | 1.5 | 1 |
-| score | economy | 3 % | 5.4 | 2 2 5 10 12 12 7 8 | 4.4 | 140 |
-| economy | economy | 20 % | 5.8 | 1 2 4 9 12 8 3 9 | 4.6 | 220 |
-| mult | economy | 11 % | 5.9 | 4 2 4 5 11 5 5 17 | 4.4 | 158 |
-| resonance | economy | 13 % | 5.8 | 3 3 2 5 13 9 8 9 | 4.6 | 161 |
-| random | crystal | 0 % | 1.0 | 60 0 0 0 0 0 0 0 | 1.6 | 0 |
-| score | crystal | 20 % | 6.3 | 1 0 4 9 6 4 12 12 | 4.7 | 186 |
-| economy | crystal | 23 % | 6.1 | 0 0 6 11 7 8 3 11 | 4.8 | 231 |
-| mult | crystal | 16 % | 6.4 | 1 0 1 10 4 14 5 15 | 4.6 | 187 |
-| resonance | crystal | 18 % | 6.2 | 0 3 5 3 11 7 3 17 | 4.8 | 196 |
-| random | minimal | 0 % | 1.0 | 60 0 0 0 0 0 0 0 | 1.7 | 0 |
-| score | minimal | 20 % | 5.7 | 3 4 6 5 7 6 8 9 | 4.5 | 168 |
-| economy | minimal | 25 % | 6.0 | 1 3 7 8 4 6 6 10 | 4.6 | 229 |
-| mult | minimal | 15 % | 6.0 | 1 2 4 11 7 5 5 16 | 4.5 | 170 |
-| resonance | minimal | 10 % | 6.1 | 0 2 2 8 11 11 5 15 | 4.6 | 181 |
-| random | gravity | 0 % | 1.0 | 60 0 0 0 0 0 0 0 | 1.5 | 0 |
-| score | gravity | 15 % | 6.6 | 0 1 1 4 8 14 4 19 | 4.7 | 197 |
-| economy | gravity | 33 % | 7.0 | 0 0 2 2 8 5 6 17 | 4.9 | 274 |
-| mult | gravity | 21 % | 7.1 | 0 0 1 3 2 10 12 19 | 4.7 | 214 |
-| resonance | gravity | 33 % | 7.2 | 1 0 0 2 6 3 7 21 | 4.9 | 228 |
-| random | chaos | 0 % | 1.1 | 59 0 0 1 0 0 0 0 | 1.9 | 2 |
-| score | chaos | 8 % | 6.4 | 0 0 1 8 12 8 5 21 | 4.7 | 197 |
-| economy | chaos | 35 % | 6.7 | 0 1 7 2 6 6 1 16 | 4.9 | 285 |
-| mult | chaos | 13 % | 6.4 | 0 3 1 6 10 5 7 20 | 4.6 | 193 |
-| resonance | chaos | 21 % | 6.7 | 0 1 1 2 10 9 10 14 | 4.9 | 217 |
-| random | void | 0 % | 1.1 | 59 0 0 1 0 0 0 0 | 2.0 | 2 |
-| score | void | 10 % | 6.0 | 0 1 7 7 8 10 7 14 | 4.6 | 169 |
-| economy | void | 21 % | 6.0 | 0 5 7 10 1 5 5 14 | 4.6 | 218 |
-| mult | void | 3 % | 6.1 | 0 0 3 8 13 9 10 15 | 4.5 | 168 |
-| resonance | void | 8 % | 6.4 | 0 1 3 2 12 10 9 18 | 4.7 | 183 |
-
-**Anomalien** (Besitz am Ende, Ø erreichter Sektor; 10 = Sieg)
-
-- Kosmisches Auge: 20×, 9.4
-- Weltenweber: 27×, 9.0
-- Supernova: 213×, 8.6
-- Singularität: 221×, 8.6
-- Urknall: 43×, 8.4
-- Sternenkarte: 324×, 8.0
-- Archiv: 298×, 7.8
-- Disziplin: 323×, 7.7
-- Schwarzes Loch: 603×, 7.6
-- Aasfresser: 297×, 7.5
-- Symbiose: 111×, 7.4
-- Königswache: 287×, 7.2
-- Kettenreaktion: 250×, 7.1
-- Doppelhelix: 316×, 7.1
-- Kristallzucht: 304×, 7.1
-- Ballast: 66×, 7.0
-- Dyson-Sphäre: 253×, 6.9
-- Nullpunkt: 515×, 6.8
-- Instabiler Kern: 57×, 6.6
-- Tetraeder: 323×, 6.5
-- Kaltstart: 292×, 6.3
-- Außenseiter: 304×, 6.3
-- Paritätsprüfer: 291×, 6.3
-- Letzte Reserve: 290×, 6.2
-- Protokollchef: 149×, 6.0
-- Überbevölkerung: 141×, 6.0
-- Entropie: 136×, 5.9
-- Vakuumkammer: 296×, 5.9
-- Doppelgänger: 259×, 5.9
-- Primzahlsieb: 137×, 5.9
-- Goldener Schnitt: 172×, 5.6
-- Stiller Beobachter: 2×, 5.0
-- Taschenuniversum: 5×, 5.0
-- Mutagen: 13×, 4.7
-- Echo: 13×, 4.6
-- Dreikörperproblem: 5×, 4.6
-- Kleine Monde: 5×, 4.6
-- Regolith: 2×, 4.5
-- Treibgut: 9×, 4.3
-- Offene Kiste: 9×, 4.3
-- Klonlabor: 18×, 4.1
-- Wahrscheinlichkeitsfeld: 18×, 4.1
-- Einsamer Planet: 79×, 4.1
-- Sonnenwind: 11×, 4.1
-- Monochrom: 81×, 4.0
-- Rotverschiebung: 4×, 4.0
-- Zeitparadoxon: 12×, 4.0
-- Nachtseite: 69×, 4.0
-- Quantenkern: 72×, 3.9
-- Unterdeck: 82×, 3.9
-- Fabrikator: 12×, 3.9
-- Perlschnur: 89×, 3.7
-- Sternenstaub: 48×, 3.4
-- Schredder: 55×, 3.4
-- Grundrauschen: 3×, 3.3
-- Bergungsteam: 54×, 3.3
-- Binärstern: 5×, 3.2
-- Bernsteinlicht: 18×, 2.7
-- Frachtvertrag: 9×, 2.7
-- Wertstoffhof: 1×, 2.0
-- Moosmond: 4×, 1.8
-- Freilos: 3×, 1.7
-
-**Bosse** (besiegt / daran gescheitert)
-
-- Der Zoll: 694 / 19 (3 % Niederlagen)
-- Der Pulsar: 535 / 31 (5 % Niederlagen)
-- Der Dämpfer: 425 / 58 (12 % Niederlagen)
-- Der Ereignisdruck: 540 / 39 (7 % Niederlagen)
-- Der Spiegel: 682 / 51 (7 % Niederlagen)
-- Der Wächter: 665 / 36 (5 % Niederlagen)
-- Die Blende: 705 / 43 (6 % Niederlagen)
-- Der Kern: 289 / 389 (57 % Niederlagen) – auffällig hart
-- Das Paradoxon: 501 / 38 (7 % Niederlagen)
-- Die Leere: 479 / 110 (19 % Niederlagen)
-- Die Stasis: 434 / 78 (15 % Niederlagen)
-- Die Stille: 700 / 31 (4 % Niederlagen)
-- Der Magnet: 505 / 83 (14 % Niederlagen)
-- Der Zensor: 658 / 56 (8 % Niederlagen)
-- Der Kollaps: 547 / 19 (3 % Niederlagen)
-- Der Zeitwächter: 716 / 18 (2 % Niederlagen)
-
-Dauer: 531 s, 2100 Durchläufe
+Eine Stufe: `godot --headless --path . -s sim/difficulty.gd -- arcade 200 0 out.json`, danach `python3 sim/auswertung.py out.json`. Alle Stufen: Anzahl in `sim/anzahl.txt` eintragen und auf den Branch `simulation` pushen.
