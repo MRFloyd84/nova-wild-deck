@@ -29,6 +29,7 @@ func _ready() -> void:
 		_btn("continue", Ui.AMBER, func(): main.go("game"))
 	_btn("new", Ui.CORAL if active else Ui.AMBER, func(): main.go("deck"))
 	_btn("challenges", Ui.CORAL, func(): main.go("challenges"))
+	_btn("training", Color("b06bff"), func(): main.go("learn"))
 	_btn("codex", Ui.CYAN, func(): main.go("codex"))
 	_btn("stats", Ui.CYAN, func(): main.go("stats"))
 	_btn("jukebox", Ui.CYAN, func():
@@ -68,7 +69,7 @@ func _ask_assist() -> void:
 
 
 func _btn(k: String, col: Color, cb: Callable) -> void:
-	var b := Ui.button(T.t(k), col, 23, Vector2(330, 66 if main.run == null else 62))
+	var b := Ui.button(T.t(k), col, 23, Vector2(330, 62 if main.run == null else 58))
 	b.pressed.connect(cb)
 	box.add_child(b)
 

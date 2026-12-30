@@ -14,6 +14,10 @@ const CORAL := Color("ff3f8e")
 const AMBER := Color("ff9f43")
 const MINT := Color("5cf5c0")
 const RED := Color("ff3b4e")
+## Feste Bedeutung in Wertung und Beschreibungen
+const ORANGE := Color("ff9a3c")
+const VIOLET := Color("c77dff")
+const GOLD := Color("ffd84d")
 
 ## Eigene, gut unterscheidbare Ziffern; Buchstaben kommen aus Audiowide dahinter.
 static var pixel: Font = _digits()
@@ -146,7 +150,7 @@ static func lumen(n: int, size := 26) -> HBoxContainer:
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_child(icon("lumen", Vector2(size, size)))
-	h.add_child(label(str(n), size, AMBER, pixel))
+	h.add_child(label(str(n), size, GOLD, pixel))
 	return h
 
 

@@ -55,12 +55,12 @@ static func table(l: Array) -> Control:
 	g.columns = 10
 	g.add_theme_constant_override("h_separation", 26)
 	g.add_theme_constant_override("v_separation", 10)
-	for h in ["#", "", T.t("sc_points"), T.t("best_mult"), T.t("sector"), T.t("deck"), "Seed", T.t("s_time"), T.t("sc_help"), ""]: g.add_child(Ui.label(h, 16, Ui.DIM))
+	for h in ["#", "", T.t("sc_points"), "Multiplikator" if T.de() else "Multiplier", T.t("sector"), T.t("deck"), "Seed", T.t("s_time"), T.t("sc_help"), ""]: g.add_child(Ui.label(h, 16, Ui.DIM))
 	for i in l.size():
 		var e: Dictionary = l[i]
 		var c: Color = [Color("ffe04d"), Ui.CYAN, Ui.CORAL][i] if i < 3 else Ui.BONE
 		var dt := Time.get_datetime_dict_from_unix_time(e.date)
-		for x in [[str(i + 1), c], [e.name, c], [T.big_a(e.points), c], [T.big_a(e.mult, 1), Ui.CORAL], [str(e.sector) + (" *" if e.won else ""), Ui.BONE], [T.n(Content.decks[e.deck]) if Content.decks.has(e.deck) else e.deck, Ui.TEXT],
+		for x in [[str(i + 1), c], [e.name, c], [T.big_a(e.points), c], [T.big_a(e.mult, 1), Ui.ORANGE], [str(e.sector) + (" *" if e.won else ""), Ui.BONE], [T.n(Content.decks[e.deck]) if Content.decks.has(e.deck) else e.deck, Ui.TEXT],
 				[e.seed, Ui.DIM], ["%d:%02d" % [e.time / 60, e.time % 60], Ui.TEXT], [T.t(["as_off", "as_soft", "as_full"][clampi(e.assist, 0, 2)]), Color("c9a2ff")], ["%02d.%02d.%d" % [dt.day, dt.month, dt.year], Ui.DIM]]:
 			g.add_child(Ui.label(x[0], 21, x[1], Ui.pixel if x[1] == c else Ui.bold))
 	return g

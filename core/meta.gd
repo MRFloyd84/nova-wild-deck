@@ -11,7 +11,8 @@ static var settings := {"lang": "de", "music": 0.7, "sfx": 0.8, "haptics": true,
 	"fps": 60, "quality": 1, "eco": false, "boot": true, "back": "std", "menu_track": "power_on", "difficulty": "arcade", "seen_update": 0,
 	"soundtrack": "dark",
 	# Poker-Assistent: 0 aus, 1 dezent, 2 erweitert, -1 noch nicht gefragt
-	"assist": 1, "hint_power": 1.0, "hint_pulse": true, "hint_mark": false, "hint_color": "violet", "hint_symbol": true, "reduced": false, "big_help": false, "initials": "AAA"}
+	"assist": 1, "hint_power": 1.0, "hint_pulse": true, "hint_mark": false, "hint_color": "violet", "hint_symbol": true, "reduced": false, "big_help": false, "initials": "AAA",
+	"tips": true, "hints": true, "analysis": true}
 ## Erreichte Herausforderungen
 static var done := []
 static var stats := {"started": 0, "won": 0, "lost": 0, "best_hand": [0.0, 0], "best_mult": [0.0, 0], "best_sector": 0,
@@ -22,6 +23,8 @@ static var history := []
 static var found := {"fusions": [], "evolved": [], "cursed": [], "synergies": [], "events": [], "secrets": [], "unlocks": []}
 ## Abgeschlossene Lektionen
 static var learned := []
+## Bereits gezeigte Einmal-Hinweise
+static var hints := []
 static var scores := {}
 
 
@@ -46,11 +49,12 @@ static func _absorb(d: Dictionary) -> void:
 			if d.found.get(k) is Array: found[k] = d.found[k]
 	Synergy.known = found.synergies
 	if d.get("learned") is Array: learned = d.learned
+	if d.get("hints") is Array: hints = d.hints
 	if d.get("scores") is Dictionary: scores = d.scores
 
 
 static func save() -> void:
-	SaveStore.write(META_FILE, {"settings": settings, "stats": stats, "history": history, "done": done, "found": found, "learned": learned, "scores": scores})
+	SaveStore.write(META_FILE, {"settings": settings, "stats": stats, "history": history, "done": done, "found": found, "learned": learned, "hints": hints, "scores": scores})
 
 
 static func save_run(run: RunState) -> bool:

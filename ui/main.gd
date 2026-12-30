@@ -13,6 +13,9 @@ var toast_box: PanelContainer
 var toast_label: Label
 var screen: Control
 var popups := []
+## Aufbereitete Wertung der zuletzt gespielten Hand, nur für die Analyse
+var last_log := {}
+var hints: Hints
 var _toast_t := 0.0
 var energy_goal := 0.0
 var _shake := 0.0
@@ -36,6 +39,9 @@ func _ready() -> void:
 	toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast_box.visible = false
 	add_child(toast_box)
+	hints = Hints.new()
+	hints.main = self
+	add_child(hints)
 	now_playing = PanelContainer.new()
 	now_playing.add_theme_stylebox_override("panel", Ui.box(Color("12061f"), Ui.LINE, 1, 4, 5))
 	now_playing.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -173,6 +179,7 @@ func save_run() -> void:
 
 func go(name: String) -> void:
 	close_all()
+	hints.clear()
 	if screen:
 		screen.queue_free()
 	match name:
@@ -186,6 +193,7 @@ func go(name: String) -> void:
 		"jukebox": screen = JukeboxScreen.new()
 		"challenges": screen = ChallengeScreen.new()
 		"learn": screen = LearnScreen.new()
+		"lab": screen = LabScreen.new()
 		"scores": screen = ScoreScreen.new()
 	screen.set("main", self)
 	screen.size = root.size
@@ -205,6 +213,7 @@ func new_run(deck: String, seed_text: String, diff := "arcade") -> void:
 		run.give_up()
 		Meta.record_end(run)
 	run = RunState.create(deck, seed_text, diff)
+	last_log = {}
 	Meta.stats.started += 1
 	Meta.save()
 	save_run()
@@ -305,7 +314,8 @@ func _back() -> void:
 		screen.pause()
 	elif screen is BootScreen: screen._leave()
 	elif screen is ScoreScreen: go("stats")
-	elif screen is LearnScreen: go(screen.back_to())
+	elif screen is LearnScreen: screen.leave()
+	elif screen is LabScreen: go("learn")
 	elif screen is MenuScreen:
 		get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 		get_tree().quit()

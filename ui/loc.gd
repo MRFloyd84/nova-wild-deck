@@ -20,7 +20,7 @@ const S := {
 	"targets_n": ["Ziel: bis zu %d Karten", "Target: up to %d cards"], "targets_round": ["Markiere die Zielkarten in deiner Hand.", "Mark the target cards in your hand."],
 	"rew_base": ["Herausforderung geschafft", "Challenge cleared"], "rew_hands": ["Übrige Hände", "Hands left"], "rew_interest": ["Sparbonus", "Interest"], "rew_gold": ["Goldkarten", "Gold cards"],
 	"collect": ["Einsammeln", "Collect"], "won_round": ["Geschafft", "Cleared"], "victory": ["Durchlauf gewonnen", "Run won"], "defeat": ["Durchlauf beendet", "Run over"],
-	"endless": ["Endlos weiterspielen", "Continue endless"], "menu": ["Hauptmenü", "Main Menu"], "best_hand": ["Beste Hand", "Best hand"], "best_mult": ["Höchster Mult", "Highest mult"],
+	"endless": ["Endlos weiterspielen", "Continue endless"], "menu": ["Hauptmenü", "Main Menu"], "best_hand": ["Beste Hand", "Best hand"], "best_mult": ["Höchster Multiplikator", "Highest multiplier"],
 	"reached": ["Erreicht", "Reached"], "current": ["Aktuell", "Current"], "wear": ["Hält noch %d Wertungen", "Lasts %d more scorings"], "bonus": ["Dauerbonus", "Permanent bonus"],
 	"paused": ["Pause", "Paused"], "resume": ["Weiterspielen", "Resume"], "giveup": ["Aufgeben", "Give up"], "giveup_q": ["Durchlauf wirklich aufgeben?", "Really give up this run?"], "yes": ["Ja", "Yes"], "no": ["Nein", "No"],
 	"hand_table": ["Kombinationen", "Poker Hands"], "played": ["gespielt", "played"], "anomalies": ["Anomalien", "Anomalies"], "resonances": ["Resonanzen", "Resonances"], "bosses": ["Bosse", "Bosses"], "consumables": ["Verbrauchskarten", "Consumables"], "materials": ["Modifikationen", "Modifications"], "help": ["Spielregeln", "How to Play"],
@@ -38,6 +38,12 @@ const S := {
 	"profile": ["Bildprofil", "Picture profile"], "weak": ["Schwach", "Low"], "mid": ["Mittel", "Medium"], "strong": ["Stark", "High"],
 	"fx_scan": ["Zeilenraster", "Scanlines"], "fx_curve": ["Bildschirmwölbung", "Screen curvature"], "fx_ca": ["Farbsäume", "Chromatic aberration"], "fx_phos": ["Phosphormaske", "Phosphor mask"], "fx_bloom": ["Überstrahlen", "Bloom"], "fx_noise": ["Bildrauschen", "Analog noise"], "fx_vhs": ["Bandstörungen", "VHS tracking"], "fx_glitch": ["Aussetzer", "Glitches"], "fx_shift": ["Farbverschiebung", "Color shift"], "fx_pixel": ["Pixelierung", "Pixelation"],
 	"soundtrack": ["Soundtrack", "Soundtrack"],
+	"trigger": ["Auslöser", "Trigger"], "tip": ["Tipp", "Tip"], "example": ["Beispiel", "Example"], "synergy": ["Synergie mit", "Synergy with"], "tips": ["Tipps auf Karten", "Tips on cards"],
+	"hints": ["Einmalige Hinweise", "One-time hints"], "hints_reset": ["Hinweise erneut zeigen", "Show hints again"], "hints_done": ["Alle Hinweise erscheinen wieder", "All hints will appear again"], "reset_btn": ["Zurücksetzen", "Reset"], "got_it": ["Verstanden", "Got it"],
+	"analysis": ["Analyse", "Analysis"], "analysis_opt": ["Knopf für Wertungsanalyse", "Scoring analysis button"], "an_title": ["Letzte Hand", "Last hand"], "an_sum": ["Beiträge", "Contributions"], "an_steps": ["Reihenfolge", "Step by step"], "result": ["Ergebnis", "Result"], "card_values": ["Karten und ihre Modifikationen", "Cards and their modifications"],
+	"perm": ["Dauerhafter Bonus", "Permanent bonus"], "an_again": ["%d-mal erneut ausgelöst", "triggered %d more times"], "an_deb": ["wird nicht gewertet", "does not score"], "an_grow": ["wächst", "grows"], "an_none": ["Diese Hand brachte keine Punkte.", "This hand scored nothing."],
+	"training": ["Training", "Training"], "tr_title": ["Nova Training Protocol", "Nova Training Protocol"], "tr_sub": ["Zwölf kurze Module zum Mitmachen. Wähle frei, alles ist wiederholbar.", "Twelve short hands-on modules. Pick any, repeat any."], "module_done": ["Modul abgeschlossen", "Module complete"], "modules": ["Module", "Modules"], "step": ["Aufgabe", "Task"],
+	"lab": ["Anomalie-Labor", "Anomaly Lab"], "lab_sub": ["Hier zählt nichts für Spielstand, Statistik oder Rangliste.", "Nothing here counts for saves, statistics or high scores."], "lab_add": ["Anomalie", "Anomaly"], "lab_empty": ["Füge eine Anomalie hinzu und spiele eine Hand aus.", "Add an anomaly and play a hand."], "lab_pick": ["Welche Anomalie testen?", "Which anomaly to test?"], "lab_without": ["Ohne Anomalien", "Without anomalies"], "lab_with": ["Mit Anomalien", "With anomalies"], "lab_reset": ["Neu aufbauen", "Reset"], "lab_hand": ["Hand der Runde", "Hand of the round"], "lab_first": ["Erste", "First"], "lab_mid": ["Zweite", "Second"], "lab_last": ["Letzte", "Final"], "lab_destroyed": ["Zerstörte Karten", "Destroyed cards"], "lab_mat": ["Material", "Material"], "lab_none": ["Ohne", "None"], "remove": ["Entfernen", "Remove"],
 	"tab_assist": ["Hilfe", "Help"],
 	"assist": ["Poker-Assistent", "Poker assistant"],
 	"as_off": ["Aus", "Off"],
@@ -61,11 +67,11 @@ const S := {
 	"as_apply": ["Karten auswählen", "Select cards"],
 	"as_ask": ["Neu: der Poker-Assistent", "New: the poker assistant"],
 	"as_ask_d": ["Er zeigt dir, welche Kombinationen in deiner Hand stecken, und lässt passende Karten sanft leuchten. Er spielt nie für dich und sperrt keine Freischaltungen. Du kannst ihn jederzeit unter Einstellungen > Hilfe ändern.", "It shows which hands are hiding in your cards and lets matching cards glow softly. It never plays for you and blocks no unlocks. You can change it any time under Settings > Help."],
-	"learn": ["Poker lernen", "Learn poker"],
-	"learn_d": ["Kurze Aufgaben zum Mitmachen. Du kannst jede überspringen und später wiederholen.", "Short hands-on tasks. Skip any of them and come back later."],
+	"learn": ["Training", "Training"],
+	"learn_d": ["Zwölf kurze Module zum Mitmachen. Du kannst jedes überspringen und später wiederholen.", "Twelve short hands-on modules. Skip any of them and come back later."],
 	"show_me": ["Zeig es mir", "Show me"],
 	"right": ["Richtig", "Correct"],
-	"learn_done": ["Alle Aufgaben geschafft. Viel Glück da draußen.", "All tasks done. Good luck out there."],
+	"learn_done": ["Alle Module geschafft. Viel Glück da draußen.", "All modules done. Good luck out there."],
 	"check": ["Prüfen", "Check"],
 	"route_std": ["Standard", "Standard"],
 	"route_risk": ["Risiko", "Risk"],
@@ -160,7 +166,7 @@ const S := {
 
 const HELP := ["""[b]Ziel.[/b] Erreiche in jeder Herausforderung die Zielpunktzahl, bevor dir die Hände ausgehen. Acht Sektoren mit je drei Herausforderungen ergeben einen Durchlauf, die dritte ist immer ein Boss.
 
-[b]Eine Hand.[/b] Tippe bis zu fünf Karten an und spiele sie aus. Deine Pokerkombination liefert <p>Punkte</> und <m>Mult</>, jede gewertete Karte legt Punkte dazu. Ergebnis: <p>Punkte</> × <m>Mult</>.
+[b]Eine Hand.[/b] Tippe bis zu fünf Karten an und spiele sie aus. Deine Pokerkombination liefert <p>Punkte</> und <m>Multiplikator</>, jede gewertete Karte legt Punkte dazu. Ergebnis: <p>Punkte</> × <m>Multiplikator</>.
 
 [b]Abwerfen[/b] tauscht markierte Karten gegen neue und kostet keine Hand.
 
@@ -168,11 +174,11 @@ const HELP := ["""[b]Ziel.[/b] Erreiche in jeder Herausforderung die Zielpunktza
 
 [b]Resonanz.[/b] Manche Anomalien reagieren mit ihrem direkten Nachbarn. Dann leuchtet die Verbindung zwischen ihnen und wirkt zusätzlich.
 
-[b]Lumen.[/b] Für je 5 gesparte Lumen gibt es nach der Runde 1 Lumen extra, höchstens 4. Preise steigen von Sektor zu Sektor, Auswürfeln wird jedes Mal teurer. Riskante Geschäfte können sich lohnen oder dich ruinieren.
+[b]Lumen.[/b] Für je 5 gesparte Lumen gibt es nach der Runde 1 Lumen extra, höchstens 4. Aus Wertungen gibt es höchstens 10 Lumen je Runde. Preise steigen von Sektor zu Sektor, Auswürfeln wird jedes Mal teurer. Riskante Geschäfte können sich lohnen oder dich ruinieren.
 
 [b]Details.[/b] Halte eine Karte gedrückt oder tippe eine Anomalie an, um alles über sie zu lesen.""", """[b]Goal.[/b] Reach the target score in each challenge before you run out of hands. Eight sectors with three challenges each make a run, and the third is always a boss.
 
-[b]A hand.[/b] Tap up to five cards and play them. Your poker hand gives <p>points</> and <m>mult</>, and each scored card adds points. Result: <p>points</> × <m>mult</>.
+[b]A hand.[/b] Tap up to five cards and play them. Your poker hand gives <p>points</> and <m>multiplier</>, and each scored card adds points. Result: <p>points</> × <m>multiplier</>.
 
 [b]Discarding[/b] swaps marked cards for new ones and does not cost a hand.
 
@@ -180,7 +186,7 @@ const HELP := ["""[b]Ziel.[/b] Erreiche in jeder Herausforderung die Zielpunktza
 
 [b]Resonance.[/b] Some anomalies react with their direct neighbour. The link between them lights up and adds an effect.
 
-[b]Lumen.[/b] Every 5 lumen you save earn 1 extra lumen after the round, up to 4. Prices climb from sector to sector and each reroll costs more. Risky deals can pay off or ruin you.
+[b]Lumen.[/b] Every 5 lumen you save earn 1 extra lumen after the round, up to 4. Scoring earns at most 10 lumen per round. Prices climb from sector to sector and each reroll costs more. Risky deals can pay off or ruin you.
 
 [b]Details.[/b] Hold a card or tap an anomaly to read all about it."""]
 
@@ -216,10 +222,27 @@ static func big_a(a: Array, dec := 0) -> String:
 	return big(BigNumber.from_array(a), dec)
 
 
+## Farbmarken der Texte. Cyan = Punkte, Orange = additiver, Violett = multiplikativer Multiplikator, Gold = Lumen,
+## Grün = Vorteil, Rot = Nachteil, Grau = abgeschaltet.
+const COLORS := {"p": "2fe6ff", "m": "ff9a3c", "x": "c77dff", "l": "ffd84d", "c": "ffffff", "g": "5cf5c0", "b": "ff5a6e", "o": "8f86a8"}
+
+
 static func rich(s: String) -> String:
-	for k in {"p": "58b7f2", "m": "ff7a6b", "x": "ff7a6b", "l": "ffb454", "c": "fff3d6"}:
-		s = s.replace("<%s>" % k, "[color=#%s]" % {"p": "2fe6ff", "m": "ff6aa8", "x": "ff6aa8", "l": "ffb35c", "c": "ffffff"}[k])
+	for k in COLORS: s = s.replace("<%s>" % k, "[color=#%s]" % COLORS[k])
 	return s.replace("</>", "[/color]")
+
+
+## Ergänzt vor farbigen Werten das passende Symbol, damit Farbe nie die einzige Information ist.
+static func icons(s: String, px := 17) -> String:
+	var art := {"p": "sy_p", "m": "sy_m", "x": "sy_x", "l": "lumen"}
+	for k in art:
+		var c := "[color=#%s]" % COLORS[k]
+		s = s.replace(c, "[img=%dx%d]res://assets/art/%s.png[/img] %s" % [px, px, art[k], c])
+	return s
+
+
+static func sym(name: String, px := 17) -> String:
+	return "[img=%dx%d]res://assets/art/sy_%s.png[/img] " % [px, px, name]
 
 
 static func suit(i: int) -> String:
@@ -231,22 +254,55 @@ static func rank(r: int) -> String:
 	return f.get(r, str(r))
 
 
+## Hauptbeschreibung. Alle Zahlen kommen aus den Regeldaten, der Text enthält nur Platzhalter.
 static func desc(d: Dictionary, luck := 0) -> String:
-	var s: String = d["de" if de() else "en"][1]
+	return rich(fill(d["de" if de() else "en"][1], d, luck))
+
+
+## Nachteil oder leer
+static func bad(d: Dictionary, luck := 0) -> String:
+	return rich(fill(pick(d.bad), d, luck)) if d.get("bad") is Array else ""
+
+
+## Haupttext mit angehängtem Nachteil, für Listen
+static func full(d: Dictionary, luck := 0) -> String:
+	return desc(d, luck) + ("\n%s[color=#%s]%s:[/color] %s" % [sym("bad", 14), COLORS.b, t("drawback"), bad(d, luck)] if d.get("bad") is Array else "")
+
+
+## Kurzer Rat; entwickelte Formen nutzen den der Grundform.
+static func advice(d: Dictionary) -> String:
+	if d.has("tip"): return pick(d.tip)
+	return pick(Content.anomalies[d.base].tip) if d.has("base") and Content.anomalies[d.base].has("tip") else ""
+
+
+static func fill(s: String, d: Dictionary, luck := 0) -> String:
+	if not "{" in s: return s
 	var fx: Array = d.get("fx", [])
-	if d.has("pay"): s = s.replace("{pay}", str(d.pay)).replace("{due}", str(d.get("due", 0)))
 	for i in fx.size():
 		var v = fx[i].v
 		if v is Array:
-			s = s.replace("{%db}" % i, num(v[0])).replace("{%dp}" % i, num(v[1])).replace("{%d}" % i, num(v[1]))
+			s = s.replace("{%db}" % i, num(v[0])).replace("{%dp}" % i, num(v[1])).replace("{%da}" % i, num(absf(v[1]))).replace("{%d}" % i, num(v[1]))
+			if v.size() > 3: s = s.replace("{%dc}" % i, num(v[3]))
 		else:
-			s = s.replace("{%d}" % i, num(v))
+			s = s.replace("{%d}" % i, num(v)).replace("{%d%%}" % i, "%d %%" % roundi(float(v) * 100) if de() else "%d%%" % roundi(float(v) * 100))
 		for q in fx[i].get("if", []):
-			if q[0] == "chance":
-				s = s.replace("{c%d}" % i, "%d:%d" % [mini(q[2], q[1] << luck), q[2]])
+			if q[0] == "chance": s = s.replace("{c%d}" % i, "%d:%d" % [mini(q[2], q[1] << luck), q[2]])
+			elif q[-1] is int: s = s.replace("{i%d}" % i, str(q[-1]))
 	var p: Dictionary = d.get("passive", {})
-	s = s.replace("{hd}", str(p.get("discards", 0))).replace("{hh}", str(p.get("hands", 0))).replace("{hs}", str(p.get("hand_size", 0)))
-	return rich(s)
+	s = s.replace("{hd}", str(p.get("discards", 0))).replace("{hh}", str(p.get("hands", 0))).replace("{hs}", str(p.get("hand_size", 0))).replace("{hsa}", str(absi(p.get("hand_size", 0))))
+	s = s.replace("{interest}", str(p.get("interest_cap", 0))).replace("{boss_target}", str(p.get("boss_target", 0))).replace("{price}", str(p.get("price", 0))).replace("{upkeep}", str(d.get("own_upkeep", 0)))
+	for k in d.get("debt", {}): s = s.replace("{debt_%s}" % k, str(d.debt[k]))
+	for k in ["pay", "due", "money"]:
+		if d.has(k): s = s.replace("{%s}" % k, str(d[k]))
+	if d.get("mods", {}).has("interest_cap"):
+		s = s.replace("{icap}", str(int(Content.balance.interest_cap) + int(d.mods.interest_cap))).replace("{ibase}", str(Content.balance.interest_cap))
+	match d.get("op", ""):
+		"level":
+			var h: Dictionary = Content.hand[d.v]
+			s = s.replace("{hand}", n(h)).replace("{up_p}", num(h.up[0])).replace("{up_m}", num(h.up[1]))
+		"material", "seal": s = s.replace("{effect}", Content.mods[d.op][d.v]["de" if de() else "en"][1])
+	if d.has("v") and not d.v is String: s = s.replace("{v}", num(d.v))
+	return s
 
 
 ## Boss-Regeln aus den Daten zusammengesetzt; ohne Durchlauf mit den Werten von Arcade.
@@ -277,6 +333,7 @@ static func boss_desc(b: Dictionary, run: RunState) -> String:
 			s = s.replace("{suit}", suit(run.bosses.suit)).replace("{hand}", n(Content.hand[run.bosses.hand])) \
 				.replace("{anomaly}", n(Content.anomalies[run.anomalies[i].id]) if i >= 0 else ("Eine zufällige Anomalie" if de_ else "A random anomaly")).replace("{group}", group(run.bosses.get("group", "")))
 		else:
+			s = s.replace("der Farbe <c>{suit}</>", "<c>einer Farbe</>").replace("card of <c>{suit}</>", "card of <c>one suit</>")
 			s = s.replace("{suit}", "eine Farbe" if de_ else "one suit").replace("{hand}", "Deine häufigste Kombination" if de_ else "Your most played hand") \
 				.replace("{anomaly}", "Eine zufällige Anomalie" if de_ else "A random anomaly").replace("{group}", "eine Kartengruppe" if de_ else "one group of cards")
 		out.append(s.left(1).to_upper() + s.substr(1))
@@ -345,14 +402,18 @@ static func reward(r: String) -> String:
 	return ("Kartenrückseite " if de() else "Card back ") + b[p[1]][0 if de() else 1]
 
 
-## Zeile "Aktuell: ..." für Anomalien mit Zählern.
+## Aktueller Wert einer Anomalie mit Zählern, etwa "+18 Multiplikator".
 static func current(run: RunState, a: Dictionary) -> String:
 	var out := []
 	for fx in Content.anomalies[a.id].fx:
 		if fx.v is Array and fx.v.size() > 2 and not fx.v[2] in ["scored_before", "fib_pairs", "rank"]:
-			var v := Scoring.value(run, fx.v, a)
+			var v := num(Scoring.value(run, fx.v, a))
 			match fx["do"]:
-				"points": out.append("<p>+%s %s</>" % [num(v), "Punkte" if de() else "points"])
-				"mult": out.append("<m>+%s Mult</>" % num(v))
-				"xmult": out.append("<x>×%s Mult</>" % num(v))
-	return "" if out.is_empty() else rich(t("current") + ": " + ", ".join(out))
+				"points": out.append("<p>+%s %s</>" % [v, "Punkte" if de() else "points"])
+				"mult": out.append("<m>+%s %s</>" % [v, mult()])
+				"xmult": out.append("<x>×%s %s</>" % [v, mult()])
+	return "" if out.is_empty() else rich("%s: %s" % [t("current"), ", ".join(out)])
+
+
+static func mult() -> String:
+	return "Multiplikator" if de() else "multiplier"

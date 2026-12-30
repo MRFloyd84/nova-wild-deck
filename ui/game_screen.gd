@@ -36,6 +36,7 @@ var b_rank: Button
 var b_suit: Button
 var b_deck: Button
 var b_menu: Button
+var b_an: Button
 var boss_box: PanelContainer
 var boss_text: RichTextLabel
 var boss_icon: TextureRect
@@ -164,7 +165,7 @@ func _build() -> void:
 	row_pm = rh
 	box_p = _num_box(Ui.CYAN)
 	l_p = box_p.get_child(0)
-	box_m = _num_box(Ui.CORAL)
+	box_m = _num_box(Ui.ORANGE)
 	l_m = box_m.get_child(0)
 	rh.add_child(box_p)
 	rh.add_child(Ui.label("×", 32, Ui.BONE, Ui.pixel))
@@ -201,6 +202,9 @@ func _build() -> void:
 	b_suit = Ui.button(T.t("suit"), Ui.LINE.lightened(0.35), 19, Vector2(89, 58))
 	b_suit.pressed.connect(func(): _sort("suit"))
 	table.add_child(b_suit)
+	b_an = Ui.button(T.t("analysis"), Ui.CYAN, 18, Vector2(186, 48))
+	b_an.pressed.connect(func(): if not busy and not main.last_log.is_empty(): AnalysisPanel.open(main, main.last_log))
+	table.add_child(b_an)
 	b_deck = Ui.button("", Ui.LINE.lightened(0.35), 19, Vector2(186, 58))
 	b_deck.pressed.connect(deck_view)
 	table.add_child(b_deck)
@@ -258,6 +262,7 @@ func layout() -> void:
 	b_rank.position = Vector2(0, by - 68)
 	b_suit.position = Vector2(97, by - 68)
 	b_deck.position = Vector2(w - 186, by - 68)
+	b_an.position = Vector2(0, by - 126)
 	sheet.position = Vector2(0, 226)
 	sheet.size = Vector2(w, h - 228)
 	_place_hand()
@@ -379,6 +384,38 @@ func sync(first := false) -> void:
 		_close_sheet()
 	else:
 		_open_sheet(run.phase, sheet_phase != run.phase)
+	_hints()
+
+
+## Meldet Mechaniken, die der Spieler gerade zum ersten Mal vor sich hat.
+func _hints() -> void:
+	var h := main.hints
+	match run.phase:
+		"round":
+			h.tell("round")
+			if run.stage == 2: h.tell("boss")
+			if run.hands_left == 1 and run.hands_used > 0: h.tell("last_hand")
+			if not main.last_log.is_empty() and Meta.settings.analysis: h.tell("analysis")
+			if run.hand.any(func(i): return not i in run.hidden and (run.cards[i].mat != "" or run.cards[i].trait != "" or run.cards[i].seal != "")): h.tell("mods")
+		"shop":
+			h.tell("shop")
+			if run.money >= int(Content.balance.interest_per): h.tell("interest")
+			if run.workshop.get("open", false):
+				h.tell("workshop")
+				if not Fusion.available(run).is_empty(): h.tell("fusion")
+			if run.shop_items.any(func(i): return i.kind == "invest" and not i.sold): h.tell("invest")
+			if run.shop_items.any(func(i): return i.has("cursed") and not i.sold): h.tell("cursed")
+		"briefing":
+			if not Routes.offered(run).is_empty(): h.tell("route")
+			if SecretBoss.available(run) != "": h.tell("secret_boss")
+		"event": h.tell("event")
+	if not run.phase in ["round", "shop", "briefing"]: return
+	if Resonance.links(run).any(func(x): return x != ""): h.tell("resonance")
+	if not run.consumables.is_empty(): h.tell("consumable")
+	for a in run.anomalies:
+		if Content.anomalies[a.id].get("cat", "") == "cursed": h.tell("cursed")
+		if a.n > 0.0: h.tell("growth")
+		if Evolution.progress(a) > 0.0: h.tell("evolution")
 
 
 ## Stück und Ebenen passend zur Lage. Zufallsauswahl betrifft nur normale Runden.
@@ -439,6 +476,7 @@ func _sync_rail() -> void:
 		for f in Content.anomalies[a.id].fx:
 			if f.v is Array and f.v.size() > 2 and not f.v[2] in ["scored_before", "fib_pairs", "rank"] and note == "":
 				note = {"points": "+", "mult": "+", "xmult": "×"}.get(f["do"], "") + T.num(Scoring.value(run, f.v, a))
+				q.note_col = {"points": Ui.CYAN, "mult": Ui.ORANGE}.get(f["do"], Ui.VIOLET)
 		if q.note != note or q.off != run.is_disabled(a):
 			q.note = note
 			q.off = run.is_disabled(a)
@@ -521,6 +559,8 @@ func _readout() -> void:
 	var can := not busy and run.phase == "round"
 	b_play.disabled = not can or sel.is_empty() or run.hands_left <= 0
 	b_disc.disabled = not can or sel.is_empty() or run.discards_left <= 0
+	b_an.visible = Meta.settings.analysis and not main.last_log.is_empty()
+	b_an.disabled = busy
 	if busy or run.phase != "round":
 		_clear_tip()
 		return
@@ -678,11 +718,13 @@ func _on_play() -> void:
 	if busy or sel.is_empty(): return
 	var ids := order.filter(func(i): return i in sel)
 	var scoring: Array = Poker.evaluate(ids.map(func(i): return run.cards[i])).idx
+	var ctx := Analysis.context(run)
 	var res := run.play(ids)
 	if not res.ok:
 		main.error("invalid")
 		return
 	main.save_run()
+	main.last_log = Analysis.build(res, ctx)
 	busy = true
 	skip = false
 	sel = []
@@ -835,10 +877,10 @@ func _events(ev: Array) -> void:
 				_pm_ev(e)
 			"points", "card_bonus": _hit(e, "+" + T.num(v), Ui.CYAN, "points", quiet)
 			"xpoints": _hit(e, "×" + T.num(v), Ui.CYAN, "xmult", quiet)
-			"mult": _hit(e, ("+" if v >= 0 else "") + T.num(v), Ui.CORAL, "mult", quiet)
-			"xmult": _hit(e, "×" + T.num(v), Ui.CORAL, "xmult", quiet)
+			"mult": _hit(e, ("+" if v >= 0 else "") + T.num(v), Ui.ORANGE, "mult", quiet)
+			"xmult": _hit(e, "×" + T.num(v), Ui.VIOLET, "xmult", quiet)
 			"money":
-				_hit(e, "%s%d" % ["+" if v > 0 else "", int(v)], Ui.AMBER, "money", quiet)
+				_hit(e, "%s%d" % ["+" if v > 0 else "", int(v)], Ui.GOLD, "money", quiet)
 				lumen_box.get_child(1).text = str(maxi(0, int(lumen_box.get_child(1).text) + int(v)))
 			"again":
 				_hit(e, T.t("again"), Ui.MINT, "again", quiet)
@@ -1437,7 +1479,7 @@ func event_log() -> String:
 	for x in run.event.log:
 		match x[0]:
 			"money": o.append(T.rich("<l>%s%d Lumen</>" % ["+" if x[1] >= 0 else "", x[1]]))
-			"got": o.append("%s: [b]%s[/b]\n%s" % [T.t("ev_got"), T.n(Content.anomalies[x[1]]), T.desc(Content.anomalies[x[1]])])
+			"got": o.append("%s: [b]%s[/b]\n%s" % [T.t("ev_got"), T.n(Content.anomalies[x[1]]), T.full(Content.anomalies[x[1]])])
 			"lost": o.append("%s: [b]%s[/b]" % [T.t("ev_lost"), T.n(Content.anomalies[x[1]])])
 			"cons": o.append("%s: [b]%s[/b]" % [T.t("ev_got"), T.n(Content.consumables[x[1]])])
 			"card":
@@ -1489,6 +1531,11 @@ func _sheet_reward() -> void:
 		h.add_child(lm)
 		v.add_child(h)
 	var b := Ui.button("%s  %s%d" % [T.t("collect"), "+" if run.reward_total() >= 0 else "", run.reward_total()], Ui.AMBER, 30, Vector2(460, 84))
+	var late: Button = null
+	if Meta.settings.analysis and not main.last_log.is_empty():
+		var ab := Ui.button(T.t("analysis"), Ui.CYAN, 20, Vector2(460, 52))
+		ab.pressed.connect(func(): AnalysisPanel.open(main, main.last_log))
+		late = ab
 	b.pressed.connect(func():
 		if run.collect_reward().ok:
 			Sound.play("money")
@@ -1501,6 +1548,7 @@ func _sheet_reward() -> void:
 			_commit()
 			main.celebrate(Meta.check_challenges(run)))
 	v.add_child(b)
+	if late: v.add_child(late)
 
 
 func _offer(it: Dictionary, i: int) -> Control:
@@ -1706,7 +1754,7 @@ func _sheet_end() -> void:
 	if not won:
 		rows.append(["%s / %s" % [T.t("stage%d" % run.stage), T.t("target")], "%s / %s" % [T.big_a(run.score), T.big_a(run.target)], Ui.AMBER])
 	rows.push_front([T.t("difficulty"), T.n(run.diff()), Color(run.diff().color)])
-	rows.append_array([[T.t("best_hand"), T.big_a(run.best_hand), Ui.CYAN], [T.t("best_mult"), T.big_a(run.best_mult, 1), Ui.CORAL],
+	rows.append_array([[T.t("best_hand"), T.big_a(run.best_hand), Ui.CYAN], [T.t("best_mult"), T.big_a(run.best_mult, 1), Ui.ORANGE],
 		[T.t("s_fav"), T.n(Content.hand[run.most_played()]) if run.most_played() != "" else "–", Ui.BONE], ["Seed", run.seed_text, Ui.DIM]])
 	for r in rows:
 		g.add_child(Ui.label(r[0], 22, Ui.DIM))
@@ -1728,7 +1776,11 @@ func _sheet_end() -> void:
 		s.pressed.connect(func(): ScoreScreen.ask_name(main, run, func(): _open_sheet(run.phase, false)))
 		b.add_child(s)
 		b.move_child(s, 0)
-	var m := Ui.button(T.t("menu"), Ui.CYAN, 24, Vector2(330, 74))
+	if Meta.settings.analysis and not main.last_log.is_empty():
+		var ab := Ui.button(T.t("analysis"), Ui.CYAN, 20, Vector2(330, 56))
+		ab.pressed.connect(func(): AnalysisPanel.open(main, main.last_log))
+		b.add_child(ab)
+	var m := Ui.button(T.t("menu"), Ui.CYAN, 24, Vector2(330, 66))
 	m.pressed.connect(func(): _leave("menu"))
 	b.add_child(m)
 

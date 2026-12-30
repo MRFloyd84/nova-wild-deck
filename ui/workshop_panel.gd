@@ -104,7 +104,7 @@ func _fuse(l: Control) -> void:
 		h.add_child(_line(">", 40))
 		h.add_child(_mini(o.recipe.id))
 		var before := Resonance.links(run)
-		var s := "[b]%s[/b]  %s\n%s" % [T.n(d), T.classes(d), T.desc(d, run.passive("luck"))]
+		var s := "[b]%s[/b]  %s\n%s" % [T.n(d), T.classes(d), T.full(d, run.passive("luck"))]
 		var n := Fusion.inherited(o.recipe, o.a, o.b)
 		if n > 0.0: s += "\n" + T.rich("<c>%s: +%s</>" % [T.t("ws_keep"), T.num(n)])
 		s += "\n[color=#ff5a6e]%s:[/color] %s %s" % [T.t("drawback"), T.n(o.recipe), T.t("ws_reso") % [before.size() - before.count(""), _after(o)]]

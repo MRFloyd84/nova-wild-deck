@@ -125,6 +125,12 @@ static func rows(main: Main, rebuild: Callable) -> Control:
 			opt.call("hint_mark", "hint_mark", tf, onoff)
 			opt.call("hint_symbol", "hint_symbol", tf, onoff)
 			opt.call("hint_color", "hint_color", HintFrame.COLORS.keys(), HintFrame.COLORS.keys().map(func(x): return T.t(x)))
+			opt.call("tips", "tips", tf, onoff)
+			opt.call("analysis", "analysis_opt", tf, onoff)
+			opt.call("hints", "hints", tf, onoff)
+			opt.call("hints_reset", "hints_reset", [1], [T.t("reset_btn")], func(_x):
+				Meta.hints = []
+				main.toast(T.t("hints_done")), func(): return 0)
 			opt.call("big_help", "big_help", tf, onoff)
 			opt.call("reduced", "reduced", tf, onoff)
 		"image":

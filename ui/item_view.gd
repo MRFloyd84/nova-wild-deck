@@ -12,6 +12,7 @@ var sold := false
 var off := false
 var picked := false
 var note := ""
+var note_col := Ui.ORANGE
 var _lines := []
 
 
@@ -115,7 +116,7 @@ func _draw() -> void:
 	if note != "":
 		var w := Ui.pixel.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 14
 		draw_rect(Rect2(60 - w / 2, 92, w, 26), Color(0.03, 0.07, 0.09, 0.92))
-		draw_string(Ui.pixel, Vector2(67 - w / 2, 112), note, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Ui.CORAL.lightened(0.2))
+		draw_string(Ui.pixel, Vector2(67 - w / 2, 112), note, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, note_col.lightened(0.2))
 	if sold:
 		draw_rect(full, Color(0.03, 0.016, 0.06, 0.84))
 

@@ -1,6 +1,6 @@
 # Lizenzen und Herkunft aller Ressourcen
 
-Stand: 0.4.1. Es sind keine Aufnahmen, Samples, Melodien oder Grafiken Dritter enthalten.
+Stand: 0.5.1. Es sind keine Aufnahmen, Samples, Melodien oder Grafiken Dritter enthalten.
 
 ## Audio
 
@@ -21,6 +21,8 @@ Die Musik entstand mit KI-Unterstützung als Programmcode und wurde vollständig
 | Karten, Rückseiten, Bildkarten, Anomalien, Bosse, Symbole, Logo, App-Icon (`assets/art/`) | Eigene Werke, gezeichnet durch `tools/gen_art.py` |
 | Hintergründe und Bildeffekte (`assets/shaders/`) | Eigener Shadercode |
 | Ziffern- und Kartenwertschrift | Eigenes Werk, `tools/gen_font.py` und `tools/gen_art.py` |
+
+Die neun Textsymbole aus 0.5.1 (`assets/art/sy_*.png`) sind eigene Werke aus `tools/gen_symbols.py`.
 
 Die 72 Grafiken aus 0.5.0 (Fusionen, Entwicklungen, verfluchte Anomalien, geheime Bosse, Ereignisse, Kartenrückseite „Frequenz“) sind eigene Werke und entstehen mit `tools/gen_art_050.py`. Keine Figuren oder Bilder anderer Spiele.
 

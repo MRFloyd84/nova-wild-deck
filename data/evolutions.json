@@ -10,7 +10,7 @@
 {"id": "golden_hour", "base": "amber_light", "cond": "money", "n": 35, "arg": "", "de": "Gewinne eine Herausforderung mit mindestens <c>35 Lumen</>.", "en": "Win a challenge with at least <c>35 lumen</>."},
 {"id": "heat_death", "base": "entropy", "cond": "destroyed", "n": 12, "arg": "", "de": "Zerstöre <c>12 Karten</>, während du sie besitzt.", "en": "Destroy <c>12 cards</> while owning it."},
 {"id": "hive_mind", "base": "symbiosis", "cond": "resonances", "n": 8, "arg": 3, "de": "Gewinne <c>8 Herausforderungen</> mit mindestens <c>3 aktiven Resonanzen</>.", "en": "Win <c>8 challenges</> with at least <c>3 active resonances</>."},
-{"id": "grand_protocol", "base": "protocol_chief", "cond": "mult", "n": 150, "arg": "", "de": "Erreiche <c>150 Mult</> in einer Hand.", "en": "Reach <c>150 mult</> in one hand."},
+{"id": "grand_protocol", "base": "protocol_chief", "cond": "mult", "n": 150, "arg": "", "de": "Erreiche <c>150 Multiplikator</> in einer Hand.", "en": "Reach <c>150 multiplier</> in one hand."},
 {"id": "final_hour", "base": "last_reserve", "cond": "last_hand", "n": 4, "arg": "", "de": "Gewinne <c>4 Herausforderungen</> erst mit der <c>letzten Hand</>.", "en": "Win <c>4 challenges</> with the <c>final hand</>."},
 {"id": "exile", "base": "outsider", "cond": "rare_hand", "n": 4, "arg": "four", "de": "Spiele <c>4-mal</> einen Vierling oder etwas Höheres.", "en": "Play four of a kind or better <c>four times</>."},
 {"id": "nitro", "base": "turbo_button", "cond": "fast", "n": 10, "arg": 2, "de": "Gewinne <c>10 Herausforderungen</> mit mindestens <c>2 übrigen Händen</>.", "en": "Win <c>10 challenges</> with at least <c>2 hands left</>."},

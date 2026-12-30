@@ -11,6 +11,6 @@
 {"id": "iron_will", "a": "economy_flame", "b": "discipline", "cost": 7, "keep": [0, 1], "de": "Belohnt nur, wer nicht abwirft. Die Klasse Energie entfällt.", "en": "Only rewards not discarding. The Energy class is gone."},
 {"id": "solar_cascade", "a": "solar_wind", "b": "chain_reaction", "cost": 14, "keep": [0, 0], "de": "Zwei Energie-Nachbarn werden zu einem.", "en": "Two energy neighbours become one."},
 {"id": "moon_base", "a": "small_moons", "b": "lower_deck", "cost": 9, "keep": [0, 0], "de": "Hohe Karten profitieren gar nicht.", "en": "High cards get nothing at all."},
-{"id": "jackpot", "a": "insert_coin", "b": "arcade_master", "cost": 9, "keep": [0, 1], "de": "Ohne Lumen fällt der Mult weg.", "en": "Without lumen the mult is gone."},
+{"id": "jackpot", "a": "insert_coin", "b": "arcade_master", "cost": 9, "keep": [0, 1], "de": "Ohne Lumen fällt der Multiplikator weg.", "en": "Without lumen the multiplier is gone."},
 {"id": "crystal_genome", "a": "mutagen", "b": "crystal_farm", "cost": 11, "keep": [0, 0], "de": "Verliert die Klassen Chaos und Ordnung.", "en": "Loses the Chaos and Order classes."}
 ]

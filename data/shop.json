@@ -194,11 +194,11 @@
    },
    "de": [
     "Zusatzschiene",
-    "<c>+1 Anomalie-Slot</>."
+    "<c>+1 Anomalie-Platz</>, für den restlichen Durchlauf."
    ],
    "en": [
     "Extra Rail",
-    "<c>+1 anomaly slot</>."
+    "<c>+1 anomaly slot</> for the rest of the run."
    ]
   },
   {
@@ -209,11 +209,11 @@
    },
    "de": [
     "Frachtraum",
-    "<c>+1 Platz</> für Verbrauchskarten."
+    "<c>+1 Platz</> für Verbrauchskarten, für den restlichen Durchlauf."
    ],
    "en": [
     "Cargo Bay",
-    "<c>+1 slot</> for consumables."
+    "<c>+1 slot</> for consumables for the rest of the run."
    ]
   },
   {
@@ -224,11 +224,11 @@
    },
    "de": [
     "Reservetank",
-    "<c>+1 Hand</> pro Runde."
+    "<c>+1 Hand</> pro Runde, für den restlichen Durchlauf."
    ],
    "en": [
     "Reserve Tank",
-    "<c>+1 hand</> per round."
+    "<c>+1 hand</> per round for the rest of the run."
    ]
   },
   {
@@ -239,11 +239,11 @@
    },
    "de": [
     "Auswurfklappe",
-    "<c>+1 Abwurf</> pro Runde."
+    "<c>+1 Abwurf</> pro Runde, für den restlichen Durchlauf."
    ],
    "en": [
     "Ejector",
-    "<c>+1 discard</> per round."
+    "<c>+1 discard</> per round for the rest of the run."
    ]
   },
   {
@@ -254,11 +254,11 @@
    },
    "de": [
     "Greifarm",
-    "<c>+1 Handkarte</>."
+    "<c>+1 Handkarte</>, für den restlichen Durchlauf."
    ],
    "en": [
     "Gripper Arm",
-    "<c>+1 card</> in hand."
+    "<c>+1 card in hand</> for the rest of the run."
    ]
   },
   {
@@ -269,11 +269,11 @@
    },
    "de": [
     "Lichtspeicher",
-    "Sparbonus-Obergrenze steigt um <l>5 Lumen</>."
+    "Der Sparbonus kann <l>5 Lumen</> höher ausfallen, für den restlichen Durchlauf."
    ],
    "en": [
     "Light Reservoir",
-    "Interest cap rises by <l>5 lumen</>."
+    "Interest can be <l>5 lumen</> higher for the rest of the run."
    ]
   },
   {
@@ -284,11 +284,11 @@
    },
    "de": [
     "Schnellscanner",
-    "Auswürfeln kostet <l>2 Lumen</> weniger."
+    "Auswürfeln kostet <l>2 Lumen</> weniger, mindestens aber 1, für den restlichen Durchlauf."
    ],
    "en": [
     "Fast Scanner",
-    "Rerolls cost <l>2 lumen</> less."
+    "Rerolls cost <l>2 lumen</> less, but at least 1, for the rest of the run."
    ]
   },
   {
@@ -299,11 +299,11 @@
    },
    "de": [
     "Tiefenteleskop",
-    "Seltene Anomalien erscheinen <c>doppelt so oft</>."
+    "Seltene und bessere Anomalien erscheinen mit <c>doppeltem Gewicht</>, für den restlichen Durchlauf."
    ],
    "en": [
     "Deep Telescope",
-    "Rare anomalies appear <c>twice as often</>."
+    "Rare and better anomalies appear with <c>twice the weight</> for the rest of the run."
    ]
   },
   {
@@ -314,11 +314,11 @@
    },
    "de": [
     "Andockbucht",
-    "<c>+1 Angebot</> in jedem Shop."
+    "<c>+1 Angebot</> in jedem Shop, für den restlichen Durchlauf."
    ],
    "en": [
     "Docking Bay",
-    "<c>+1 offer</> in every shop."
+    "<c>+1 offer</> in every shop for the rest of the run."
    ]
   }
  ],
@@ -332,11 +332,15 @@
    "pay": 14,
    "de": [
     "Termingeschäft",
-    "Gewinnst du die nächste Herausforderung mit mindestens <c>1 übrigen Hand</>, erhältst du <l>{pay} Lumen</>. Sonst ist der Einsatz weg."
+    "Gewinnst du die nächste Runde mit mindestens <c>1 übrigen Hand</>, erhältst du <l>{pay} Lumen</>."
    ],
    "en": [
     "Futures",
-    "Win the next challenge with at least <c>1 hand left</> to receive <l>{pay} lumen</>. Otherwise the stake is lost."
+    "Win the next round with at least <c>1 hand left</> to get <l>{pay} lumen</>."
+   ],
+   "bad": [
+    "Sonst ist der Einsatz verloren.",
+    "Otherwise the stake is lost."
    ]
   },
   {
@@ -347,11 +351,15 @@
    "left": 3,
    "de": [
     "Kredit",
-    "Sofort <l>{pay} Lumen</>. Nach <c>3 Herausforderungen</> zahlst du <l>{due}</> zurück. Fehlt das Geld, wird deine wertvollste Anomalie gepfändet."
+    "Du erhältst sofort <l>{pay} Lumen</>."
    ],
    "en": [
     "Loan",
-    "Get <l>{pay} lumen</> now. After <c>3 challenges</> you repay <l>{due}</>. If you cannot, your most valuable anomaly is seized."
+    "You get <l>{pay} lumen</> right away."
+   ],
+   "bad": [
+    "Nach <c>3 Runden</> zahlst du <l>{due} Lumen</> zurück. Fehlt das Geld, verlierst du deine wertvollste Anomalie.",
+    "After <c>3 rounds</> you repay <l>{due} lumen</>. If you cannot, you lose your most valuable anomaly."
    ]
   },
   {
@@ -359,11 +367,15 @@
    "price": 6,
    "de": [
     "Black Box",
-    "Eine zufällige Anomalie mit <c>vierfacher Chance</> auf Seltenes. Mit Chance <c>1:4</> ist die Box leer."
+    "Eine zufällige Anomalie. Seltene und bessere haben das <c>vierfache Gewicht</>."
    ],
    "en": [
     "Black Box",
-    "A random anomaly with <c>four times</> the chance of rarity. <c>1:4</> chance that the box is empty."
+    "A random anomaly. Rare and better ones have <c>four times the weight</>."
+   ],
+   "bad": [
+    "Mit Chance <c>1:4</> ist die Box leer.",
+    "<c>1:4</> chance that the box is empty."
    ]
   }
  ]

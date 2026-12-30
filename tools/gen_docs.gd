@@ -2,7 +2,7 @@ extends SceneTree
 ## Schreibt docs/NEU-0.5.0.md aus den Spieldaten. Aufruf: godot --headless --path . -s tools/gen_docs.gd
 
 func plain(t: String) -> String:
-	for p in ["\\[/?[a-z]+[^\\]]*\\]", "</?[a-z]?>"]:
+	for p in ["\\[img[^\\]]*\\][^\\[]*\\[/img\\] ?", "\\[/?[a-z]+[^\\]]*\\]", "</?[a-z]?>"]:
 		var r := RegEx.create_from_string(p)
 		t = r.sub(t, "", true)
 	return t.replace("\n", " ").replace("|", "/").strip_edges()
@@ -17,7 +17,7 @@ func _init() -> void:
 	o.append_array(["", "Die Werkstattpreise steigen wie alle Preise mit den Sektoren.", "", "## Entwicklungen (%d)" % Content.evolutions.size(), "", "Verwandelt wird beim Gewinn einer Herausforderung, jede Anomalie höchstens einmal.", "", "| Anomalie | Bedingung | Wird zu | Wirkung |", "|---|---|---|---|"])
 	for e in Content.evolutions: o.append("| %s | %s | **%s** | %s |" % [an.call(e.base), plain(e.de), an.call(e.id), plain(T.desc(Content.anomalies[e.id]))])
 	o.append_array(["", "## Verfluchte Anomalien (%d)" % Content.special.cursed.size(), "", "Ab Sektor 2 gelegentlich im Shop, außerdem durch Ereignisse. Der Nachteil steht immer auf der Karte, alle sind verkäuflich.", "", "| Name | Wirkung und Nachteil |", "|---|---|"])
-	for id in Content.special.cursed: o.append("| **%s** | %s |" % [an.call(id), plain(T.desc(Content.anomalies[id]))])
+	for id in Content.special.cursed: o.append("| **%s** | %s |" % [an.call(id), plain(T.full(Content.anomalies[id]))])
 	o.append_array(["", "## Geheime Synergien (%d)" % Content.synergies.size(), "", "Wirken, sobald beide Anomalien aktiv sind. Die Reihenfolge ist egal.", "", "| Name | Anomalien | Wirkung |", "|---|---|---|"])
 	for s in Content.synergies: o.append("| **%s** | %s | %s |" % [T.n(s), " + ".join(s.need.map(an)), plain(T.desc(s))])
 	o.append_array(["", "## Geheime Bosse (%d)" % Content.secret_bosses.size(), "", "Erscheinen als Wahlmöglichkeit vor einem Bosskampf. Belohnung +%d Lumen." % SecretBoss.REWARD, "", "| Boss | Auslöser | Regel (Boss-Stufe Arcade) |", "|---|---|---|"])

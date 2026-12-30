@@ -76,7 +76,7 @@ func _ready() -> void:
 func _update() -> void:
 	var d: Dictionary = Content.decks[pick]
 	name_l.text = T.n(d)
-	info.text = T.desc(d)
+	info.text = T.icons(T.full(d))
 	var open := Unlocks.has_deck(pick)
 	start_b.disabled = not open
 	if not open:

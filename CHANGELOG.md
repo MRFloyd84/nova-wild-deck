@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.5.1] – 2026-12-30 · TRAINING PROTOCOL
+
+Reines Verständlichkeitsupdate. Karten, Werte, Balancing, Grafik, Musik und Spielstände sind unverändert, laufende Durchläufe gehen nahtlos weiter.
+
+### Beschreibungen
+- Alle Beschreibungen auf Deutsch und Englisch gegen die Regeln geprüft und neu geschrieben: Anomalien, Fusionen, Entwicklungen, Flüche, Verbrauchskarten, Modifikationen, Resonanzen, Synergien, Decks, Bosse, Module, Kapseln, Ereignisse
+- Einheitlicher Aufbau: Fähigkeit, Nachteil, Auslöser, aktueller Stand, Tipp. Nur was zutrifft, wird gezeigt
+- „+Punkte“, „+Multiplikator“ und „×Multiplikator“ haben eigene Farben und Symbole und werden nirgends mehr zu „Mult“ verkürzt
+- Wahrscheinlichkeiten stehen als Zahl im Text und folgen dem Wahrscheinlichkeitsfeld
+
+### Korrigierte Texte (die Regeln waren schon immer so)
+- Wirtschaftsdeck: Der Sparbonus steigt bis 7 statt 4, nicht „bis 8 statt 5“
+- Fehlender Grundwert ergänzt bei Entropie, Symbiose, Überbevölkerung, Nullpunkt, Weltenweber, Aasfresser, Doppelhelix, Sternenkarte, Schwarzes Loch, VHS Archive, Midnight Driver, High Score, Arcade Master, Memory Core, Iron Will, Jackpot und Vampire Tape
+- Fehlende Obergrenze ergänzt bei Synthesizer, Overclock und Parasite
+- Supernova verdoppelt nur die Punkte, die bis dahin gesammelt sind
+- Kristall nutzt sich je gewerteter Hand ab, nicht je Auslösung
+
+### Detailansicht
+- Aktueller Bonus, Zähler, nächste Aktivierung, Resonanz und Abschaltung durch Bosse live aus dem Spielzustand
+- Knopf „Beispiel“ mit nachgerechneter Hand
+- Synergie-Hinweise zu Karten, die du besitzt. Unentdeckte geheime Synergien werden nicht verraten
+
+### NOVA TRAINING PROTOCOL
+- Zwölf unabhängige Module mit 34 Aufgaben zum Mitmachen, jederzeit wiederholbar, im Hauptmenü unter „Training“
+- Anomalie-Labor: bis zu fünf Anomalien an zehn vorbereiteten Kombinationen testen, ohne Einfluss auf Fortschritt und Rangliste. Fusionen, Entwicklungen und Flüche sind nach ihrer Entdeckung wählbar
+
+### Hilfen im Spiel
+- Wertungsanalyse der letzten Hand: Beiträge je Quelle oder Schritt für Schritt
+- Einmalige Hinweise bei neuen Mechaniken
+- Tipps, Hinweise und Analyseknopf einzeln abschaltbar, Hinweise zurücksetzbar unter Einstellungen > Hilfe
+
 ## [0.5.0] – 2026-12-30 · BEYOND THE SYSTEM
 
 Spielstände, Statistik und Einstellungen bleiben erhalten. Ein laufender Durchlauf aus 0.4.1 wird nach seinen alten Regeln zu Ende gespielt, die neuen Mechaniken beginnen mit dem nächsten.

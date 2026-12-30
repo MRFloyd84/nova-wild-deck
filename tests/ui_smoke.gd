@@ -199,6 +199,8 @@ func _go() -> void:
 	g._tap_card(g.hand_views[g.order[0]])
 	while g.busy: await process_frame
 	check(run.hands_left == 3, "Doppeltes Tippen spielt nur einmal")
+	await _analysis(g, run)
+	await _hint_check(g, "runde")
 	await pause_(0.8)
 	g._tap_card(g.hand_views[g.order[0]])
 	g._on_discard()
@@ -240,6 +242,7 @@ func _go() -> void:
 	g.sync()
 	await pause_(0.6)
 	await shot("shop")
+	await _hint_check(g, "shop")
 	Meta.settings.speed = 1.0
 	await _beyond(g, run)
 	for p in ["anomaly", "cards", "evolution"]:
@@ -275,6 +278,11 @@ func _go() -> void:
 	await pause_(1.0)
 	check(run.hidden.size() == 1 and g.hand_views[run.hidden[0]].veiled, "Black Screen verdeckt nachgezogene Karte")
 	await shot("boss_runde")
+	Screens.item_popup(main, "anomaly", run.anomalies[0].id, [], run, run.anomalies[0])
+	await pause_(0.3)
+	_fits(main.popups[-1], "Details im Bosskampf")
+	await shot("detail_boss")
+	main.close_all()
 	# Bildschirmwechsel mitten in der Animation
 	for i in 2: g._tap_card(g.hand_views[g.order[i]])
 	g._on_play()
@@ -360,33 +368,182 @@ func _new_screens() -> void:
 	await shot("frage_assistent")
 	main.close_all()
 	Meta.settings.assist = 1
+	Meta.settings.hints = false
+	main.go("learn")
+	await pause_(0.5)
+	await shot("training_uebersicht")
+	_fits(main.screen, "Trainingsübersicht")
+	for lang in ["en", "de"]:
+		Meta.settings.lang = lang
+		Meta.learned = []
+		for m in Training.MODULES.size():
+			LearnScreen.module = m
+			for i in Training.MODULES[m].steps.size():
+				LearnScreen.at = i
+				await _lesson(lang)
+	check(Meta.learned.size() >= Training.MODULES.reduce(func(k, m): return k + m.steps.size(), 0), "Alle Aufgaben gelöst")
+	check(Training.completed() == 12, "Alle zwölf Module abgeschlossen")
+	main.go("menu")
 	main.go("learn")
 	await pause_(0.4)
-	for i in LearnScreen.LESSONS.size():
-		LearnScreen.at = i
-		var l = main.screen
-		l._build()
-		await pause_(0.35)
-		var le: Dictionary = LearnScreen.LESSONS[i]
-		if le.kind in ["cards", "play", "discard"]:
-			l._hint()
-			l.sel = [l.ids[0], l.ids[1]] if le.kind != "discard" else [l.ids[0]]
-			if le.id in ["pair", "discard", "boss"]:
+	await shot("training_fertig")
+	main.screen.start(2)
+	check(LearnScreen.at == 0 and LearnScreen.module == 2, "Erledigtes Modul beginnt wieder von vorn")
+	main._back()
+	await _lab()
+	check(main.run == null, "Training und Labor legen keinen Durchlauf an")
+	await _popups()
+	SettingsScreen.tab = "assist"
+	main.go("settings")
+	await pause_(0.4)
+	await shot("einstellungen_hilfe")
+	SettingsScreen.tab = "play"
+	main.close_all()
+
+
+func _lesson(lang: String) -> void:
+	var l = main.screen
+	var le: Dictionary = l.step()
+	l._build()
+	await pause_(0.3)
+	_fits(l, "Aufgabe %s (%s)" % [le.id, lang])
+	if le.id in ["play", "lose", "straight", "addmul", "trigger", "resonance", "shop", "apply", "fuse", "boss", "order", "plan"] and lang == "de": await shot("training_" + le.id)
+	match le.kind:
+		"cards", "play", "discard", "trigger", "use":
+			if le.kind == "discard": l.sel = [l.ids[0]]
+			elif le.kind == "cards" and l._solution() != [l.ids[1]]: l.sel = [l.ids[1]]
+			if not l.sel.is_empty():
 				l._act()
 				check(not l.solved, "Falsche Lösung zählt nicht: " + le.id)
-			l.sel = l._solution()
-			await pause_(0.5)
-			await shot("lernen_" + le.id)
-			l._act()
-		elif le.kind in ["anomaly", "shop"]: l._tap_item(le.get("right", 1))
-		elif le.kind == "reso": while not l.solved: l._tap_item(1)
-		elif le.kind == "choice": l._win(T.pick(le.ok))
-		else: l.body.get_child(l.body.get_child_count() - 1).tapped.emit(l.body.get_child(l.body.get_child_count() - 1))
-		check(l.solved, "Aufgabe lösbar: " + le.id)
-		await pause_(0.45)
-		if le.id in ["mult", "resonance", "shop", "level", "discard"]: await shot("lernen_ok_" + le.id)
-	check(Meta.learned.size() == LearnScreen.LESSONS.size(), "Alle Aufgaben gelöst")
-	check(main.run == null, "Lernmodus legt keinen Durchlauf an")
+			var sol: Array = l._solution() if le.kind != "trigger" else []
+			if le.kind == "trigger":
+				# Ausprobieren: irgendeine Auswahl aus höchstens fünf Karten muss die Aufgabe lösen
+				for mask in range(1, 1 << l.ids.size()):
+					l.sel = range(l.ids.size()).filter(func(k): return mask >> k & 1).map(func(k): return l.ids[k])
+					if l.sel.size() <= 5: l._act()
+					if l.solved: break
+			else:
+				check(not sol.is_empty(), "Lösung bekannt: " + le.id)
+				l.sel = sol
+				l._act()
+		"choice":
+			var bs: Array = l.body.get_child(0).get_children()
+			bs[1 - le.right if le.options.size() == 2 else (le.right + 1) % le.options.size()].pressed.emit()
+			check(not l.solved, "Falsche Antwort zählt nicht: " + le.id)
+			bs[le.right].pressed.emit()
+		"anomaly": l._tap_item(le.right)
+		"shop":
+			l._tap_item(range(l.order.size()).filter(func(k): return LearnScreen._cost(l.order[k]) > l.run.money)[0])
+			check(not l.solved, "Zu teuer")
+			l._tap_item(range(l.order.size()).filter(func(k): return LearnScreen._cost(l.order[k]) <= l.run.money)[0])
+		"reso", "order":
+			for k in 60:
+				if l.solved: break
+				l._tap_item([0, 1, 0, 0, 1][k % 5] % (l.order.size() - 1))
+		"fuse":
+			for x in le.items:
+				for y in le.items:
+					if x != y and not l.solved and not Fusion.recipe(x, y).is_empty():
+						l._tap_item(l.order.find(x))
+						l._tap_item(l.order.find(y))
+		"level": l.body.get_child(0).tapped.emit(l.body.get_child(0))
+	check(l.solved, "Aufgabe lösbar: " + le.id)
+	await pause_(0.12)
+	_fits(l, "Aufgabe %s gelöst (%s)" % [le.id, lang])
+	if le.id in ["play", "addmul", "trigger", "reso2", "fuse", "order", "apply"] and lang == "de":
+		await pause_(0.4)
+		await shot("training_ok_" + le.id)
+
+
+func _lab() -> void:
+	var before := var_to_bytes([Meta.stats, Meta.history, Meta.done, Meta.found, Meta.scores])
+	LabScreen.anoms = ["binary_star"]
+	LabScreen.hand = "pair"
+	main.go("lab")
+	await pause_(0.5)
+	await shot("labor")
+	var l = main.screen
+	l._pick()
+	await pause_(0.4)
+	await shot("labor_auswahl")
+	main.close_all()
+	LabScreen.anoms = ["black_hole", "turbo_button", "nitro", "echo", "crystal_farm"].filter(func(x): return x in LabScreen.known())
+	LabScreen.hand = "full_house"
+	LabScreen.mat = "holo"
+	l._fresh()
+	l._build()
+	await pause_(0.3)
+	l._play()
+	await pause_(0.4)
+	_fits(l, "Labor")
+	await shot("labor_ergebnis")
+	check(not l.log.is_empty() and l.log.lines.size() > 5, "Labor zeigt die Rechnung")
+	for id in LabScreen.known():
+		LabScreen.anoms = [id]
+		LabScreen.hand = "straight"
+		l._fresh()
+		l._build()
+		l._play()
+	check(var_to_bytes([Meta.stats, Meta.history, Meta.done, Meta.found, Meta.scores]) == before, "Labor verändert keine Fortschritte")
+	LabScreen.anoms = ["binary_star"]
+
+
+## Jede Detailansicht samt Beispiel in beiden Sprachen: passt sie auf den Bildschirm, ist kein Text abgeschnitten?
+func _popups() -> void:
+	var r := Sandbox.make(["nitro", "parasite", "jackpot", "memory_core", "entropy"])
+	var k := 0
+	for lang in ["en", "de"]:
+		Meta.settings.lang = lang
+		for id in Content.anomalies:
+			var a := r.make_anomaly(id)
+			a.n = 3.5
+			r.anomalies[0] = a
+			Screens.item_popup(main, "anomaly", id, [], r, a)
+			await process_frame
+			await process_frame
+			_fits(main.popups[-1], "Details %s (%s)" % [id, lang])
+			if lang == "de" and id in ["quantum_core", "parasite", "jackpot", "event_horizon", "black_hole", "memory_core"]:
+				await pause_(0.3)
+				await shot("karte_" + id)
+			var ex: Array = main.popups[-1].find_children("*", "Button", true, false).filter(func(b): return b.text == T.t("example"))
+			if not ex.is_empty():
+				ex[0].pressed.emit()
+				await process_frame
+				await process_frame
+				_fits(main.popups[-1], "Beispiel %s (%s)" % [id, lang])
+				k += 1
+			if lang == "de" and id in ["quantum_core", "jackpot"]:
+				await pause_(0.3)
+				await shot("details_" + id)
+			main.close_all()
+		for id in Content.consumables:
+			Screens.item_popup(main, "consumable", id)
+			await process_frame
+			await process_frame
+			_fits(main.popups[-1], "Details %s (%s)" % [id, lang])
+			if lang == "de" and id in ["mat_plasma", "seal_chaos"]:
+				await pause_(0.3)
+				await shot("details_" + id)
+			main.close_all()
+	check(k > 150, "Beispiele geöffnet: %d" % k)
+
+
+## Meldet Texte, die über Bildschirm oder eigenen Rahmen hinausragen. Rollbare Bereiche sind ausgenommen.
+func _fits(node: Node, what: String) -> void:
+	var view: Rect2 = Rect2(Vector2.ZERO, root.get_visible_rect().size).grow(3)
+	for c in node.find_children("*", "Control", true, false):
+		if not (c is Label or c is RichTextLabel or c is Button) or not c.is_visible_in_tree(): continue
+		var scrolled := false
+		var q: Node = c.get_parent()
+		while q and q != node.get_parent():
+			if q is ScrollContainer: scrolled = true
+			q = q.get_parent()
+		if c is RichTextLabel and not c.scroll_active: check(c.get_content_height() <= c.size.y + 4, "%s: Text ragt aus dem Rahmen (%d > %d): %s" % [what, c.get_content_height(), c.size.y, c.get_parsed_text().left(50)])
+		if c is Label and c.clip_text and c.text != T.t("lab_sub"):
+			var f: Font = c.get_theme_font("font")
+			var w := f.get_string_size(c.text, 0, -1, c.get_theme_font_size("font_size")).x
+			check(w <= c.size.x + 2, "%s: abgeschnitten: %s" % [what, c.text])
+		if not scrolled: check(view.encloses(c.get_global_rect()), "%s: außerhalb des Bildschirms: %s %s" % [what, c.get_class(), c.get_global_rect()])
 
 
 func _wait_tip(g) -> void:
@@ -430,6 +587,43 @@ func _state(run: RunState) -> int:
 	d.erase("playtime")
 	d.erase("assist_used")
 	return hash(d)
+
+
+## Analyse der letzten Hand: beide Ansichten, ohne den Durchlauf zu verändern
+func _analysis(g, run: RunState) -> void:
+	await pause_(0.6)
+	var before := _state(run)
+	check(g.b_an.visible and not g.b_an.disabled, "Analyseknopf nach der Wertung da")
+	await touch(g.b_an.get_global_rect().get_center())
+	await pause_(0.3)
+	check(main.popups.size() == 1, "Analyse öffnet sich")
+	_fits(main.popups[-1], "Analyse")
+	await shot("analyse")
+	var bs: Array = main.popups[-1].find_children("*", "Button", true, false)
+	for b in bs:
+		if b.text == T.t("an_steps"):
+			b.pressed.emit()
+			await pause_(0.3)
+			_fits(main.popups[-1], "Analyse Reihenfolge")
+			await shot("analyse_reihenfolge")
+	main.close_all()
+	check(before == _state(run), "Analyse verändert den Durchlauf nicht")
+
+
+func _hint_check(g, name: String) -> void:
+	Meta.settings.hints = true
+	g.sync()
+	await pause_(0.7)
+	check(main.hints.shown != "", "Hinweis erscheint: " + name)
+	_fits(main.hints, "Hinweis " + name)
+	await shot("hinweis_" + name)
+	var first: String = main.hints.shown
+	main.hints._hide()
+	main.hints.queue = []
+	g.sync()
+	check(first in Meta.hints and not first in main.hints.queue, "Hinweis erscheint nur einmal: " + first)
+	Meta.settings.hints = false
+	main.hints.clear()
 
 
 func _beyond(g, run: RunState) -> void:

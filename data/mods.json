@@ -1,23 +1,28 @@
-{"material":[
-{"id":"gold","de":["Gold","Liegt sie am Rundenende auf der Hand: <l>+3 Lumen</>."],"en":["Gold","In hand when the round ends: <l>+3 lumen</>."]},
-{"id":"crystal","de":["Kristall","<x>×1,8 Mult</> bei Wertung. Zerspringt nach 4 Wertungen."],"en":["Crystal","<x>×1.8 mult</> when scored. Shatters after 4 scorings."]},
-{"id":"plasma","de":["Plasma","<m>+3 Mult</> für jede Plasmakarte in der gespielten Hand."],"en":["Plasma","<m>+3 mult</> for each plasma card in the played hand."]},
-{"id":"obsidian","de":["Obsidian","<p>+60 Punkte</>, hat aber keine Farbe."],"en":["Obsidian","<p>+60 points</>, but has no suit."]},
-{"id":"titanium","de":["Titan","Auf der Hand gehalten: <x>×1,3 Mult</>. Unzerstörbar."],"en":["Titanium","Held in hand: <x>×1.3 mult</>. Indestructible."]},
-{"id":"holo","de":["Holografisch","Zählt als <c>jede Farbe</>. <m>+3 Mult</>."],"en":["Holographic","Counts as <c>every suit</>. <m>+3 mult</>."]},
-{"id":"antimatter","de":["Antimaterie","<x>×3 Mult</> bei Wertung, vernichtet sich danach."],"en":["Antimatter","<x>×3 mult</> when scored, then annihilates itself."]}],
-"trait":[
-{"id":"charged","de":["Geladen","<p>+25 Punkte</>."],"en":["Charged","<p>+25 points</>."]},
-{"id":"polarized","de":["Polarisiert","<m>+5 Mult</>."],"en":["Polarized","<m>+5 mult</>."]},
-{"id":"resonant","de":["Schwingend","<x>×1,25 Mult</>."],"en":["Oscillating","<x>×1.25 mult</>."]},
-{"id":"wild","de":["Superposition","Zählt als <c>jeder Kartenwert</>."],"en":["Superposition","Counts as <c>every rank</>."]},
-{"id":"lucrative","de":["Ergiebig","<l>+1 Lumen</> bei Wertung."],"en":["Lucrative","<l>+1 lumen</> when scored."]},
-{"id":"anchored","de":["Verankert","Übersteht die nächsten <c>3 Zerstörungen</>. <p>+15 Punkte</>."],"en":["Anchored","Survives the next <c>3 destructions</>. <p>+15 points</>."]},
-{"id":"evolving","de":["Mutierend","Bei jeder Wertung dauerhaft <p>+6 Punkte</>."],"en":["Evolving","Permanently gains <p>+6 points</> each time it scores."]},
-{"id":"burned","bad":true,"de":["Verbrannt","Gibt <c>keine Kartenpunkte</>. Die Werkstatt kann das beheben."],"en":["Burned","Gives <c>no card points</>. The workshop can fix this."]}],
-"seal":[
-{"id":"time","de":["Zeitsiegel","Wird <c>einmal erneut</> ausgelöst."],"en":["Time Seal","Triggers <c>one more time</>."]},
-{"id":"energy","de":["Energiesiegel","Beim Abwerfen entsteht eine <c>Transmutationskarte</>, wenn Platz ist."],"en":["Energy Seal","Creates a <c>transmutation card</> when discarded if there is room."]},
-{"id":"gravity","de":["Gravitationssiegel","Wird in jeder Runde <c>zuerst gezogen</>. <m>+2 Mult</>."],"en":["Gravity Seal","Is always <c>drawn first</> each round. <m>+2 mult</>."]},
-{"id":"chaos","de":["Chaossiegel","Zufällig <p>+50 Punkte</>, <m>+9 Mult</>, <l>+2 Lumen</> oder <x>×1,5 Mult</>."],"en":["Chaos Seal","Randomly <p>+50 points</>, <m>+9 mult</>, <l>+2 lumen</> or <x>×1.5 mult</>."]},
-{"id":"quantum","de":["Quantensiegel","Mit Chance <c>1:5</> steigt die gespielte Kombination um eine Stufe."],"en":["Quantum Seal","<c>1:5</> chance to level up the played hand."]}]}
+{
+"material": [
+{"id": "gold", "de": ["Gold", "Beim <c>Rundensieg</> noch auf der Hand: <l>+3 Lumen</>."], "en": ["Gold", "Still in hand when you <c>win the round</>: <l>+3 lumen</>."], "tip": ["Halte Goldkarten zurück, statt sie auszuspielen.", "Hold gold cards back instead of playing them."]},
+{"id": "crystal", "de": ["Kristall", "<x>×1,8 Multiplikator</>, wenn sie gewertet wird. Zerspringt nach <c>4 gewerteten Händen</>."], "en": ["Crystal", "<x>×1.8 multiplier</> when scored. Shatters after <c>4 scored hands</>."], "tip": ["Wiederholungen nutzen sie nicht zusätzlich ab.", "Retriggers cause no extra wear."]},
+{"id": "plasma", "de": ["Plasma", "Wenn sie gewertet wird: <m>+3 Multiplikator</> für jede <c>Plasmakarte</> in der gespielten Hand, sie selbst eingeschlossen."], "en": ["Plasma", "When scored: <m>+3 multiplier</> for every <c>plasma card</> in the played hand, itself included."], "tip": ["Drei Plasmakarten geben zusammen +27.", "Three plasma cards give +27 in total."]},
+{"id": "obsidian", "de": ["Obsidian", "<p>+60 Punkte</>, wenn sie gewertet wird. Hat <c>keine Farbe</>."], "en": ["Obsidian", "<p>+60 points</> when scored. Has <c>no suit</>."], "tip": ["Nicht für Flushes geeignet.", "Not suited for flushes."]},
+{"id": "titanium", "de": ["Titan", "<x>×1,3 Multiplikator</>, solange sie beim Ausspielen auf der <c>Hand bleibt</>. Kann nicht zerstört werden."], "en": ["Titanium", "<x>×1.3 multiplier</> while it <c>stays in your hand</> as you play. Cannot be destroyed."], "tip": ["Halte sie zurück und spiele andere Karten.", "Hold it back and play other cards."]},
+{"id": "holo", "de": ["Holografisch", "Zählt als <c>jede Farbe</>. <m>+3 Multiplikator</>, wenn sie gewertet wird."], "en": ["Holographic", "Counts as <c>every suit</>. <m>+3 multiplier</> when scored."], "tip": ["Füllt jeden Flush auf.", "Completes any flush."]},
+{"id": "antimatter", "de": ["Antimaterie", "<x>×3 Multiplikator</>, wenn sie gewertet wird. Danach wird sie <c>zerstört</>."], "en": ["Antimatter", "<x>×3 multiplier</> when scored. Afterwards it is <c>destroyed</>."], "tip": ["Für einen Boss aufheben.", "Save it for a boss."]}
+],
+"trait": [
+{"id": "charged", "de": ["Geladen", "<p>+25 Punkte</>, wenn sie gewertet wird."], "en": ["Charged", "<p>+25 points</> when scored."]},
+{"id": "polarized", "de": ["Polarisiert", "<m>+5 Multiplikator</>, wenn sie gewertet wird."], "en": ["Polarized", "<m>+5 multiplier</> when scored."]},
+{"id": "resonant", "de": ["Schwingend", "<x>×1,25 Multiplikator</>, wenn sie gewertet wird."], "en": ["Oscillating", "<x>×1.25 multiplier</> when scored."]},
+{"id": "wild", "de": ["Superposition", "Zählt als <c>jeder Kartenwert</>."], "en": ["Superposition", "Counts as <c>every rank</>."], "tip": ["Löst auch Anomalien aus, die bestimmte Werte verlangen.", "Also triggers anomalies that need certain ranks."]},
+{"id": "lucrative", "de": ["Ergiebig", "<l>+1 Lumen</>, wenn sie gewertet wird."], "en": ["Lucrative", "<l>+1 lumen</> when scored."]},
+{"id": "anchored", "de": ["Verankert", "<p>+15 Punkte</>, wenn sie gewertet wird. Übersteht <c>3 Zerstörungen</>, dann verschwindet die Eigenschaft."], "en": ["Anchored", "<p>+15 points</> when scored. Survives <c>3 destructions</>, then the trait is gone."]},
+{"id": "evolving", "de": ["Mutierend", "Jede Wertung erhöht ihre Punkte dauerhaft um <p>+6</>."], "en": ["Evolving", "Every scoring permanently raises its points by <p>+6</>."], "tip": ["Wiederholungen lassen sie schneller wachsen.", "Retriggers make it grow faster."]},
+{"id": "burned", "bad": true, "de": ["Verbrannt", "Gibt <c>keine Kartenpunkte</>. Die Werkstatt kann das beheben."], "en": ["Burned", "Gives <c>no card points</>. The workshop can fix this."]}
+],
+"seal": [
+{"id": "time", "de": ["Zeitsiegel", "Wird <c>1-mal erneut</> ausgelöst, wenn sie gewertet wird."], "en": ["Time Seal", "Triggers <c>1 more time</> when scored."]},
+{"id": "energy", "de": ["Energiesiegel", "Beim Abwerfen erhältst du eine <c>Transmutationskarte</>, wenn Platz ist."], "en": ["Energy Seal", "When discarded you get a <c>transmutation card</> if there is room."]},
+{"id": "gravity", "de": ["Gravitationssiegel", "<m>+2 Multiplikator</>, wenn sie gewertet wird. Wird in jeder Runde <c>zuerst gezogen</>."], "en": ["Gravity Seal", "<m>+2 multiplier</> when scored. <c>Drawn first</> every round."]},
+{"id": "chaos", "de": ["Chaossiegel", "Wenn sie gewertet wird, ein zufälliger Effekt (je 1:4): <p>+50 Punkte</>, <m>+9 Multiplikator</>, <l>+2 Lumen</> oder <x>×1,5 Multiplikator</>."], "en": ["Chaos Seal", "When scored, one random effect (1:4 each): <p>+50 points</>, <m>+9 multiplier</>, <l>+2 lumen</> or <x>×1.5 multiplier</>."]},
+{"id": "quantum", "de": ["Quantensiegel", "Wenn sie gewertet wird, steigt die gespielte Kombination mit Chance <c>1:5</> für den Rest des Durchlaufs 1 Stufe."], "en": ["Quantum Seal", "When scored, <c>1:5</> chance to raise the played hand type 1 level for the rest of the run."]}
+]
+}

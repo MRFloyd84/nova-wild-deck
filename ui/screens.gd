@@ -16,6 +16,7 @@ static func header(main: Main, title: String) -> HBoxContainer:
 
 ## Detailkarte für beliebige Inhalte; buttons: [[Text, Farbe, Callable, aktiv], ...]
 static func item_popup(main: Main, kind: String, id: String, buttons := [], run: RunState = null, inst := {}, extra: Control = null) -> Control:
+	var more: Button = null
 	var d := ItemView.data(kind, id)
 	var col := ItemView.color(kind, id)
 	var p := Ui.panel(col)
@@ -30,45 +31,56 @@ static func item_popup(main: Main, kind: String, id: String, buttons := [], run:
 	iv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(iv)
 	h.add_child(holder)
-	var v := Ui.vbox(10)
-	v.custom_minimum_size.x = 470
+	var v := Ui.vbox(8)
+	var w := 540.0
+	var fs := 23 if Meta.settings.big_help else 21
+	v.custom_minimum_size.x = w
 	h.add_child(v)
-	v.add_child(Ui.label(T.n(d), 32, Ui.BONE, Ui.bold))
+	v.add_child(Ui.label(T.n(d), 30, Ui.BONE, Ui.bold))
 	var sub := ItemView.subtitle(kind, id)
-	if sub != "":
-		v.add_child(Ui.label(sub, 18, col))
-	var text := T.boss_desc(d, run) if kind == "boss" else T.desc(d, run.passive("luck") if run else 0)
-	v.add_child(Ui.rich(text, 22, 470))
+	if kind == "anomaly": sub += "   " + "  ".join(d.cls.map(func(k): return "[color=#%s]%s[/color]" % [Color(Content.shop.classes[k].color).lightened(0.2).to_html(false), T.n(Content.shop.classes[k])]))
+	if d.get("retro", false): sub += "   [color=#ff8fc0]Retro[/color]"
+	if sub != "": v.add_child(Ui.rich("[color=#%s]%s[/color]" % [col.to_html(false), sub], 17, w))
+	var luck := run.passive("luck") if run else 0
+	v.add_child(Ui.rich(T.icons(T.boss_desc(d, run) if kind == "boss" else T.desc(d, luck)), fs, w))
+	if d.get("bad") is Array: v.add_child(Ui.rich("%s[color=#ff5a6e]%s:[/color] %s" % [T.sym("bad"), T.t("drawback"), T.bad(d, luck)], fs - 1, w))
+	if kind == "anomaly":
+		var tr := CardInfo.trigger(d)
+		if tr != "": v.add_child(Ui.rich("[color=#a294c8]%s: %s[/color]" % [T.t("trigger"), tr], 17, w))
 	if not inst.is_empty() and run:
-		var c := T.current(run, inst)
-		if d.get("copy", false):
-			var s := Scoring._source(run, run.anomaly_index(inst.uid))
-			c = "[color=#63d2a4]%s: %s[/color]" % [T.t("copy_ok"), T.n(Content.anomalies[s.id])] if not s.is_empty() else "[color=#ff7a6b]%s[/color]" % T.t("copy_no")
-		if d.has("ghost"):
-			var g: Array = inst.get("ghosts", []).map(func(x): return T.n(Content.anomalies[x.id]))
-			c = "[color=#5cf5c0]%s: %s[/color]" % [T.t("ghosts"), ", ".join(g) if not g.is_empty() else T.t("none_yet")]
-		if c != "":
-			v.add_child(Ui.rich(c, 20, 470))
+		var st := CardInfo.state(run, inst)
+		if not st.is_empty():
+			var bx := PanelContainer.new()
+			bx.add_theme_stylebox_override("panel", Ui.box(Color(0.03, 0.015, 0.07), Ui.LINE.darkened(0.2), 1, 6, 8))
+			bx.add_child(Ui.rich("\n".join(st), 18, w - 20))
+			v.add_child(bx)
 	if kind == "anomaly":
 		var ev := T.evo_line(inst if not inst.is_empty() else {"id": id})
-		if ev != "" and (run == null or run.era >= 5): v.add_child(Ui.rich(ev, 18, 470))
+		if ev != "" and (run == null or run.era >= 5): v.add_child(Ui.rich(ev, 17, w))
 		for e in Content.evolutions:
-			if e.id == id and run == null: v.add_child(Ui.rich("[color=#5cf5c0]%s[/color]  %s" % [T.n(Content.anomalies[e.base]), T.rich(T.n(e))], 18, 470))
+			if e.id == id and run == null: v.add_child(Ui.rich("[color=#5cf5c0]%s[/color]  %s" % [T.n(Content.anomalies[e.base]), T.rich(T.n(e))], 17, w))
 		for f in Content.fusions:
-			if f.id == id and run == null: v.add_child(Ui.rich("[color=#c9a2ff]%s + %s[/color]\n[color=#ff5a6e]%s:[/color] %s" % [T.n(Content.anomalies[f.a]), T.n(Content.anomalies[f.b]), T.t("drawback"), T.n(f)], 18, 470))
-		var row := Ui.hbox(8)
-		if d.get("retro", false):
-			var rc := PanelContainer.new()
-			rc.add_theme_stylebox_override("panel", Ui.box(Ui.CORAL.lerp(Ui.BG, 0.8), Ui.CORAL, 2, 6, 6))
-			rc.add_child(Ui.label("Retro", 17, Ui.CORAL.lightened(0.25)))
-			row.add_child(rc)
-		for k in d.cls:
-			var cd: Dictionary = Content.shop.classes[k]
-			var chip := PanelContainer.new()
-			chip.add_theme_stylebox_override("panel", Ui.box(Color(cd.color).lerp(Ui.BG, 0.8), Color(cd.color), 2, 6, 6))
-			chip.add_child(Ui.label(T.n(cd), 17, Color(cd.color).lightened(0.25)))
-			row.add_child(chip)
-		v.add_child(row)
+			if f.id == id and run == null: v.add_child(Ui.rich("[color=#c9a2ff]%s + %s[/color]\n[color=#ff5a5e]%s:[/color] %s" % [T.n(Content.anomalies[f.a]), T.n(Content.anomalies[f.b]), T.t("drawback"), T.n(f)], 17, w))
+		if run:
+			for y in CardInfo.synergies(run, id, inst.get("uid", -1)): v.add_child(Ui.rich(y, 17, w))
+	var tip := T.advice(d) if Meta.settings.tips else ""
+	if tip != "": v.add_child(Ui.rich("%s[color=#fff3b0]%s:[/color] [color=#cfc4ea]%s[/color]" % [T.sym("tip"), T.t("tip"), tip], 17, w))
+	# Rechenbeispiel erst auf Wunsch
+	if kind == "anomaly":
+		var sample := CardInfo.example(id)
+		if sample != "":
+			var xb := Ui.button(T.t("example"), Ui.CYAN, 22, Vector2(130, 58))
+			xb.pressed.connect(func():
+				var q := Ui.panel(Ui.CYAN)
+				var qv := Ui.vbox(14)
+				q.add_child(qv)
+				qv.add_child(Ui.label("%s: %s" % [T.t("example"), T.n(d)], 26, Ui.CYAN, Ui.bold))
+				qv.add_child(Ui.rich(T.icons(sample), 23, 620))
+				var qb := Ui.button(T.t("close"), Ui.LINE.lightened(0.3), 22, Vector2(150, 58))
+				qv.add_child(qb)
+				var qp := main.popup(q)
+				qb.pressed.connect(func(): main.close(qp)))
+			more = xb
 	if extra:
 		v.add_child(extra)
 	var sp := Control.new()
@@ -84,6 +96,7 @@ static func item_popup(main: Main, kind: String, id: String, buttons := [], run:
 			main.close(pop)
 			b[2].call())
 		br.add_child(bt)
+	if more: br.add_child(more)
 	var cb := Ui.button(T.t("close"), Ui.LINE.lightened(0.3), 22, Vector2(130, 58))
 	cb.pressed.connect(func(): main.close(pop))
 	br.add_child(cb)
@@ -107,18 +120,18 @@ static func card_popup(main: Main, c: Dictionary, debuffed := false) -> void:
 	v.custom_minimum_size.x = 440
 	h.add_child(v)
 	v.add_child(Ui.label("%s %s" % [T.suit(c.s), T.rank(c.r)], 32, Ui.BONE, Ui.bold))
-	v.add_child(Ui.rich(T.rich("<p>+%d %s</>" % [Poker.points_of(c) + c.bonus, "Punkte" if T.de() else "points"]), 22, 440))
+	v.add_child(Ui.rich(T.icons(T.rich("<p>+%d %s</>, %s" % [Poker.points_of(c) + c.bonus, "Punkte" if T.de() else "points", "wenn sie gewertet wird" if T.de() else "when scored"])), 22, 440))
 	for k in [["material", c.mat], ["trait", c.trait], ["seal", c.seal]]:
 		if k[1] != "":
 			var d: Dictionary = Content.mods[k[0]][k[1]]
 			var extra := ""
 			if k[1] == "crystal":
 				extra = "\n[color=#8fa9ac]%s[/color]" % (T.t("wear") % (4 - int(c.wear)))
-			v.add_child(Ui.rich("[b]%s[/b]\n%s%s" % [T.n(d), T.rich(d["de" if T.de() else "en"][1]), extra], 20, 440))
+			v.add_child(Ui.rich("[b]%s[/b]\n%s%s" % [T.n(d), T.icons(T.desc(d)), extra], 20, 440))
 	if c.bonus > 0:
 		v.add_child(Ui.rich(T.rich("%s: <p>+%d</>" % [T.t("bonus"), c.bonus]), 20, 440))
 	if debuffed:
-		v.add_child(Ui.label(T.t("debuffed"), 20, Ui.CORAL))
+		v.add_child(Ui.rich(T.sym("off") + "[color=#8f86a8]%s[/color]" % T.t("debuffed"), 20, 440))
 	main.popup(p)
 
 

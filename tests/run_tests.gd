@@ -1257,7 +1257,7 @@ func test_neue_inhalte_vollstaendig() -> void:
 	for s in Content.synergies: ok(s.need.all(func(x): return Content.anomalies.has(x)), "Zutaten für " + s.id)
 	for l in ["de", "en"]:
 		Meta.settings.lang = l
-		for id in Content.special.cursed: ok(("Nachteil" if l == "de" else "Drawback") in T.desc(Content.anomalies[id]), "%s nennt den Nachteil (%s)" % [id, l])
+		for id in Content.special.cursed: ok(T.bad(Content.anomalies[id]) != "" and T.bad(Content.anomalies[id]) in T.full(Content.anomalies[id]), "%s nennt den Nachteil (%s)" % [id, l])
 		for id in Content.anomalies: ok(not "{" in T.desc(Content.anomalies[id]), "%s ohne offene Platzhalter: %s" % [id, T.desc(Content.anomalies[id])])
 		for s in Content.synergies: ok(not "{" in T.desc(s), "Synergietext %s" % s.id)
 	Meta.settings.lang = "de"
@@ -1595,3 +1595,233 @@ func test_neue_stroeme_getrennt() -> void:
 		q.phase = "shop"
 		Shop.stock(q, true)
 	eq(a.shop_items.filter(func(i): return not i.has("cursed")), b.shop_items, "Gleiches Angebot")
+
+
+# ------------------------------------------------------------ Beschreibungen, Analyse, Labor (0.5.1)
+
+func plain(t: String) -> String:
+	return RegEx.create_from_string("\\[img[^\\]]*\\][^\\[]*\\[/img\\] ?|\\[/?[a-z]+[^\\]]*\\]").sub(t, "", true)
+
+
+## Jede Zahl der Regeldaten muss als Platzhalter im Text stehen, und zwar in der Farbe ihrer Wirkung.
+## So kann ein additiver Wert nie als Faktor beschrieben sein und keine Wirkung unerwähnt bleiben.
+func test_texte_passen_zu_regeln() -> void:
+	var tag := {"points": "p", "card_bonus": "p", "mult": "m", "coin": "m", "xmult": "x", "money": "l"}
+	for id in Content.anomalies:
+		var d: Dictionary = Content.anomalies[id]
+		for k in 2:
+			var lang: String = ["de", "en"][k]
+			var s: String = d[lang][1] + (" " + d.bad[k] if d.get("bad") is Array else "")
+			var inside := func(token: String, col: String) -> bool:
+				for m in RegEx.create_from_string("<%s>([^<]*)</>" % col).search_all(s):
+					if token in m.get_string(1): return true
+				return false
+			for i in d.fx.size():
+				var f: Dictionary = d.fx[i]
+				var what := "%s/%s fx%d %s" % [id, lang, i, f["do"]]
+				if tag.has(f["do"]):
+					var c: String = tag[f["do"]]
+					if f.v is Array:
+						if f.v[2] in ["mem"]: ok("nächsten Hand" in s or "vorigen Hand" in s or "next hand" in s or "previous hand" in s, what + " Speicher")
+						elif f.v[2] == "rank": ok("Kartenwert" in s or "rank" in s, what + " Kartenwert")
+						else:
+							if f.v[2] == "stack": ok(inside.call("{%db}" % i, c), what + " Startwert")
+							else:
+								ok(inside.call("{%d}" % i, c) or "{%da}" % i in s, what + " Wert je Einheit")
+								ok(f.v[0] == 0 or inside.call("{%db}" % i, c), what + " Grundwert")
+							ok(f.v.size() < 4 or "{%dc}" % i in s or (id == "scrap_reactor" and "{2c}" in s), what + " Obergrenze")
+					else:
+						ok(inside.call("{%d}" % i, c), what + " Wert in passender Farbe")
+						if f["do"] == "xmult": ok("×{%d}" % i in s, what + " als Faktor geschrieben")
+						elif f["do"] in ["points", "mult"]: ok("+{%d}" % i in s, what + " als Summe geschrieben")
+				elif f["do"] in ["grow", "drain"] and f.v > 0: ok("{%d}" % i in s, what + " Wachstum")
+				elif f["do"] in ["store_points"]: ok("{%d%%}" % i in s, what + " Anteil")
+				elif f["do"] in ["destroy_card", "destroy_played", "destroy_last"]: ok("zerstört" in s or "destroy" in s, what)
+				elif f["do"] in ["self_destroy"]: ok(d.get("bad") is Array, what + " als Nachteil")
+				elif f["do"] == "retrigger": ok("erneut" in s or "trigger" in s, what)
+				for q in f.get("if", []):
+					if q[0] == "chance": ok("{c%d}" % i in s, what + " Chance genannt")
+			for p in d.get("passive", {}):
+				if d.passive[p] < 0 or p in ["price", "boss_target"]: ok(d.get("bad") is Array, "%s: %s als Nachteil" % [id, p])
+			if d.get("cat", "") == "cursed": ok(d.get("bad") is Array, id + ": Nachteil vorhanden")
+
+
+func test_texte_form() -> void:
+	var all := []
+	for id in Content.anomalies: all.append(["anomaly " + id, Content.anomalies[id]])
+	for l in [Content.consumables, Content.decks, Content.resonance, Content.synergy, Content.modules, Content.packs, Content.invest, Content.mods.material, Content.mods.trait, Content.mods.seal]:
+		for id in l: all.append([id, l[id]])
+	for e in Content.events: for o in e.opts: all.append(["event " + e.id, o])
+	for lang in ["de", "en"]:
+		Meta.settings.lang = lang
+		for x in all:
+			var s := plain(T.desc(x[1]))
+			var b := plain(T.bad(x[1]))
+			ok(not "{" in s + b and not "<" in s + b, "%s (%s) ohne offene Platzhalter: %s %s" % [x[0], lang, s, b])
+			ok(s.length() <= 215 and b.length() <= 150, "%s (%s) kurz genug: %d/%d" % [x[0], lang, s.length(), b.length()])
+			for w in ["gelegentlich", "manchmal", "unter bestimmten", "eventuell", "sometimes", "occasionally", "Mult ", "Mult.", " mult "]: ok(not w in s + b + " ", "%s ohne „%s“" % [x[0], w])
+			var tip := T.advice(x[1])
+			ok(tip.length() <= 95, "%s Tipp kurz: %d" % [x[0], tip.length()])
+			if lang == "en": ok(not "ß" in s and not " der " in s and not " und " in s, "%s ist übersetzt" % x[0])
+		for b in Content.bosses.values(): ok(not "{" in T.boss_desc(b, null), "Bosstext " + b.id)
+	Meta.settings.lang = "de"
+
+
+## Aussagen in Texten und Tipps, die sich nicht aus einer Zahl ergeben
+func test_aussagen_der_texte() -> void:
+	var r := setup("Kh Ks", ["cassette_loop"], {"target": [1.0, 0]})
+	r.play(r.hand.duplicate())
+	r.phase = "briefing"
+	r.start_round()
+	eq(r.last_hand, "pair", "Letzte Hand der vorigen Runde zählt für Cassette Loop")
+	r = setup("Kh Ks", ["quantum_core"])
+	r.cards[r.hand[0]].trait = "wild"
+	ok(total(r, 1) > 11.0, "Superposition löst Quantenkern aus")
+	r = setup("4h 4s", ["parity_check"])
+	eq(total(r), floorf(18.0 * 2 * 1.7), "Paar aus Zahlenkarten erfüllt den Paritätsprüfer")
+	r = setup("Kh Ks", ["parity_check"])
+	eq(total(r), 60.0, "Bildkarten nicht")
+	r = setup("Kh Ks", ["regolith", "supernova"])
+	eq(total(r), (30.0 + 24 + 45) * 2 * 10, "Supernova verdoppelt, was links davon kam (mit Fusion +24)")
+	r = setup("Kh Ks", ["supernova", "regolith"])
+	eq(total(r), ((30.0 + 24) * 2 + 45) * 10, "Punkte rechts davon nicht")
+	r = setup("7h 7s 7d", [])
+	for i in r.hand: r.cards[i].mat = "plasma"
+	eq(total(r), 51.0 * 30, "Drei Plasmakarten geben +27")
+	r = setup("Kh Ks", [])
+	r.cards[r.hand[0]].mat = "crystal"
+	r.cards[r.hand[0]].seal = "time"
+	r.play(r.hand.duplicate())
+	eq(r.cards.values().filter(func(c0): return c0.mat == "crystal")[0].wear, 1, "Wiederholung nutzt Kristall nicht zusätzlich ab")
+	eq(int(Content.balance.interest_cap) + int(Content.decks.economy.mods.interest_cap), 7, "Sparbonus des Wirtschaftsdecks")
+	r = setup("5h 5s 5d 3c 3h", ["prime_sieve"])
+	ok(r.play(r.hand.duplicate()).events.filter(func(e): return e.k == "mult").size() == 5, "Primzahlsieb trifft fünfmal")
+	r = setup("2h 5h 9h Jh Kh", ["chain_reaction"])
+	eq(r.play(r.hand.duplicate()).events.filter(func(e): return e.k == "mult").reduce(func(a, e): return a + e.v, 0.0), 15.0, "Kettenreaktion: zehnmal 1,5")
+
+
+func test_beispiele() -> void:
+	var n := 0
+	for id in Content.anomalies:
+		var e := Sandbox.example(id)
+		if e.is_empty(): continue
+		n += 1
+		ok(BigNumber.from_array(e.first[2]).cmp(BigNumber.from_array(e.then[2])) != 0, id + ": Beispiel zeigt einen Unterschied")
+		for f in [e.first, e.then]:
+			var t := BigNumber.from_array(f[0]).mul(BigNumber.from_array(f[1])).floored()
+			ok(t.cmp(BigNumber.from_array(f[2])) == 0, id + ": Punkte × Multiplikator = Ergebnis")
+		ok(CardInfo.example(id) != "", id + ": Beispieltext")
+	ok(n >= 85, "Beispiele für %d Anomalien" % n)
+
+
+## Die Analyse rechnet aus ihren eigenen Zeilen exakt auf das echte Ergebnis hoch und verändert nichts.
+func test_wertungsanalyse() -> void:
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = 77
+	var checked := 0
+	for i in 160:
+		var r := RunState.create(["chaos", "standard", "crystal"][i % 3], "ANALYSE%d" % i, ["arcade", "nightmare"][i % 2])
+		r.extra["slots"] = 9
+		var pool: Array = Content.anomalies.keys()
+		for k in 6: r.gain_anomaly(pool[rnd.randi() % pool.size()])
+		r.stage = 2 if i % 3 == 0 else 0
+		r.global_x = 1.5 if i % 4 == 0 else 1.0
+		r.prepare_boss()
+		r.start_round()
+		if r.phase != "round": continue
+		r.target = [9.0, 200]
+		var twin := r.clone()
+		var ids := r.hand.slice(0, 1 + i % 5)
+		var ctx := Analysis.context(r)
+		var res := r.play(ids)
+		var log := Analysis.build(res, ctx)
+		AnalysisPanel.overview(log)
+		AnalysisPanel.sequence(log)
+		twin.play(ids)
+		eq(var_to_bytes(r.to_dict()), var_to_bytes(twin.to_dict()), "Analyse verändert den Zustand nicht")
+		if res.blocked:
+			ok(log.blocked, "Gesperrte Hand erkannt")
+			continue
+		var P := BigNumber.from_array(log.base[0])
+		var M := BigNumber.from_array(log.base[1])
+		var by_sum := Analysis.summary(log)
+		for l in log.lines:
+			match l.k:
+				"points", "card_bonus": P.addf(l.v)
+				"mult": M.addf(l.v)
+				"xmult": M.mulf(l.v)
+				"xpoints": P.mulf(l.v)
+				"level":
+					P = BigNumber.from_array(l.P)
+					M = BigNumber.from_array(l.M)
+			ok(absf(M.to_float() - BigNumber.from_array(l.M).to_float()) <= maxf(1e-6, absf(M.to_float()) * 1e-6), "Zwischenstand nach %s" % l.k)
+		var got := P.floored().to_float() * maxf(0.0, M.to_float())
+		ok(absf(got - res.total.to_float()) <= maxf(1.0, res.total.to_float() * 1e-5), "Nachgerechnet %s, echt %s" % [got, res.total.to_float()])
+		ok(by_sum.all(func(s): return AnalysisPanel.source(s.src, -1, ctx) != "?"), "Alle Quellen benannt")
+		checked += 1
+	ok(checked > 100, "Genügend Hände geprüft: %d" % checked)
+
+
+func test_kartenzustand() -> void:
+	var r := setup("7h 7s 7d", ["echo", "turbo_button", "entropy", "black_hole"])
+	var was := var_to_bytes(r.to_dict())
+	for a in r.anomalies: CardInfo.state(r, a)
+	CardInfo.synergies(r, "salvage_team")
+	eq(var_to_bytes(r.to_dict()), was, "Anzeige verändert nichts")
+	var txt := func(i: int) -> String: return plain("\n".join(CardInfo.state(r, r.anomalies[i])))
+	ok("in 3 gewerteten Karten" in txt.call(0) and "Runde: 5" in txt.call(1), "Ausgangslage")
+	r.play(r.hand.slice(0, 2))
+	ok("nächste gewertete Karte" in txt.call(0), "Echo zählt mit: " + txt.call(0))
+	ok("Runde: 3" in txt.call(1), "Turbo Button zählt herunter: " + txt.call(1))
+	r.destroy_card(r.cards.keys()[0])
+	ok("Zerstörte Karten: 1" in txt.call(2) and "+6 Multiplikator" in txt.call(2), "Entropie aktuell: " + txt.call(2))
+	r.anomalies[3].n = 0.8
+	ok("×2,3 Multiplikator" in txt.call(3), "Schwarzes Loch aktuell: " + txt.call(3))
+	r.stasis_uid = r.anomalies[2].uid
+	ok("durch den boss abgeschaltet" in txt.call(2).to_lower(), "Abgeschaltet durch Boss")
+	var q := setup("Kh Ks", ["background_noise", "regolith"])
+	ok("Resonanz aktiv: Fusion" in plain("\n".join(CardInfo.state(q, q.anomalies[0]))), "Resonanz angezeigt")
+
+
+func test_synergiehinweise() -> void:
+	var keep := Synergy.known
+	Synergy.known = []
+	var r := setup("Kh Ks", ["black_hole"])
+	ok(CardInfo.synergies(r, "salvage_team").any(func(s): return "zerstört Karten" in s) and CardInfo.synergies(r, "entropy").any(func(s): return "Fusion" in s), "Schwarzes Loch stärkt Bergungsteam, fusioniert mit Entropie")
+	r = setup("Kh Ks", ["midnight_driver"])
+	ok(not CardInfo.synergies(r, "turbo_button").any(func(s): return "Night Drive" in s), "Unentdeckte Synergie bleibt geheim")
+	Synergy.known = ["night_drive"]
+	ok(CardInfo.synergies(r, "turbo_button").any(func(s): return "Night Drive" in s), "Entdeckte wird genannt")
+	Synergy.known = keep
+	eq(CardInfo.why("background_noise", "recycler"), "", "Kein erfundener Zusammenhang")
+	ok(CardInfo.why("recycler", "economy_flame") != "" and CardInfo.why("solar_wind", "protocol_chief") != "" and CardInfo.why("small_moons", "protocol_chief") == "", "Zusammenhänge aus den Daten")
+	# Behauptete Zerstörer zerstören wirklich, Nutznießer werden wirklich stärker
+	for a in ["entropy", "salvage_team", "event_horizon", "scrap_reactor", "heat_death"]:
+		var x := setup("Kh Ks", [a])
+		var t: float = Scoring.preview(x, x.hand.duplicate()).total.to_float()
+		x.destroyed = 5
+		ok(Scoring.preview(x, x.hand.duplicate()).total.to_float() > t, a + " wächst mit zerstörten Karten")
+
+
+func test_labor_und_training_ohne_folgen() -> void:
+	var snap := func() -> PackedByteArray: return var_to_bytes([Meta.settings, Meta.stats, Meta.history, Meta.done, Meta.found, Meta.scores, Meta.learned])
+	var before: PackedByteArray = snap.call()
+	SaveStore.remove(Meta.RUN_FILE)
+	for id in Content.anomalies:
+		var r := Sandbox.make([id, "background_noise"])
+		for h in Sandbox.HANDS:
+			r.phase = "round"
+			r.hands_left = 3
+			var ids := Sandbox.deal(r, h)
+			eq(Poker.evaluate(ids.map(func(i): return r.cards[i])).id, h, "Vorbereitete Hand " + h)
+			ok(r.play(ids).ok, "Labor spielt " + h)
+	eq(snap.call(), before, "Statistik, Freischaltungen und Rangliste unberührt")
+	ok(SaveStore.read(Meta.RUN_FILE).is_empty(), "Kein Spielstand angelegt")
+	eq(Training.MODULES.size(), 12, "Zwölf Module")
+	var seen := {}
+	for m in Training.MODULES:
+		for s in m.steps:
+			ok(not seen.has(s.id), "Aufgabe eindeutig: " + s.id)
+			seen[s.id] = true
+			for l in ["de", "en"]: ok(s[l][1].length() <= 175, "Aufgabentext kurz: %s %d" % [s.id, s[l][1].length()])
+	for id in Hints.TEXT: ok(Hints.TEXT[id][0].length() <= 110 and Hints.TEXT[id][1].length() <= 110, "Hinweis kurz: " + id)

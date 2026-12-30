@@ -38,7 +38,7 @@ func _show() -> void:
 		tabs.add_child(b)
 	match tab:
 		"help":
-			var lb := Ui.button("%s   %d/%d" % [T.t("learn"), Meta.learned.size(), LearnScreen.LESSONS.size()], Ui.MINT, 22, Vector2(300, 58))
+			var lb := Ui.button("%s   %d/%d" % [T.t("tr_title"), Training.completed(), Training.MODULES.size()], Ui.MINT, 22, Vector2(300, 58))
 			lb.pressed.connect(func(): main.go("learn"))
 			body.add_child(lb)
 			body.add_child(Ui.scroll(Ui.rich(T.help(), 23)))
@@ -112,7 +112,7 @@ func _hits() -> Array:
 	return Content.anomaly_order.filter(func(a):
 		var d: Dictionary = Content.anomalies[a]
 		if filter >= 0 and d.r != filter: return false
-		return q == "" or (" ".join(d["de" if T.de() else "en"]) + " " + " ".join(d.cls.map(func(k): return T.n(Content.shop.classes[k])))).to_lower().contains(q))
+		return q == "" or (T.n(d) + " " + T.full(d) + " " + " ".join(d.cls.map(func(k): return T.n(Content.shop.classes[k])))).to_lower().contains(q))
 
 
 func _count(n: int, all: int) -> void:
@@ -144,12 +144,12 @@ func _special() -> void:
 			_rows(Content.fusions.map(func(r):
 				var on: bool = r.id in f.fusions
 				var parts := "%s + %s" % [T.n(Content.anomalies[r.a]), T.n(Content.anomalies[r.b])]
-				return ["an_" + r.id, T.n(Content.anomalies[r.id]) if on else "???", "[color=#c9a2ff]%s[/color]  %s" % [parts, T.desc(Content.anomalies[r.id]) + "\n[color=#ff5a6e]%s:[/color] %s" % [T.t("drawback"), T.n(r)] if on else T.t("undiscovered")], on]))
+				return ["an_" + r.id, T.n(Content.anomalies[r.id]) if on else "???", "[color=#c9a2ff]%s[/color]  %s" % [parts, T.full(Content.anomalies[r.id]) + "\n[color=#ff5a6e]%s:[/color] %s" % [T.t("drawback"), T.n(r)] if on else T.t("undiscovered")], on]))
 		"evolved":
 			_count(f.evolved.size(), Content.evolutions.size())
 			_rows(Content.evolutions.map(func(r):
 				var on: bool = r.id in f.evolved
-				return ["an_" + r.id, "%s  >  %s" % [T.n(Content.anomalies[r.base]), T.n(Content.anomalies[r.id]) if on else "???"], "[color=#a294c8]%s[/color]%s" % [T.rich(T.n(r)), "\n" + T.desc(Content.anomalies[r.id]) if on else ""], on]))
+				return ["an_" + r.id, "%s  >  %s" % [T.n(Content.anomalies[r.base]), T.n(Content.anomalies[r.id]) if on else "???"], "[color=#a294c8]%s[/color]%s" % [T.rich(T.n(r)), "\n" + T.full(Content.anomalies[r.id]) if on else ""], on]))
 		"cursed":
 			_count(f.cursed.size(), Content.special.cursed.size())
 			_grid("anomaly", Content.special.cursed)

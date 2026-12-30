@@ -29,7 +29,7 @@ func _ready() -> void:
 	g.add_theme_constant_override("v_separation", 12)
 	body.add_child(g)
 	for r in [["s_runs", str(s.started), Ui.BONE], ["s_won", str(s.won), Ui.MINT], ["s_lost", str(s.lost), Ui.CORAL], ["s_rate", "%d %%" % (100 * s.won / done) if done else "–", Ui.AMBER],
-			["best_hand", T.big_a(s.best_hand), Ui.CYAN], ["best_mult", T.big_a(s.best_mult, 1), Ui.CORAL], ["s_sector", str(s.best_sector), Ui.BONE], ["s_bosses", str(s.bosses), Ui.CORAL],
+			["best_hand", T.big_a(s.best_hand), Ui.CYAN], ["best_mult", T.big_a(s.best_mult, 1), Ui.ORANGE], ["s_sector", str(s.best_sector), Ui.BONE], ["s_bosses", str(s.bosses), Ui.CORAL],
 			["s_cards", str(s.cards_played), Ui.BONE], ["s_destroyed", str(s.destroyed), Ui.BONE], ["s_earned", str(s.earned), Ui.AMBER], ["s_time", "%d h %02d min" % [s.playtime / 3600, s.playtime / 60 % 60], Ui.BONE],
 			["s_fav", T.n(Content.hand[fav]) if fav != "" else "–", Ui.CYAN], ["s_reso", "%d / %d" % [s.resonances.size(), Content.resonances.size()], Ui.MINT]]:
 		var p := Ui.panel(Ui.LINE, Ui.PANEL, 12)

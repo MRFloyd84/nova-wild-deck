@@ -38,6 +38,9 @@ Deshalb kann eine abgebrochene Animation weder Karten verlieren noch Belohnungen
 | Fusion, Entwicklung, Werkstatt | `game/fusion.gd`, `game/evolution.gd`, `game/workshop.gd` |
 | Ereignisse, Wege, Synergien, geheime Bosse | `game/events.gd`, `game/routes.gd`, `game/synergy.gd`, `game/secret_boss.gd` |
 | Rangliste | `core/scores.gd` |
+| Detailansicht, Beispiele, Synergien | `ui/card_info.gd`, `game/sandbox.gd` |
+| Wertungsanalyse | `game/analysis.gd`, Anzeige in `ui/analysis_panel.gd` |
+| Training, Labor, Hinweise | `ui/training.gd` und `ui/learn_screen.gd`, `ui/lab_screen.gd`, `ui/hints.gd` |
 
 ## Effekte
 
@@ -45,7 +48,8 @@ Eine Anomalie besteht nur aus Daten:
 
 ```json
 {"id": "redshift", "r": 0, "cls": ["energy"], "art": "redshift",
- "de": ["Rotverschiebung", "Jedes gewertete <c>Herz</> gibt <m>+{0} Mult</>."],
+ "de": ["Rotverschiebung", "Jedes gewertete <c>Herz</> gibt <m>+{0} Multiplikator</>."],
+ "tip": ["…", "…"],
  "fx": [{"on": "card", "if": [["suit", 1]], "do": "mult", "v": 3}]}
 ```
 
@@ -56,6 +60,25 @@ Eine Anomalie besteht nur aus Daten:
 - **`{0}` im Text** zieht den Wert aus `fx[0]`. Text und Regel können so nicht auseinanderlaufen.
 
 Die feste Reihenfolge steht im Kopf von `game/scoring.gd`. Effekte lösen nie neue Effekte derselben Art aus, Wiederholungen sind je Karte auf 12 begrenzt, Ereignislisten auf 4000 Einträge.
+
+## Beschreibungen
+
+Texte stehen neben den Regeln in `data/*.json` und enthalten keine eigenen Zahlen der Effekte, sondern Platzhalter, die `T.fill` aus denselben Daten füllt, mit denen `Scoring` rechnet.
+
+| Feld | Inhalt |
+|---|---|
+| `de`, `en` | Name und Fähigkeit |
+| `bad` | Nachteil, nur wenn vorhanden |
+| `tip` | Ein kurzer strategischer Satz, nur wenn hilfreich |
+
+- `{0}` Wert von `fx[0]`, `{0b}` Grundwert, `{0c}` Obergrenze, `{0a}` Betrag, `{0%}` Prozent, `{c0}` Wahrscheinlichkeit
+- `<p>` Punkte (Cyan), `<m>` additiver Multiplikator (Orange), `<x>` multiplikativer (Violett), `<l>` Lumen (Gold), `<g>` positiv, `<b>` negativ, `<o>` deaktiviert. `T.icons` setzt je ein Symbol davor, damit die Farbe nie allein steht
+- Auslöser, aktueller Stand, Synergien und Rechenbeispiele stehen in keinem Text. `CardInfo` leitet sie aus Regeldaten und Spielzustand ab, `Sandbox.example` rechnet das Beispiel mit der echten Wertung
+- `test_texte_passen_zu_regeln` prüft für jede Anomalie, dass jeder Wert, Grundwert, jede Obergrenze und Chance vorkommt und die Farbe zur Wirkung passt
+
+## Sandkasten
+
+Training, Labor und Beispiele laufen auf eigenen `RunState`-Objekten aus `Sandbox.make`. Sie werden nie an `Main.run`, `Meta.save_run` oder `Meta.record_end` übergeben. Gespeichert werden allein erledigte Aufgaben (`Meta.learned`) und gezeigte Hinweise (`Meta.hints`).
 
 ## Zufall
 
