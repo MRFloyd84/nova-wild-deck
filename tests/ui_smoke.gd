@@ -92,7 +92,7 @@ func _go() -> void:
 				main.screen._show()
 				await pause_(0.25)
 				await shot("kodex_" + t)
-			for t in ["help", "fusions", "evolved", "cursed", "synergies", "events", "secrets", "records"]:
+			for t in ["help", "legends", "systems", "fusions", "evolved", "cursed", "synergies", "events", "secrets", "records"]:
 				main.screen.tab = t
 				main.screen._show()
 				await pause_(0.25)
@@ -352,6 +352,7 @@ func _go() -> void:
 	main.go("scores")
 	await pause_(0.5)
 	await shot("rangliste")
+	await _infinite()
 	print("UI-Durchlauf: %d Schritte, Ende in Sektor %d (%s)" % [steps, run.sector, run.phase])
 	SaveStore.remove(Meta.RUN_FILE)
 	SaveStore.remove(Meta.META_FILE)
@@ -502,7 +503,7 @@ func _popups() -> void:
 			await process_frame
 			await process_frame
 			_fits(main.popups[-1], "Details %s (%s)" % [id, lang])
-			if lang == "de" and id in ["quantum_core", "parasite", "jackpot", "event_horizon", "black_hole", "memory_core"]:
+			if lang == "de" and id in ["quantum_core", "parasite", "jackpot", "event_horizon", "black_hole", "memory_core", "collapsar", "ghost_core", "dead_frequency", "last_resort"]:
 				await pause_(0.3)
 				await shot("karte_" + id)
 			var ex: Array = main.popups[-1].find_children("*", "Button", true, false).filter(func(b): return b.text == T.t("example"))
@@ -706,3 +707,154 @@ class SeedRngHelper:
 		var r := SeedRng.new()
 		r.setup("ui")
 		return r
+
+
+## INFINITE SIGNAL: Endlosphasen, Systemwahl, legendäre Anomalien, neue Decks und Bosse in der echten Oberfläche
+func _infinite() -> void:
+	Meta.settings.speed = 1.0
+	Meta.settings.assist = 1
+	main.new_run("glitch", "SIGNAL", "cassette")
+	var run: RunState = main.run
+	run.gain_anomaly("background_noise")
+	run.gain_anomaly("synthesizer")
+	run.gain_anomaly("time_paradox")
+	run.phase = "won"
+	run.sector = 8
+	run.stage = 2
+	run.recorded = true
+	main.go("game")
+	await pause_(0.5)
+	run.continue_endless()
+	var g = main.screen
+	g.sync()
+	await pause_(0.9)
+	check(g.banner.t >= 0.0 and g.banner.line == T.t("sig_phase"), "Phasenmeldung")
+	await shot("inf_phase")
+	await pause_(2.6)
+	_fits(g, "Signal-Kapsel")
+	await shot("inf_kapsel")
+	run.pack.options[0] = {"kind": "anomaly", "id": "collapsar"} if run.pack.options[0] is Dictionary else run.pack.options[0]
+	check(Shop.pick(run, 0).ok, "Legendäre aus der Kapsel")
+	g.sync()
+	await pause_(0.8)
+	await shot("inf_shop")
+	run.leave_shop()
+	for lang in ["en", "de"]:
+		Meta.settings.lang = lang
+		for s in [9, 13, 17, 21, 31]:
+			run.sector = s
+			run._setup_sector()
+			g.sync()
+			g.banner.clear()
+			await pause_(0.35)
+			_fits(g, "Lagebericht Sektor %d (%s)" % [s, lang])
+			await shot("inf_lage%d_%s" % [s, lang])
+			for o in run.sys_offer:
+				for id in o.ids:
+					EndlessPanel.popup(main, run, id)
+					await process_frame
+					await process_frame
+					_fits(main.popups[-1], "Systemanomalie " + id)
+					main.close_all()
+	run.sector = 9
+	run._setup_sector()
+	g.sync()
+	await pause_(0.3)
+	var other: Dictionary = run.sys_offer[1]
+	var b: Array = g.find_children("*", "Button", true, false).filter(func(x): return x.is_visible_in_tree() and x.text == "" and x.size.x > 250 and x.size.y < 130)
+	check(b.size() >= 2, "Zwei Systeme zur Wahl")
+	if b.size() >= 2: await touch(b[1].get_global_rect().get_center())
+	check(run.sys.ids == other.ids, "Systemwahl per Berührung")
+	run.sys = {"ids": ["interference"]}
+	run.stage = 1
+	run.directive = {"id": "variety", "rew": "global"}
+	run.start_round()
+	run.target = [9.0, 30]
+	run.round_target = [9.0, 30]
+	g.sync()
+	g.banner.clear()
+	await pause_(1.2)
+	_fits(g, "Endlosrunde")
+	await shot("inf_runde")
+	check(run.glitch.size() == 2, "Glitchkarten angekündigt")
+	var free: Array = g.order.filter(func(i): return not run.glitch.has(i))
+	g.sel = []
+	for i in 3: g._tap_card(g.hand_views[free[i]])
+	g._on_play()
+	await pause_(1.0)
+	await shot("inf_wertung")
+	while g.busy: await process_frame
+	await pause_(0.4)
+	await shot("inf_glitch")
+	g._on_discard()
+	# Bosse des Endlosmodus
+	for id in ["observer", "archivist", "reflection", "broken_system", "abyss"]:
+		run.phase = "briefing"
+		run.stage = 2
+		run.sys = {"ids": ["overload", "shortage"]}
+		run.bosses = {"id": id, "suit": 0, "hand": "pair", "uid": -1, "group": "even"}
+		run.bosses["rules"] = run._boss_rules(Content.bosses[id])
+		g.sync()
+		await pause_(0.4)
+		_fits(g, "Boss vorher " + id)
+		if id == "abyss": await shot("inf_bossvor_" + id)
+		run.start_round()
+		run.target = [9.0, 30]
+		run.round_target = [9.0, 30]
+		g.sync()
+		await pause_(1.1)
+		_fits(g, "Boss " + id)
+		await shot("inf_boss_" + id)
+		g.banner.clear()
+		for i in 2: g._tap_card(g.hand_views[g.order[i]])
+		g._on_play()
+		while g.busy: await process_frame
+	run.target = [1.0, 0]
+	g._tap_card(g.hand_views[g.order[0]])
+	g._on_play()
+	while g.busy: await process_frame
+	await pause_(1.0)
+	check(run.phase == "reward", "Endlosboss besiegt")
+	await shot("inf_boss_sieg")
+	run.collect_reward()
+	if run.phase == "event": Events.leave(run)
+	if run.phase == "pack": Shop.skip_pack(run)
+	run.phase = "shop"
+	run.shop_items = [{"kind": "anomaly", "id": "neural_net", "price": 26, "sold": false, "legend": true}] + run.shop_items.slice(0, 3)
+	run.sys = {"ids": ["market_crash"]}
+	run.stage = 1
+	g.sync()
+	await pause_(1.0)
+	await shot("inf_shop_legende")
+	g.banner.clear()
+	for lang in ["en", "de"]:
+		Meta.settings.lang = lang
+		ReportPanel.open(main, run)
+		await pause_(0.3)
+		_fits(main.popups[-1], "Bericht " + lang)
+		await shot("inf_bericht_" + lang)
+		main.close_all()
+	run.phase = "lost"
+	g._after_change()
+	await pause_(0.8)
+	await shot("inf_ende")
+	main.close_all()
+	# Fluchdeck im Shop und Startdecks mit allen Freischaltungen
+	Meta.settings.reduced = true
+	main.new_run("cursed", "FLUCH", "arcade")
+	main.run.phase = "shop"
+	Shop.stock(main.run, true)
+	main.go("game")
+	await pause_(0.6)
+	await shot("inf_fluchshop")
+	Meta.settings.reduced = false
+	for c in Content.challenges: if not c.id in Meta.done: Meta.done.append(c.id)
+	main.go("deck")
+	await pause_(0.5)
+	await shot("inf_decks")
+	_fits(main.screen, "Deckauswahl")
+	for c in main.screen.find_children("*", "ScrollContainer", true, false):
+		c.scroll_vertical = 99999
+		c.scroll_horizontal = 99999
+	await pause_(0.4)
+	await shot("inf_decks2")

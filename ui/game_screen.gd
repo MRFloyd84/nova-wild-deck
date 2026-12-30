@@ -815,6 +815,10 @@ func _on_play() -> void:
 		# Der Bestwert wird sonst erst am Ende verbucht; so erscheint die Meldung je Rekord nur einmal
 		Meta.stats.best_hand = res.total.to_array()
 		banner.tell(T.t("sig_record"), T.big(res.total), Color("ffe04d"), "record")
+	for l in run.seen_resonances:
+		if l != "" and not l in Meta.stats.resonances:
+			Meta.stats.resonances.append(l)
+			banner.tell(T.t("sig_reso"), T.n(Content.resonance[l]), Ui.CYAN)
 	for v in played_views:
 		if is_instance_valid(v):
 			v.home = Vector2(size.x + 160, 180)
@@ -1427,7 +1431,7 @@ func _sheet_briefing() -> void:
 		var col: Color = [Ui.CYAN, Ui.AMBER, Ui.CORAL][st]
 		var p := Ui.panel(col if now else col.lerp(Ui.BG, 0.6), Ui.PANEL2 if now else Ui.PANEL, 14)
 		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		p.size_flags_stretch_ratio = 1.45 if st == 2 else 1.0
+		p.size_flags_stretch_ratio = (2.3 if Endless.on(run) else 1.45) if st == 2 else 1.0
 		p.modulate.a = 0.45 if st < run.stage else 1.0
 		h.add_child(p)
 		var v := Ui.vbox(8)
@@ -1440,7 +1444,8 @@ func _sheet_briefing() -> void:
 			var tv := Ui.vbox(4)
 			tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			tv.add_child(Ui.label(T.n(b), 23, Ui.BONE, Ui.bold))
-			tv.add_child(Ui.rich(T.t("rule_off") if run.boss_null else T.boss_desc(b, run), 18))
+			var rule := T.t("rule_off") if run.boss_null else T.boss_desc(b, run)
+			tv.add_child(Ui.rich(rule, 16 if Endless.on(run) and Ui.plain(rule).length() > 150 else 18))
 			r.add_child(tv)
 			v.add_child(r)
 		var g := Ui.vbox(0)

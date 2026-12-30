@@ -111,7 +111,7 @@ static func _cursed_offer(run: RunState) -> void:
 	var ids: Array = Content.special.cursed.filter(func(a): return not a in owned_ids(run))
 	if ids.is_empty(): return
 	var id: String = run.rng.pick("event", ids)
-	run.shop_items.append({"kind": "anomaly", "id": id, "cursed": true, "price": price(run, Content.shop.rarities[Content.anomalies[id].r].price * (0.5 if bound else 1.0)), "sold": false})
+	run.shop_items.append({"kind": "anomaly", "id": id, "cursed": true, "price": price(run, Content.shop.rarities[Content.anomalies[id].r].price * (float(Content.decks[run.deck_id].get("curse_price", 1.0)) if bound else 1.0)), "sold": false})
 
 
 ## Legendäres Angebot aus eigenem Zufallsstrom. Der übrige Shop bleibt bei gleichem Seed unverändert.

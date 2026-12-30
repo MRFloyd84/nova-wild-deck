@@ -153,11 +153,11 @@ func _draw() -> void:
 		# Versetzte Ränder und ein Schild mit dem neuen Wert; Pfeil und Text machen es auch ohne Farbe klar
 		draw_line(Vector2(-2, 30), Vector2(-2, 138), Color("ff2e97"), 3)
 		draw_line(Vector2(122, 30), Vector2(122, 138), Color("2fe6ff"), 3)
-		draw_rect(Rect2(28, 4, 88, 32), Color(0.03, 0.01, 0.08, 0.95))
-		draw_rect(Rect2(28, 4, 88, 32), Color("2fe6ff"), false, 2)
-		draw_string(Ui.bold, Vector2(33, 28), ">", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("ff2e97"))
-		draw_string(Ui.ranks, Vector2(48, 30), T.rank(becoming[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 26 if becoming[0] != 10 else 22, SUIT[becoming[1]])
-		draw_texture_rect(Ui.tex("suitw_%d" % becoming[1]), Rect2(86, 9, 22, 22), false, SUIT[becoming[1]])
+		draw_rect(Rect2(6, 108, 88, 32), Color(0.03, 0.01, 0.08, 0.95))
+		draw_rect(Rect2(6, 108, 88, 32), Color("2fe6ff"), false, 2)
+		draw_string(Ui.bold, Vector2(11, 132), ">", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("ff2e97"))
+		draw_string(Ui.ranks, Vector2(26, 134), T.rank(becoming[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 26 if becoming[0] != 10 else 22, SUIT[becoming[1]])
+		draw_texture_rect(Ui.tex("suitw_%d" % becoming[1]), Rect2(64, 113, 22, 22), false, SUIT[becoming[1]])
 	if debuffed:
 		draw_rect(Rect2(6, 6, 108, 156), Color(0.03, 0.03, 0.04, 0.66))
 		draw_line(Vector2(22, 34), Vector2(98, 134), Ui.CORAL, 5)

@@ -32,7 +32,7 @@ static func bar(_main: Main, run: RunState, done: Callable) -> Control:
 		var s: Dictionary = l[i]
 		if s.is_empty(): continue
 		var on: bool = s.ids == run.sys.get("ids", [])
-		var b := Ui.button("", Color(p.color) if on else Ui.LINE.lightened(0.15), 16, Vector2(200, 92))
+		var b := Ui.button("", Color(p.color) if on else Ui.LINE.lightened(0.15), 16, Vector2(200, 92 if s.ids.size() == 1 else 112))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var row := Ui.hbox(8)
 		row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 7)

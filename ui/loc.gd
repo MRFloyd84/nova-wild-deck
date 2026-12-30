@@ -130,7 +130,7 @@ const S := {
 	"sig_limit": ["SYSTEM LIMIT EXCEEDED", "SYSTEM LIMIT EXCEEDED"], "sig_reso": ["RESONANCE ESTABLISHED", "RESONANCE ESTABLISHED"],
 	"choose_system": ["Wähle die Systemanomalie dieses Sektors", "Choose this sector's system anomaly"], "active_system": ["Aktiv in diesem Sektor", "Active this sector"], "counter": ["Gegenmittel", "Counter"],
 	"dissolves": ["Löst sich in 3 Lumen auf", "Dissolves into 3 lumen"], "becomes": ["Wird nach deiner nächsten Aktion zu %s %s", "Becomes %s %s after your next action"],
-	"rp_top": ["Stärkste Anomalien", "Strongest anomalies"], "rp_none": ["Noch keine Wertung gemessen.", "Nothing measured yet."], "rp_line": ["hat den Zwischenstand im Schnitt <x>×%s</> verstärkt, in %d Händen", "raised the running score by <x>×%s</> on average, in %d hands"],
+	"rp_top": ["Stärkste Anomalien", "Strongest anomalies"], "rp_none": ["Noch keine Wertung gemessen.", "Nothing measured yet."], "rp_line": ["hat den Zwischenstand im Schnitt <x>×%s</> verstärkt. Hände: %d", "raised the running score by <x>×%s</> on average. Hands: %d"],
 	"rp_how": ["Gemessen in der tatsächlichen Reihenfolge jeder Hand. Was eine Karte bei anderen auslöst, ist nicht enthalten.", "Measured in the actual order of each hand. What a card enables in others is not included."],
 	"rp_mix": ["Wechselwirkungen, nicht einzeln zurechenbar", "Interactions, not attributable to one card"], "rp_again": ["Karten %d-mal erneut ausgelöst", "Cards triggered again %d times"],
 	"rp_type": ["Ertragreichste Kombination", "Best-scoring hand type"], "rp_hands": ["Gespielte Hände", "Hands played"],

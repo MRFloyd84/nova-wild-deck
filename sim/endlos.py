@@ -9,9 +9,9 @@ if W:
     s=sorted(r['sec'] for r in W); q=lambda p:s[min(len(s)-1,int(p*len(s)))]
     print('Median',q(.5),'90%',q(.9),'99%',q(.99),'max',s[-1], 'Verteilung',dict(sorted(C.Counter(s).items())))
     print('beste Hand 10^',round(max(r['best'] for r in W),1))
-    l=C.Counter((r['boss'] if r['stage']==2 else 'normal') for r in W); print('Ende durch',l.most_common(16)); print('sys beim Ende',C.Counter(x for r in W for x in r['sys']).most_common())
+    l=C.Counter((r['boss'] if r['stage']==2 else 'normal') for r in W); print('Ende durch',l.most_common(16)); print('sys beim Ende',C.Counter(x for r in W for x in r.get('sys',[])).most_common())
     t=C.Counter()
-    for r in W: t.update(r['tally'])
+    for r in W: t.update(r.get('tally',{}))
     print({k:round(v/len(W),2) for k,v in t.items()})
     print(C.Counter(a for r in W for a in r['an']).most_common(25))
 st=C.defaultdict(list)
