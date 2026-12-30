@@ -6,7 +6,13 @@ extends RefCounted
 static func desc(run: RunState, id: String, cls := "") -> String:
 	var d := Endless.system(id)
 	var c: String = cls if cls != "" else (run.sys.get("cls", "") if run else "")
-	return T.desc(d).replace("{class}", T.n(Content.shop.classes[c]) if c != "" else ("einer angekündigten Klasse" if T.de() else "an announced")).replace("Klasse [color=#ffffff]einer angekündigten Klasse", "[color=#ffffff]einer angekündigten Klasse")
+	if c == "":
+		# Im Kodex steht die Klasse noch nicht fest
+		d = d.duplicate(true)
+		d.de[1] = d.de[1].replace("der Klasse <c>{class}</>", "<c>einer angekündigten Klasse</>")
+		d.en[1] = d.en[1].replace("of the <c>{class}</> class", "of an <c>announced class</>")
+		return T.desc(d)
+	return T.desc(d).replace("{class}", T.n(Content.shop.classes[c]))
 
 
 static func reward_text(id: String) -> String:

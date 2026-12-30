@@ -1,15 +1,8 @@
 # Name | Stufe | Anzahl | Deck (-, alt oder Kennung) | Stand (- oder Commit) | Umgebung (A=1;B=2)
-v-curs-debt-arcade | arcade | 240 | cursed | - | WERT=decks.cursed.anomalies:system_debt
-v-curs-debt-nightmare | nightmare | 240 | cursed | - | WERT=decks.cursed.anomalies:system_debt
-v-curs-broken-arcade | arcade | 240 | cursed | - | WERT=decks.cursed.anomalies:broken_clock
-v-curs-broken-nightmare | nightmare | 240 | cursed | - | WERT=decks.cursed.anomalies:broken_clock
-v-curs-vampire-arcade | arcade | 240 | cursed | - | WERT=decks.cursed.anomalies:vampire_tape
-v-curs-vampire-nightmare | nightmare | 240 | cursed | - | WERT=decks.cursed.anomalies:vampire_tape
-v-curs-debt_hand-arcade | arcade | 240 | cursed | - | WERT=decks.cursed.anomalies:system_debt,decks.cursed.mods.discards:-1
-v-curs-debt_hand-nightmare | nightmare | 240 | cursed | - | WERT=decks.cursed.anomalies:system_debt,decks.cursed.mods.discards:-1
-v-zero-disc-arcade | arcade | 240 | zero_sector | - | WERT=decks.zero_sector.mods.discards:-1
-v-zero-disc-nightmare | nightmare | 240 | zero_sector | - | WERT=decks.zero_sector.mods.discards:-1
-v-zero-hs2-arcade | arcade | 240 | zero_sector | - | WERT=decks.zero_sector.mods.hand_size:-2
-v-zero-hs2-nightmare | nightmare | 240 | zero_sector | - | WERT=decks.zero_sector.mods.hand_size:-2
-v-zero-slot-arcade | arcade | 240 | zero_sector | - | WERT=decks.zero_sector.mods.slots:-1
-v-zero-slot-nightmare | nightmare | 240 | zero_sector | - | WERT=decks.zero_sector.mods.slots:-1
+fin-cursed-arcade | arcade | 480 | cursed | - |
+fin-zero-arcade | arcade | 480 | zero_sector | - |
+fin-cursed-nightmare | nightmare | 320 | cursed | - |
+fin-zero-nightmare | nightmare | 320 | zero_sector | - |
+fin-endlos-cassette | cassette | 480 | - | - | ENDLOS=60
+fin-endlos-arcade | arcade | 480 | - | - | ENDLOS=60
+fin-endlos-nightmare | nightmare | 480 | - | - | ENDLOS=60

@@ -33,8 +33,8 @@
   {"id": "legend", "v": 0.5, "de": "Eine legendäre Anomalie zum <c>halben Preis</> im nächsten Shop", "en": "A legendary anomaly at <c>half price</> in the next shop"},
   {"id": "global", "v": 1.15, "de": "Dauerhaft <x>×{v} Multiplikator</>", "en": "<x>×{v} multiplier</> for the rest of the run"}
  ],
- "growth": 0.235,
- "accel": 0.006,
+ "growth": 0.17,
+ "accel": 0.003,
  "legend_chance": 0.05,
  "legend_endless": 0.15,
  "legend_from": 3

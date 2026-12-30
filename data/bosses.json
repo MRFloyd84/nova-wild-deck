@@ -30,7 +30,7 @@
 {"id": "machine", "min": 8, "secret": true, "rules": {"target": [0.3, 0.35, 0.4], "overheat": [0.7, 0.65, 0.6], "stasis": 1, "rising": [0.05, 0.06, 0.08]}, "art": "b_machine", "de": "The Machine", "en": "The Machine", "cond": ["secrets", 1], "hint": ["Bezwinge einen anderen Verborgenen und erreiche im selben Durchlauf Sektor 8.", "Beat another hidden one and reach sector 8 in the same run."]},
 {"id": "observer", "min": 9, "endless": true, "rules": {"observe": [0.45, 1.25]}, "art": "b_observer", "de": "The Observer", "en": "The Observer"},
 {"id": "archivist", "min": 9, "endless": true, "rules": {"confiscate": [0.25, 0.3, 0.35]}, "art": "b_archivist", "de": "The Archivist", "en": "The Archivist"},
-{"id": "reflection", "min": 11, "endless": true, "rules": {"reflect": [0.04, 0.05, 0.06], "hands": [-1, -1, -1]}, "art": "b_reflection", "de": "The Reflection", "en": "The Reflection"},
+{"id": "reflection", "min": 11, "endless": true, "rules": {"reflect": [0.05, 0.06, 0.07]}, "art": "b_reflection", "de": "The Reflection", "en": "The Reflection"},
 {"id": "broken_system", "min": 13, "endless": true, "rules": {"rotate": [["swap_base", 1], ["zero_signal", 3], ["halve_base", 0.5], ["reverse", 0.5]]}, "art": "b_broken_system", "de": "The Broken System", "en": "The Broken System"},
 {"id": "abyss", "min": 16, "endless": true, "rules": {"depth": [["blue_screen", 1], ["debuff_face", 1], ["halve_base", 0.4]], "cap": 0.4}, "art": "b_abyss", "de": "The Abyss", "en": "The Abyss"}
 ]

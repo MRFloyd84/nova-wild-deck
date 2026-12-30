@@ -2059,7 +2059,7 @@ func test_effektketten_zufall() -> void:
 
 func test_startdecks_060() -> void:
 	var r := RunState.create("cursed", "FLUCH")
-	eq(r.anomalies[0].id, "blood_circuit", "Fluch zu Beginn")
+	eq(r.anomalies[0].id, "vampire_tape", "Fluch zu Beginn")
 	r.phase = "shop"
 	eq(Shop.sell_anomaly(r, r.anomalies[0].uid).err, "bound", "Flüche sind gebunden")
 	Shop.stock(r, true)
@@ -2235,11 +2235,10 @@ func test_endlosbosse() -> void:
 	eq(r.draw.size() + r.hand.size(), 52 - 13, "Ein Viertel eingezogen")
 	ok(not (r.draw + r.hand).any(func(i): return r.cards[i].r == 14), "Die besten fehlen")
 	r = boss_run("reflection", ["cosmic_eye", "doppelganger", "background_noise"])
-	eq(r.hands_left, 3, "Eine Hand weniger")
 	r.hand = [r.add_card(13, 0).id, r.add_card(13, 1).id]
 	r.target = [1.0, 6]
 	var res := r.play(r.hand.duplicate())
-	eq(BigNumber.from_array(r.target).to_float(), 1080000.0, "Zwei Wiederholungen: Ziel +8 %")
+	eq(BigNumber.from_array(r.target).to_float(), 1100000.0, "Zwei Wiederholungen: Ziel +10 %")
 	ok(not res.events.any(func(e): return e.get("src", "") == "a:%d" % r.anomalies[1].uid), "Kopierer wirkungslos")
 	r = boss_run("broken_system")
 	r.hand = [r.add_card(13, 0).id, r.add_card(13, 1).id]
