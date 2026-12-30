@@ -1,0 +1,23 @@
+# Name | Stufe | Anzahl | Deck (-, alt oder Kennung) | Stand (- oder Commit) | Umgebung (A=1;B=2)
+alt-cassette | cassette | 600 | alt | 04fee52 |
+alt-arcade | arcade | 600 | alt | 04fee52 |
+alt-vhs | vhs | 600 | alt | 04fee52 |
+alt-overdrive | overdrive | 600 | alt | 04fee52 |
+alt-nightmare | nightmare | 600 | alt | 04fee52 |
+alt-blackout | blackout | 600 | alt | 04fee52 |
+alt-singularity | singularity | 600 | alt | 04fee52 |
+alt-failure | failure | 600 | alt | 04fee52 |
+neu-cassette | cassette | 800 | alt | - |
+neu-arcade | arcade | 800 | alt | - |
+neu-vhs | vhs | 800 | alt | - |
+neu-overdrive | overdrive | 800 | alt | - |
+neu-nightmare | nightmare | 800 | alt | - |
+neu-blackout | blackout | 800 | alt | - |
+neu-singularity | singularity | 800 | alt | - |
+neu-failure | failure | 800 | alt | - |
+endlos-cassette | cassette | 600 | - | - | ENDLOS=60
+endlos-arcade | arcade | 600 | - | - | ENDLOS=60
+deck-cursed | arcade | 320 | cursed | - |
+deck-glitch | arcade | 320 | glitch | - |
+deck-zero_sector | arcade | 320 | zero_sector | - |
+stile | arcade | 900 | - | - | STILE=pairs,flush,house,cursed,legend,destroy,variety,fusion

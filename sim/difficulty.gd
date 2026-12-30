@@ -2,6 +2,10 @@ extends SceneTree
 ## Misst Gewinnquoten je Schwierigkeitsgrad mit dem kompetenten Bot.
 ## Aufruf: godot --headless --path . -s sim/difficulty.gd -- <Stufe|alt> <Anzahl> <Startnummer> <Ausgabe.json> [Deck]
 
+## "alt" als Deck: nur die Startdecks aus 0.5.1, für den Vergleich beider Versionen
+const NEW_DECKS := ["cursed", "glitch", "zero_sector"]
+
+
 func _init() -> void:
 	Content.load_all()
 	Expert.without = OS.get_environment("OHNE").split(",", false)
@@ -14,7 +18,7 @@ func _init() -> void:
 	var n := int(a[1])
 	var start := int(a[2])
 	var out := {"diff": d, "runs": []}
-	var decks: Array = Content.decks.keys() if a.size() < 5 else [a[4]]
+	var decks: Array = Content.decks.keys() if a.size() < 5 or a[4] == "-" else Content.decks.keys().filter(func(x): return not x in NEW_DECKS) if a[4] == "alt" else [a[4]]
 	var t0 := Time.get_ticks_msec()
 	for i in range(start, start + n):
 		var styles: Array = OS.get_environment("STILE").split(",") if OS.has_environment("STILE") else ["balanced", "economy", "mult", "resonance", "deck"]
