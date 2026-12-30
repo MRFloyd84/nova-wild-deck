@@ -267,7 +267,7 @@ func test_grundwertung() -> void:
 	r.levels.pair = 3
 	near(total(r), (10 + 30 + 22) * 4, "Stufe 3")
 	r = setup("As Ad", ["background_noise", "supernova"])
-	near(total(r), ((32 + 24) * 2) * (2 + 5 + 10), "Reihenfolge links nach rechts")
+	near(total(r), ((32 + 24) * 2) * (2 + 5 + 8), "Reihenfolge links nach rechts")
 	r = setup("As Ad", ["binary_star", "tetrahedron"])
 	near(total(r), 32 * 11, "Bedingung nicht erfüllt")
 
@@ -317,19 +317,19 @@ func test_modifikationen() -> void:
 ## Jede Anomalie: definierter Aufbau, erwarteter Wert.
 func test_anomalien_werte() -> void:
 	var exp := {
-		"quantum_core": ["7h", (5 + 7 + 49) * 8], "background_noise": ["Kh", 15 * 6], "regolith": ["Kh", 70],
+		"quantum_core": ["7h", (5 + 7 + 49) * 8], "background_noise": ["Kh", 15 * 6], "regolith": ["Kh", 60],
 		"binary_star": ["As Ad", 32 * 11], "three_body": ["2s 2d 2h", 36 * 18], "string_of_pearls": ["2s 3d 4h 5c 6h", 110 * 18],
 		"monochrome": ["2h 5h 9h Jh Kh", 141 * 14], "redshift": ["Kh", 15 * 4], "moss_moon": ["Kc", 39], "night_side": ["Ks", 26 * 2.5],
 		"lower_deck": ["4h", 25 * 3], "lone_planet": ["Kh", 95 * 15], "free_ticket": ["Kh", 35], "flotsam": ["Kh", 60],
 		"protocol_chief": ["Kh", 15 * 5], "prime_sieve": ["5h", 10 * 6], "parity_check": ["9h 9s", floorf(28 * 2 * 1.7)],
 		"golden_ratio": ["8h 8s 5h 5s", (20 + 26) * 15], "entropy": ["Kh", 15 * 3], "outsider": ["Kh", 27],
-		"symbiosis": ["Kh", 60], "last_reserve": ["Kh", 15], "cold_start": ["Kh", 27], "salvage_team": ["Kh", 15],
-		"unstable_core": ["Kh", 33], "double_helix": ["8h 8s 5h 5s", 46 * 6], "discipline": ["Kh", 45], "star_chart": ["Kh", 60],
+		"symbiosis": ["Kh", 45], "last_reserve": ["Kh", 15], "cold_start": ["Kh", 27], "salvage_team": ["Kh", 15],
+		"unstable_core": ["Kh", 33], "double_helix": ["8h 8s 5h 5s", 46 * 6], "discipline": ["Kh", 37], "star_chart": ["Kh", 60],
 		"overpopulation": ["Kh", 15 * 7], "tetrahedron": ["8h 8s 5h 5s", floorf(46 * 3.6)], "time_paradox": ["Kh", 25],
-		"archive": ["Kh", 18], "dyson_sphere": ["Kh", floorf(15 * 4.5)], "chain_reaction": ["As Ad", 32 * 3.5],
+		"archive": ["Kh", 17], "dyson_sphere": ["Kh", floorf(15 * 3.4)], "chain_reaction": ["As Ad", 32 * 3.5],
 		"scavenger": ["Kh", 18], "zero_point": ["Kh", 18], "solar_wind": ["Kh", 25], "small_moons": ["4h", 13],
-		"black_hole": ["Kh", 22], "supernova": ["Kh", 30 * 11], "singularity": ["Kh", 30], "cosmic_eye": ["Kh", 25],
-		"big_bang": ["Kh", 60], "world_weaver": ["Kh", 22], "economy_flame": ["Kh", 15 + 4 * 30]}
+		"black_hole": ["Kh", 22], "supernova": ["Kh", 30 * 9], "singularity": ["Kh", 30], "cosmic_eye": ["Kh", 25],
+		"big_bang": ["Kh", 60], "world_weaver": ["Kh", 22], "economy_flame": ["Kh", 15 + 4 * 18]}
 	for a in exp:
 		var r := setup(exp[a][0], [a])
 		if a == "vacuum_chamber": r.extra = {}
@@ -342,7 +342,7 @@ func test_anomalien_werte() -> void:
 	near(total(r, 1), floorf(15 * 1.3), "royal_guard")
 	r = setup("Kh", ["ballast"])
 	r.discard(r.hand.slice(0, 1))
-	eq(r.anomalies[0].n, 2.5, "ballast wächst")
+	eq(r.anomalies[0].n, 1.5, "ballast wächst")
 	r = setup("Kh", ["shredder"])
 	var n := r.cards.size()
 	r.discard(r.hand.slice(0, 1))
@@ -358,11 +358,11 @@ func test_anomalien_werte() -> void:
 	near(r.anomalies[0].n, 0.4, "black_hole wächst")
 	r = setup("Kh", ["scavenger", "regolith"])
 	Shop.sell_anomaly(r, r.anomalies[1].uid)
-	near(r.anomalies[0].n, 0.35, "scavenger wächst")
+	near(r.anomalies[0].n, 0.25, "scavenger wächst")
 	r = setup("Kh Kh", ["star_chart"])
 	r.gain_consumable("evo_pair")
 	Items.use(r, 0)
-	eq(r.anomalies[0].n, 4.0, "star_chart wächst")
+	eq(r.anomalies[0].n, 3.0, "star_chart wächst")
 	eq(r.levels.pair, 2, "Evolution wirkt")
 	r = setup("Kd", ["amber_light", "probability_field"], {"money": 0})
 	total(r)
@@ -408,7 +408,7 @@ func test_doppelgaenger() -> void:
 	near(total(setup("As Ad", ["doppelganger", "doppelganger", "binary_star"])), 32 * 29, "Kette")
 	var r := setup("Kh", ["doppelganger", "discipline"])
 	total(r)
-	eq(r.anomalies[1].n, 2.0, "Wachstum wird nicht doppelt ausgelöst")
+	eq(r.anomalies[1].n, 1.5, "Wachstum wird nicht doppelt ausgelöst")
 
 
 func test_resonanzen() -> void:
@@ -426,11 +426,11 @@ func test_resonanzen() -> void:
 	r = setup("Kh", ["time_paradox", "star_chart"])
 	r.gain_consumable("evo_pair")
 	Items.use(r, 0)
-	eq(r.anomalies[1].n, 8.0, "Epoche verdoppelt Wachstum")
+	eq(r.anomalies[1].n, 6.0, "Epoche verdoppelt Wachstum")
 	r = setup("2h 5h 9h Jh Kd", ["quantum_core", "lower_deck"])
 	near(total(r), (5 + 10) * 1, "Kristallgitter braucht fünf gewertete Karten")
 	r = setup("2h 5h 9h Jh Kh", ["regolith", "protocol_chief"])
-	near(total(r), (71 + 55) * (4 + 8 + 10), "Kristallgitter")
+	near(total(r), (71 + 45) * (4 + 8 + 10), "Kristallgitter")
 	r = setup("Kh", ["background_noise", "cold_start"])
 	near(total(r), floorf(15 * (1 + 5 + 14) * 1.8), "Taktung wirkt zwischen den Nachbarn")
 	r = setup("Kh 2s", ["parity_check", "binary_star"])
@@ -454,54 +454,351 @@ func test_resonanzen() -> void:
 	near(total(r), (15 + 24) * 4 * 2.5, "Weltenweber verdoppelt Fusion")
 
 
-func test_bosse() -> void:
-	var mk := func(b: String, hand_text: String, anoms := []) -> RunState:
-		var r := setup(hand_text, anoms)
-		r.stage = 2
-		r.bosses = {"id": b, "suit": 1, "hand": "pair"}
-		return r
-	near(total(mk.call("silence", "Kh Ks")), (10 + 10) * 2, "Stille: Herz zählt nicht")
-	near(total(mk.call("blind", "Kh")), 5, "Blende")
-	near(total(mk.call("censor", "Kh Ks")), 0, "Zensor")
-	near(total(mk.call("void", "Kh Ks")), 0, "Leere, erste Hand")
-	var r: RunState = mk.call("void", "Kh Ks")
+## Boss-Runde mit festen Regeln.
+func boss(rules: Dictionary, hand_text: String, anoms := [], more := {}) -> RunState:
+	var r := setup(hand_text, anoms)
+	r.stage = 2
+	r.bosses = {"id": "silence", "suit": 1, "hand": "pair", "uid": -1, "group": "high", "rules": rules}
+	r.bosses.merge(more, true)
+	return r
+
+
+func test_boss_regeln() -> void:
+	near(total(boss({"debuff_suit": 1}, "Kh Ks")), (10 + 10) * 2, "Stille: Herz zählt nicht")
+	near(total(boss({"debuff_face": 1}, "Kh")), 5, "Blende")
+	near(total(boss({"ban_hand": 1}, "Kh Ks")), 0, "Zensor")
+	near(total(boss({"first_zero": 1}, "Kh Ks")), 0, "Leere, erste Hand")
+	var r := boss({"first_zero": 1}, "Kh Ks")
 	r.hands_used = 1
 	near(total(r), 60, "Leere, zweite Hand")
-	r = mk.call("paradox", "Kh Ks 9d 9c")
+	r = boss({"unique": 1}, "Kh Ks 9d 9c")
 	near(total(r, 2), 60, "Paradoxon, erstes Paar")
 	r.hand = [r.add_card(9, 0).id, r.add_card(9, 1).id]
 	near(total(r, 2), 0, "Paradoxon, zweites Paar")
-	near(total(mk.call("pulsar", "Kh Ks")), floorf(30 * 2 * 0.6), "Pulsar")
-	near(total(mk.call("damper", "Kh Ks")), 25, "Dämpfer")
-	near(total(mk.call("mirror", "Kh Ks")), 40, "Spiegel")
-	near(total(mk.call("mirror", "Kh", ["supernova", "regolith"])), (10 + 12 + 55) * 2 * 11, "Spiegel dreht Anomalien um")
-	r = mk.call("toll", "Kh Ks")
+	near(total(boss({"pulse": [0.6, 1.4]}, "Kh Ks")), 36, "Pulsar")
+	near(total(boss({"halve_base": 0.5}, "Kh Ks")), 25, "Dämpfer")
+	near(total(boss({"reverse": 0.5}, "Kh Ks")), 40, "Spiegel")
+	near(total(boss({"reverse": 0.5}, "Kh", ["supernova", "regolith"])), (10 + 12 + 45) * 2 * 9, "Spiegel dreht Anomalien um")
+	r = boss({"toll": 1}, "Kh Ks")
 	r.money = 1
 	total(r)
 	eq(r.money, 0, "Zoll wird nie negativ")
-	r = mk.call("timekeeper", "Kh Ks")
+	r = boss({"tax_discard": 1}, "Kh Ks")
 	var d := r.discards_left
 	total(r)
 	eq(r.discards_left, d - 1, "Zeitwächter")
-	r = mk.call("rising", "Kh Ks")
+	r = boss({"rising": 0.12}, "Kh Ks")
 	r.target = [1.0, 3]
 	total(r)
 	near(BigNumber.from_array(r.target).to_float(), 1120, "Ereignisdruck")
-	r = mk.call("magnet", "Kh Ks")
-	eq(r.hand_size(), 6, "Magnet")
-	r = mk.call("stasis", "Kh", ["background_noise", "regolith"])
+	eq(boss({"hand_size": -2}, "Kh").hand_size(), 6, "Magnet")
+	r = boss({"stasis": 1}, "Kh", ["background_noise", "regolith"])
 	r.stasis_uid = r.anomalies[0].uid
-	near(total(r), 70, "Stasis schaltet Anomalie ab")
-	for b in Content.bosses:
-		r = RunState.create("standard", "BOSS" + b)
-		r.stage = 2
-		r.bosses = {"id": b, "suit": 2, "hand": "pair"}
-		r.start_round()
-		ok(r.hand.size() >= 5 and r.hands_left >= 1, b + ": Runde ist spielbar")
-		if b == "warden": eq(r.hands_left, 3, "Wächter")
-		if b == "collapse": ok(r.draw.size() + r.hand.size() < 40, "Kollaps")
-		r.boss_null = true
-		eq(r.boss(), {}, "Regelbruch hebt Regel auf")
+	near(total(r), 60, "Stasis schaltet Anomalie ab")
+
+
+func test_neue_bosse() -> void:
+	var r := boss({"sys_failure": 1}, "Kh", ["background_noise", "regolith"])
+	r.phase = "briefing"
+	r.prepare_boss()
+	ok(r.anomaly_index(r.bosses.uid) >= 0, "System Failure zeigt sein Ziel vorher")
+	var u: int = r.bosses.uid
+	r.prepare_boss()
+	eq(r.bosses.uid, u, "Ziel bleibt fest")
+	r.phase = "round"
+	r.bosses.uid = r.anomalies[1].uid
+	near(total(r), 15 * 6, "System Failure")
+	near(total(boss({"corrupted": 1}, "Kh", ["protocol_chief"])), 10, "Corrupted Data: halbe Punkte, kein Effekt")
+	near(total(boss({"corrupted": 1}, "9h 9s", ["background_noise"])), 28 * 7, "Corrupted Data trifft nur die Gruppe")
+	r = boss({"overheat": 0.5}, "Kh Ks 9d 9c")
+	near(total(r, 2), 60, "Overheat, erste Hand")
+	r.hand = [r.add_card(9, 0).id, r.add_card(9, 1).id]
+	near(total(r, 2), 28, "Overheat, Wiederholung")
+	r = boss({"leak": 5}, "Kh")
+	var seen := []
+	for i in 6:
+		r.hands_used = i
+		seen.append(r.hand_size())
+	eq(seen, [8, 7, 6, 5, 5, 5], "Memory Leak mit Untergrenze")
+	near(total(boss({"virus": 0.75}, "Kh Ks")), 45, "Virus 1984")
+	r = boss({"blue_screen": 1}, "Kh", ["quantum_core", "redshift", "regolith"])
+	eq(Resonance.links(r)[0], "", "Blue Screen kappt erste Verbindung")
+	eq(Resonance.links(r)[1], "fusion", "Blue Screen lässt zweite stehen")
+	r = RunState.create("standard", "BLACK")
+	r.stage = 2
+	r.bosses = {"id": "black_screen", "suit": 0, "hand": "pair", "uid": -1, "group": "low", "rules": {"black_screen": 1}}
+	r.start_round()
+	eq(r.hidden.size(), 0, "Black Screen: Starthand offen")
+	r.discard(r.hand.slice(0, 3))
+	eq(r.hidden.size(), 3, "Black Screen: nachgezogene Karten verdeckt")
+	r.play(r.hidden.slice(0, 2))
+	ok(r.hidden.all(func(i): return i in r.hand), "Verdeckte Karten sind Handkarten")
+
+
+## Jeder Boss auf jeder Stufe: spielbar, beschrieben, Regel aufhebbar.
+func test_bosse_auf_allen_stufen() -> void:
+	for lang in ["de", "en"]:
+		Meta.settings.lang = lang
+		for df in Content.difficulties:
+			for b in Content.bosses:
+				for k in 3:
+					var r := RunState.create("standard", "B%d" % k, df)
+					r.gain_anomaly("regolith")
+					r.stage = 2
+					r.bosses.id = b
+					r.bosses.rules = r._boss_rules(Content.bosses[b])
+					if Content.bosses[b].has("combos"): eq(r.bosses.rules.size(), Content.difficulties[df].protocol, "Final Protocol kombiniert")
+					for q in r.bosses.rules: ok(Content.rules.has(q), "Regeltext " + q)
+					r.prepare_boss()
+					var t := T.boss_desc(Content.bosses[b], r)
+					ok(t.length() > 10 and not t.contains("{"), "%s/%s: %s" % [b, df, t])
+					ok(not (r.bosses.rules.has("first_zero") and r.stat("hands") + int(r.bosses.rules.get("hands", 0)) < 3), "Leere lässt genug Hände")
+					r.start_round()
+					ok(r.hand.size() >= 4 and r.hands_left >= 2, "%s/%s ist spielbar" % [b, df])
+					r.boss_null = true
+					ok(not r.has_rule(r.bosses.rules.keys()[0]), "Regelbruch")
+	Meta.settings.lang = "de"
+
+
+func test_retro_anomalien() -> void:
+	near(total(setup("Kh", ["turbo_button"])), 18, "turbo_button")
+	var r := setup("Kh", ["turbo_button"], {"round_scored": 5})
+	near(total(r), 15, "turbo_button verbraucht")
+	near(total(setup("Kh", ["insert_coin"])), 15 * 17, "insert_coin")
+	r = setup("Kh", ["insert_coin"])
+	var m := r.money
+	total(r)
+	eq(r.money, m - 1, "insert_coin kostet 1 Lumen")
+	near(total(setup("Kh", ["insert_coin"], {"money": 0})), 15, "insert_coin ohne Lumen")
+	near(total(setup("6h", ["eight_bit"])), 11 * 7, "eight_bit")
+	near(total(setup("Kh", ["overclock"])), floorf(15 * 2.6), "overclock kalt")
+	near(total(setup("Kh", ["overclock"], {"hands_used": 2})), floorf(15 * 1.6), "overclock heiß")
+	near(total(setup("Kh", ["analog_signal"])), 15 * 5, "analog_signal allein")
+	r = setup("Kh", ["analog_signal", "insert_coin"])
+	r.rng.state.effect = 1
+	var amp := Scoring._amps(r)
+	eq(amp[r.anomalies[1].uid], 1.5, "analog_signal verstärkt Nachbarn")
+	near(total(setup("Kh", ["overclock", "analog_signal"])), floorf(15 * (1 + 0) * 3.4 + 15 * 4), "analog_signal verstärkt ×-Effekt")
+	r = setup("Kh 9s 8s", ["floppy_disk"])
+	near(total(r, 1), 15, "floppy_disk leer")
+	near(r.anomalies[0].mem, 6, "floppy_disk speichert 40 %")
+	r.hand = [r.add_card(13, 1).id]
+	near(total(r, 1), 21, "floppy_disk gibt zurück")
+	r.phase = "briefing"
+	r.start_round()
+	eq(r.anomalies[0].mem, 0.0, "floppy_disk löscht zur nächsten Runde")
+	r = setup("Kh", ["high_score"])
+	near(total(r), floorf(15 * 1.3), "high_score")
+	near(r.anomalies[0].n, 0.07, "high_score wächst beim Rekord")
+	r.hand = [r.add_card(2, 1).id]
+	total(r)
+	near(r.anomalies[0].n, 0.07, "high_score wächst nicht ohne Rekord")
+	r = setup("Kh 9s 8s 7d 2c", ["rewind"])
+	var d := r.discards_left
+	r.discard(r.hand.slice(0, 3))
+	eq(r.discards_left, d, "rewind: erster Abwurf frei")
+	r.discard(r.hand.slice(0, 3))
+	eq(r.discards_left, d - 1, "rewind: nur der erste")
+	r = setup("Kh 9s 8s 7d 2c", ["rewind"])
+	r.discard(r.hand.slice(0, 4))
+	eq(r.discards_left, d - 1, "rewind: höchstens 3 Karten")
+	r = setup("Kh Ks", ["synthesizer"], {"last_hand": "flush"})
+	near(total(r), 30 * 5, "synthesizer wächst bei Wechsel")
+	r.hand = [r.add_card(9, 0).id, r.add_card(9, 1).id]
+	near(total(r), 28 * 2, "synthesizer fällt bei Wiederholung zurück")
+	r = setup("Kh Ks", ["cassette_loop"], {"last_hand": "pair"})
+	near(total(r), 50 * 2, "cassette_loop")
+	near(total(setup("Kh Ks", ["cassette_loop"], {"last_hand": "flush"})), 60, "cassette_loop ohne Wiederholung")
+	r = setup("Kh Ks", ["vhs_archive"])
+	near(total(r), 30 * 4, "vhs_archive erste Hand")
+	r.hand = [r.add_card(9, 0).id]
+	total(r)
+	near(r.anomalies[0].n, 3, "vhs_archive wächst ab der zweiten Hand")
+	var win := {"target": [1.0, 0]}
+	r = setup("Kh", ["arcade_master"], win.merged({"hands_left": 3}))
+	total(r)
+	near(r.anomalies[0].n, 0.15, "arcade_master")
+	r = setup("Kh", ["arcade_master"], win.merged({"hands_left": 2}))
+	total(r)
+	eq(r.anomalies[0].n, 0.0, "arcade_master braucht zwei übrige Hände")
+	r = setup("Kh", ["midnight_driver"], win)
+	total(r)
+	near(r.anomalies[0].n, 2.5, "midnight_driver")
+	r = setup("Kh", ["midnight_driver"], win.merged({"hands_left": 1}))
+	r.anomalies[0].n = 9.0
+	total(r)
+	eq(r.anomalies[0].n, 0.0, "midnight_driver beginnt von vorn")
+	var res := {}
+	for i in 60:
+		r = setup("Kh", ["glitch"])
+		r.rng.state.effect = i * 7919
+		var v := roundf(total(r))
+		res[v] = true
+		ok(v in [30.0, 315.0, 115.0, 15.0, 10.0], "glitch-Ergebnis %s" % v)
+	eq(res.size(), 5, "glitch: alle fünf Ergebnisse kommen vor")
+	r = setup("Kh", ["ghost_machine", "background_noise", "regolith", "three_body"])
+	near(total(r), (60 + 12) * 6.5, "ghost_machine ohne Geister")
+	r = setup("Kh", ["ghost_machine", "background_noise", "regolith", "three_body"])
+	for i in 3: Shop.sell_anomaly(r, r.anomalies[1].uid)
+	eq(r.anomalies[0].ghosts.map(func(g): return g.id), ["regolith", "three_body"], "ghost_machine merkt sich zwei")
+	near(total(r), floorf(60 * 1.5), "ghost_machine wertet Geister")
+
+
+func test_schwierigkeit() -> void:
+	var last := BigNumber.of(0)
+	eq(Content.difficulties.size(), 8, "Acht Stufen")
+	for d in Content.difficulties:
+		var r := RunState.create("standard", "DIFF", d)
+		eq(r.difficulty, d, "Stufe übernommen")
+		for lang in ["de", "en"]:
+			Meta.settings.lang = lang
+			ok(T.diff_rules(Content.difficulties[d]).length() > 20, "Beschreibung " + d)
+		ok(r.stat("hands") >= 3 and r.hand_size() >= 6 and r.money >= 0, "Startwerte " + d)
+		var t := RunState.create("standard", "DIFF", d).target_for(8, 2)
+		ok(t.cmp(BigNumber.of(1000)) > 0, "Ziel " + d)
+		for s in range(1, 9): ok(r.target_for(s, 1).cmp(r.target_for(s, 0)) > 0 and r.target_for(s + 1, 0).cmp(r.target_for(s, 0)) > 0, "Ziele steigen")
+	Meta.settings.lang = "de"
+	ok(RunState.create("standard", "X", "vhs").target_for(8, 0).cmp(RunState.create("standard", "X", "arcade").target_for(8, 0)) > 0, "VHS steiler als Arcade")
+	eq(RunState.create("standard", "X", "quatsch").difficulty, "arcade", "Unbekannte Stufe wird Arcade")
+	last = last
+
+
+func test_wirtschaft() -> void:
+	var r := RunState.create("standard", "GELD")
+	r.phase = "shop"
+	var p1 := Shop.price(r, 10)
+	r.sector = 7
+	ok(Shop.price(r, 10) > p1, "Preise steigen mit dem Sektor")
+	var costs := []
+	r.money = 999
+	for i in 5:
+		costs.append(r.reroll_cost())
+		Shop.reroll(r)
+	eq(costs, [4, 5, 7, 10, 14], "Auswürfeln wird immer teurer")
+	r = setup("Kh Kh Kh Kh Kh", ["cosmic_eye"], {"money": 0})
+	for id in r.hand: r.cards[id].trait = "lucrative"
+	for id in r.hand: r.cards[id].seal = "time"
+	total(r)
+	eq(r.money, int(Content.balance.round_income_cap), "Einnahmen aus Wertungen sind gedeckelt")
+	# Termingeschäft
+	r = setup("Kh", [], {"target": [1.0, 0], "money": 0})
+	r.contracts = [{"id": "futures", "left": 1}]
+	total(r)
+	eq(r.reward.contracts, int(Content.invest.futures.pay), "Termingeschäft zahlt aus")
+	r = setup("Kh", [], {"target": [1.0, 0], "money": 0, "hands_left": 1})
+	r.contracts = [{"id": "futures", "left": 1}]
+	total(r)
+	eq(r.reward.contracts, 0, "Termingeschäft verfällt")
+	# Kredit
+	r = RunState.create("standard", "KREDIT")
+	r.phase = "shop"
+	r.money = 0
+	r.shop_items = [{"kind": "invest", "id": "loan", "price": 0, "sold": false}]
+	ok(Shop.buy(r, 0).ok, "Kredit")
+	eq(r.money, int(Content.invest.loan.pay), "Kredit zahlt sofort")
+	r.gain_anomaly("regolith")
+	r.gain_anomaly("echo")
+	for i in 3:
+		r.money = 0
+		r.phase = "round"
+		r.hands_left = 0
+		r._win_round([])
+		if i < 2: ok(r.news.is_empty(), "Kredit läuft noch")
+		r.reward.merge({"base": 0, "interest": 0}, true)
+		r.collect_reward()
+	eq(r.anomalies.size(), 1, "Pfändung bei fehlendem Geld")
+	eq(r.anomalies[0].id, "regolith", "Die wertvollste geht")
+	eq(r.money, 0, "Kein negatives Guthaben")
+	var got := {}
+	for i in 40:
+		r = RunState.create("standard", "BOX%d" % i)
+		r.phase = "shop"
+		r.money = 50
+		r.shop_items = [{"kind": "invest", "id": "blackbox", "price": 6, "sold": false}]
+		got[Shop.buy(r, 0).result == "empty"] = true
+	eq(got.size(), 2, "Black Box: beides kommt vor")
+	r = RunState.create("standard", "UNTERHALT", "nightmare")
+	for i in 5: r.gain_anomaly(Content.anomaly_order[i])
+	r.phase = "round"
+	r._win_round([])
+	eq(r.reward.upkeep, 1, "Unterhalt ab der fünften Anomalie")
+
+
+func test_herausforderungen() -> void:
+	var r := RunState.create("standard", "ZIEL", "overdrive")
+	eq(Challenges.fresh(r, []), [], "Zu Beginn nichts erreicht")
+	r.phase = "won"
+	r.track = {"max_r": 1, "rerolls": 0, "discards": 12, "low": 70, "scored": 100, "classes": ["time", "void"]}
+	for h in r.plays: r.plays[h] = 1
+	r.stats.bosses = ["virus", "leak", "final_protocol"]
+	while r.cards.size() > 30: r.cards.erase(r.cards.keys()[0])
+	var f := Challenges.fresh(r, [])
+	for c in ["first_win", "no_rare", "thin_deck", "no_reroll", "low_cards", "combos", "few_discards", "one_class", "boss_hunter", "overdrive"]: ok(c in f, "erreicht: " + c)
+	for c in ["nightmare", "failure", "endless12", "million"]: ok(not c in f, "nicht erreicht: " + c)
+	eq(Challenges.fresh(r, f), [], "Nur einmal")
+	r.difficulty = "cassette"
+	ok(not "first_win" in Challenges.fresh(r, []), "Cassette zählt nicht als erster Sieg")
+	Meta.done = []
+	ok(not Unlocks.has_deck("neon"), "Neondeck gesperrt")
+	Meta.done = ["combos"]
+	ok(Unlocks.has_deck("neon") and Unlocks.has_deck("standard"), "Neondeck frei")
+	for c in Content.challenges:
+		ok(T.reward(c.reward).length() > 5, "Belohnungstext " + c.id)
+		var q: PackedStringArray = c.reward.split(":")
+		match q[0]:
+			"deck": ok(Content.decks.has(q[1]), "Deck vorhanden")
+			"back": ok(ResourceLoader.exists("res://assets/art/back_%s.png" % q[1]), "Rückseite vorhanden")
+			"bg": ok(q[1] in Backdrop.SCENES, "Hintergrund vorhanden")
+			"track": ok(Sound.TRACKS.has(q[1]), "Musik vorhanden")
+	Meta.done = []
+
+
+func test_ressourcen_vollstaendig() -> void:
+	for id in Sound.TRACKS:
+		var d: Dictionary = Sound.TRACKS[id]
+		var n := -1.0
+		for k in (Sound.STEMS if d.has("stems") else [""]):
+			var p := "res://assets/audio/music/%s%s.ogg" % [id, "_" + k if k != "" else ""]
+			ok(ResourceLoader.exists(p), p)
+			var l: float = load(p).get_length()
+			ok(l > 50.0, "%s ist lang genug (%.0f s)" % [p, l])
+			ok(n < 0.0 or absf(n - l) < 0.03, "Ebenen gleich lang: " + p)
+			n = l
+	for a in Content.anomalies:
+		ok(ResourceLoader.exists("res://assets/art/an_%s.png" % a), "Bild " + a)
+		for lang in ["de", "en"]:
+			Meta.settings.lang = lang
+			ok(not T.desc(Content.anomalies[a]).contains("{"), "Text " + a)
+	Meta.settings.lang = "de"
+	for b in Content.bosses: ok(ResourceLoader.exists("res://assets/art/boss_%s.png" % b), "Bild " + b)
+	for b in Backdrop.SCENES: ok(ResourceLoader.exists("res://assets/shaders/bg_%s.gdshader" % b), "Shader " + b)
+	for k in SettingsScreen.PROFILES: eq(SettingsScreen.PROFILES[k][1].size(), SettingsScreen.FX.size(), "Profil " + k)
+
+
+## Spielstände, die mit der echten Version 0.3.0 geschrieben wurden.
+func test_alte_spielstaende() -> void:
+	var old := SaveStore.dir
+	SaveStore.dir = "res://tests/fixtures/"
+	var r := RunState.from_dict(SaveStore.read("run_runde_030.sav"))
+	ok(r != null, "Laufende Runde ladbar")
+	eq(r.difficulty, "cassette", "Alter Durchlauf behält leichtes Niveau")
+	eq(r.anomalies.size(), 2, "Anomalien erhalten")
+	ok(r.bosses.has("rules"), "Boss-Regeln ergänzt")
+	ok(r.play(r.hand.slice(0, 2)).ok, "Weiterspielbar")
+	var q := RunState.from_dict(SaveStore.read("run_shop_030.sav"))
+	eq(q.phase, "shop", "Shop ladbar")
+	ok(Shop.reroll(q).ok or q.money < q.reroll_cost(), "Shop bedienbar")
+	ok(q.leave_shop().ok and q.start_round().ok, "Nächste Runde startet")
+	q.phase = "won"
+	ok(not "no_rare" in Challenges.fresh(q, []) and not "few_discards" in Challenges.fresh(q, []), "Alte Durchläufe erfüllen nichts rückwirkend")
+	var keep := [Meta.settings.duplicate(true), Meta.stats.duplicate(true), Meta.history.duplicate(true)]
+	Meta._absorb(SaveStore.read("meta_030.sav"))
+	eq([Meta.stats.started, Meta.stats.won, Meta.settings.speed, Meta.history.size()], [9, 2, 2.0, 1], "Statistik und Einstellungen erhalten")
+	eq(Meta.settings.profile, "classic", "Neue Einstellungen haben Vorgaben")
+	Meta.settings = keep[0]
+	Meta.stats = keep[1]
+	Meta.history = keep[2]
+	SaveStore.dir = old
 
 
 # ------------------------------------------------------------ Shop und Verbrauchskarten
@@ -671,17 +968,30 @@ func test_vorschau_ohne_nebenwirkung() -> void:
 	var r := setup("Kh Ks 7d 7c", ["quantum_core", "discipline", "background_noise"])
 	r.cards[r.hand[2]].seal = "time"
 	var before := r.to_dict()
-	var p := r.clone()
-	p.preview = true
-	var v: float = p.play(r.hand.duplicate()).total.to_float()
+	var v: float = Scoring.preview(r, r.hand.duplicate()).total.to_float()
 	eq(r.to_dict(), before, "Zustand unverändert")
 	near(total(r), v, "Vorschau stimmt mit Ergebnis überein")
+	# Zufällige Bestände: Vorschau verändert nie etwas
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = 99
+	for i in 150:
+		var q := RunState.create("chaos", "VOR%d" % i)
+		q.extra["slots"] = 9
+		for k in 7: q.gain_anomaly(Content.anomaly_order[rnd.randi() % Content.anomaly_order.size()])
+		q.stage = 2 if i % 2 else 0
+		q.prepare_boss()
+		q.start_round()
+		var was := var_to_bytes(q.to_dict())
+		Scoring.preview(q, q.hand.slice(0, 1 + rnd.randi() % 5))
+		if was != var_to_bytes(q.to_dict()):
+			ok(false, "Vorschau verändert Zustand: %s" % str(q.anomalies.map(func(x): return x.id)))
+			break
 
 
 func test_gleicher_seed_gleicher_verlauf() -> void:
 	for s in ["AAAA", "NOVA2026"]:
-		var a := Bot.run_one("score", "chaos", s, 24)
-		var b := Bot.run_one("score", "chaos", s, 24)
+		var a := Expert.run_one("balanced", "chaos", s, 24, "vhs")
+		var b := Expert.run_one("balanced", "chaos", s, 24, "vhs")
 		a.started_at = 0
 		b.started_at = 0
 		eq(var_to_bytes(a.to_dict()), var_to_bytes(b.to_dict()), "Durchlauf " + s)

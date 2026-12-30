@@ -29,6 +29,16 @@ const S := {
 	"backup_out": ["Sicherung kopieren", "Copy backup"], "backup_in": ["Sicherung einfügen", "Paste backup"], "backup_ok": ["Sicherung liegt in der Zwischenablage", "Backup copied to clipboard"], "backup_done": ["Sicherung geladen", "Backup loaded"], "backup_bad": ["In der Zwischenablage liegt keine gültige Sicherung", "The clipboard holds no valid backup"], "backup_q": ["Dein jetziger Stand wird durch die Sicherung ersetzt.", "Your current progress will be replaced by the backup."],
 	"save_bad": ["Speichern fehlgeschlagen. Ist der Speicher voll?", "Saving failed. Is the storage full?"],
 	"s_runs": ["Durchläufe", "Runs"], "s_won": ["Gewonnen", "Won"], "s_lost": ["Verloren", "Lost"], "s_rate": ["Gewinnquote", "Win rate"], "s_sector": ["Höchster Sektor", "Highest sector"], "s_cards": ["Karten ausgespielt", "Cards played"], "s_destroyed": ["Karten zerstört", "Cards destroyed"], "s_earned": ["Lumen verdient", "Lumen earned"], "s_bosses": ["Bosse besiegt", "Bosses beaten"], "s_time": ["Spielzeit", "Play time"], "s_fav": ["Häufigste Kombination", "Most played hand"], "s_reso": ["Resonanzen entdeckt", "Resonances found"], "history": ["Letzte Durchläufe", "Recent runs"], "no_history": ["Noch kein Durchlauf beendet.", "No finished run yet."],
+	"challenges": ["Herausforderungen", "Challenges"], "jukebox": ["Jukebox", "Jukebox"], "jukebox_locked": ["Die Jukebox öffnet sich nach deinem ersten besiegten Boss", "The jukebox opens after your first defeated boss"],
+	"locked": ["Gesperrt", "Locked"], "unlocked": ["Herausforderung geschafft", "Challenge complete"], "goals": ["Ziele", "Goals"], "card_back": ["Kartenrückseite", "Card Back"], "now": ["Es läuft", "Now playing"], "invest": ["Riskantes Geschäft", "Risky Deal"],
+	"prev": ["Zurück", "Previous"], "next_t": ["Vor", "Next"], "shuffle": ["Zufall", "Shuffle"], "repeat_track": ["Wiederholen", "Repeat"], "sale": ["Angebot", "Sale"], "difficulty": ["Schwierigkeit", "Difficulty"],
+	"tab_play": ["Spiel", "Game"], "tab_image": ["Bild", "Display"], "tab_effects": ["Röhre & Band", "CRT & Tape"], "tab_audio": ["Ton", "Audio"], "boot_opt": ["Startsequenz", "Boot sequence"],
+	"bg_pick": ["Hintergrund", "Background"], "bg_auto": ["Passend zum Spiel", "Match the game"], "bg_highway": ["Neon Highway", "Neon Highway"], "bg_city": ["Midnight City", "Midnight City"], "bg_void": ["Digital Void", "Digital Void"], "bg_room": ["Arcade Room", "Arcade Room"], "bg_cosmic": ["Cosmic Drive", "Cosmic Drive"],
+	"bg_anim": ["Bewegung", "Motion"], "bg_full": ["Animiert", "Animated"], "bg_still": ["Standbild", "Still"], "fps": ["Bilder pro Sekunde", "Frames per second"], "quality": ["Grafikqualität", "Graphics quality"], "q_low": ["Niedrig", "Low"], "q_high": ["Hoch", "High"], "eco": ["Energiesparmodus", "Power saving"],
+	"profile": ["Bildprofil", "Picture profile"], "weak": ["Schwach", "Low"], "mid": ["Mittel", "Medium"], "strong": ["Stark", "High"],
+	"fx_scan": ["Zeilenraster", "Scanlines"], "fx_curve": ["Bildschirmwölbung", "Screen curvature"], "fx_ca": ["Farbsäume", "Chromatic aberration"], "fx_phos": ["Phosphormaske", "Phosphor mask"], "fx_bloom": ["Überstrahlen", "Bloom"], "fx_noise": ["Bildrauschen", "Analog noise"], "fx_vhs": ["Bandstörungen", "VHS tracking"], "fx_glitch": ["Aussetzer", "Glitches"], "fx_shift": ["Farbverschiebung", "Color shift"], "fx_pixel": ["Pixelierung", "Pixelation"],
+	"master": ["Gesamtlautstärke", "Master volume"], "ambient": ["Umgebung", "Ambience"], "dynamic": ["Dynamische Musik", "Dynamic music"], "shuffle_opt": ["Zufällige Musikauswahl", "Random music"], "repeat_opt": ["Musikstück wiederholen", "Repeat track"], "audio_filter": ["Retro-Audiofilter", "Retro audio filter"], "show_title": ["Musiktitel anzeigen", "Show track title"], "menu_track": ["Musik im Hauptmenü", "Main menu music"],
+	"rew_upkeep": ["Unterhalt für Anomalien", "Anomaly upkeep"], "news_futures": ["Termingeschäft", "Futures"], "news_loan": ["Kreditrückzahlung", "Loan repayment"], "seized": ["Gepfändet", "Seized"], "box_empty": ["Die Black Box ist leer", "The black box is empty"], "box_got": ["In der Black Box", "Inside the black box"], "contract_ok": ["Vertrag läuft", "Contract active"], "rewound": ["Zurückgespult", "Rewound"], "reset": ["Zurückgesetzt", "Reset"], "hidden": ["Verdeckte Karten", "Hidden cards"], "ghosts": ["Hier spuken", "Haunting"], "none_yet": ["noch niemand", "nobody yet"],
 	"disabled": ["Ausgefallen", "Disabled"], "debuffed": ["Zählt gegen diesen Boss nicht", "Does not score against this boss"], "rule_off": ["Regel aufgehoben", "Rule cancelled"], "reward": ["Belohnung", "Reward"], "secret": ["Noch nicht gespielt", "Not played yet"], "copy_ok": ["Kopiert Nachbarn", "Copying neighbour"], "copy_no": ["Nichts zu kopieren", "Nothing to copy"], "drawn": ["%d von %d im Nachziehstapel", "%d of %d left to draw"], "need_card": ["Diese Karte", "This card"], "slots_full": ["Alle Slots belegt. Verkaufe zuerst eine Anomalie.", "All slots are full. Sell an anomaly first."],
 }
 
@@ -42,7 +52,7 @@ const HELP := ["""[b]Ziel.[/b] Erreiche in jeder Herausforderung die Zielpunktza
 
 [b]Resonanz.[/b] Manche Anomalien reagieren mit ihrem direkten Nachbarn. Dann leuchtet die Verbindung zwischen ihnen und wirkt zusätzlich.
 
-[b]Lumen.[/b] Für je 5 gesparte Lumen gibt es nach der Runde 1 Lumen extra.
+[b]Lumen.[/b] Für je 5 gesparte Lumen gibt es nach der Runde 1 Lumen extra, höchstens 4. Preise steigen von Sektor zu Sektor, Auswürfeln wird jedes Mal teurer. Riskante Geschäfte können sich lohnen oder dich ruinieren.
 
 [b]Details.[/b] Halte eine Karte gedrückt oder tippe eine Anomalie an, um alles über sie zu lesen.""", """[b]Goal.[/b] Reach the target score in each challenge before you run out of hands. Eight sectors with three challenges each make a run, and the third is always a boss.
 
@@ -54,7 +64,7 @@ const HELP := ["""[b]Ziel.[/b] Erreiche in jeder Herausforderung die Zielpunktza
 
 [b]Resonance.[/b] Some anomalies react with their direct neighbour. The link between them lights up and adds an effect.
 
-[b]Lumen.[/b] Every 5 lumen you save earn 1 extra lumen after the round.
+[b]Lumen.[/b] Every 5 lumen you save earn 1 extra lumen after the round, up to 4. Prices climb from sector to sector and each reroll costs more. Risky deals can pay off or ruin you.
 
 [b]Details.[/b] Hold a card or tap an anomaly to read all about it."""]
 
@@ -92,7 +102,7 @@ static func big_a(a: Array, dec := 0) -> String:
 
 static func rich(s: String) -> String:
 	for k in {"p": "58b7f2", "m": "ff7a6b", "x": "ff7a6b", "l": "ffb454", "c": "fff3d6"}:
-		s = s.replace("<%s>" % k, "[color=#%s]" % {"p": "6cc3ff", "m": "ff7a6b", "x": "ff7a6b", "l": "ffb454", "c": "fff3d6"}[k])
+		s = s.replace("<%s>" % k, "[color=#%s]" % {"p": "2fe6ff", "m": "ff6aa8", "x": "ff6aa8", "l": "ffb35c", "c": "ffffff"}[k])
 	return s.replace("</>", "[/color]")
 
 
@@ -108,6 +118,7 @@ static func rank(r: int) -> String:
 static func desc(d: Dictionary, luck := 0) -> String:
 	var s: String = d["de" if de() else "en"][1]
 	var fx: Array = d.get("fx", [])
+	if d.has("pay"): s = s.replace("{pay}", str(d.pay)).replace("{due}", str(d.get("due", 0)))
 	for i in fx.size():
 		var v = fx[i].v
 		if v is Array:
@@ -122,20 +133,75 @@ static func desc(d: Dictionary, luck := 0) -> String:
 	return rich(s)
 
 
+## Boss-Regeln aus den Daten zusammengesetzt; ohne Durchlauf mit den Werten von Arcade.
 static func boss_desc(b: Dictionary, run: RunState) -> String:
-	var s := desc(b)
-	if run:
-		s = s.replace("{suit}", suit(run.bosses.suit)).replace("{hand}", n(Content.hand[run.bosses.hand]))
-	else:
-		s = s.replace("{suit}", "Eine Farbe" if de() else "One suit").replace("{hand}", "Deine häufigste Kombination" if de() else "Your most played hand")
-	return s
+	var de_ := de()
+	var rules: Dictionary = b.rules
+	if run and run.bosses.get("id", "") == b.id: rules = run.bosses.rules
+	elif b.has("combos"):
+		return "Kombiniert mehrere Regeln, die du vorher siehst. Je höher die Schwierigkeit, desto mehr." if de_ else "Combines several rules shown beforehand. The higher the difficulty, the more."
+	var out := []
+	for k in rules:
+		var v = rules[k]
+		if v is Array and v.size() == 3: v = v[0]
+		if (v is int or v is float) and v == 0: continue
+		var s: String = Content.rules[k]["de" if de_ else "en"]
+		if v is Array: s = s.replace("{a}", num(v[0])).replace("{b}", num(v[1]))
+		else:
+			s = s.replace("{p}", str(roundi(float(v) * 100.0))).replace("{v}", num(v) if not k in ["hands", "discards", "hand_size"] else ("+" if v > 0 else "") + num(v))
+		if run and run.bosses.get("id", "") == b.id:
+			var i := run.anomaly_index(run.bosses.get("uid", -1))
+			s = s.replace("{suit}", suit(run.bosses.suit)).replace("{hand}", n(Content.hand[run.bosses.hand])) \
+				.replace("{anomaly}", n(Content.anomalies[run.anomalies[i].id]) if i >= 0 else ("Eine zufällige Anomalie" if de_ else "A random anomaly")).replace("{group}", group(run.bosses.get("group", "")))
+		else:
+			s = s.replace("{suit}", "eine Farbe" if de_ else "one suit").replace("{hand}", "Deine häufigste Kombination" if de_ else "Your most played hand") \
+				.replace("{anomaly}", "Eine zufällige Anomalie" if de_ else "A random anomaly").replace("{group}", "eine Kartengruppe" if de_ else "one group of cards")
+		out.append(s.left(1).to_upper() + s.substr(1))
+	return rich(" ".join(out))
+
+
+static func group(g: String) -> String:
+	var d := {"even": ["gerade Zahlenkarten", "even number cards"], "odd": ["ungerade Zahlenkarten", "odd number cards"], "low": ["Karten von 2 bis 5", "cards from 2 to 5"], "high": ["10, Bildkarten und Asse", "tens, faces and aces"]}
+	return d[g][0 if de() else 1] if d.has(g) else ""
+
+
+## Alle Regeländerungen einer Stufe gegenüber Arcade, direkt aus den Daten.
+static func diff_rules(d: Dictionary) -> String:
+	var o := []
+	var dd := de()
+	var sg := func(v) -> String: return ("+" if v > 0 else "") + str(v)
+	if d.id == "arcade": return "[color=#a294c8]%s[/color]" % ("Grundwerte ohne Änderungen." if dd else "Base values, no changes.")
+	var t: float = d.target
+	var last: float = t * pow(d.growth, 7)
+	o.append(("Ziele %d % % bis %d % %" if dd else "Targets %d % % to %d % %").replace("% %", "%%") % [roundi(t * 100), roundi(last * 100)])
+	var names := {"hands": ["Hände", "hands"], "discards": ["Abwürfe", "discards"], "hand_size": ["Handkarten", "hand size"], "shop": ["Shop-Angebote", "shop offers"], "interest_cap": ["Sparbonus", "interest"], "money": ["Startlumen", "starting lumen"]}
+	for k in names:
+		if d.mods.has(k): o.append("%s %s" % [names[k][0 if dd else 1], sg.call(d.mods[k])])
+	if d.price != 1.0: o.append(("Preise %s %%" if dd else "prices %s%%") % sg.call(roundi((d.price - 1.0) * 100)))
+	if d.reward != 0: o.append(("Belohnung %s" if dd else "reward %s") % sg.call(d.reward))
+	if d.rare != 1.0: o.append(("seltene Karten %s %%" if dd else "rare cards %s%%") % sg.call(roundi((d.rare - 1.0) * 100)))
+	if d.has("upkeep"): o.append(("1 Lumen Unterhalt je Anomalie ab der %d." if dd else "1 lumen upkeep per anomaly beyond %d") % (d.upkeep + (1 if dd else 0)))
+	if d.boss > 0: o.append(["", "schärfere Bosse", "sehr harte Bosse"][d.boss] if dd else ["", "sharper bosses", "brutal bosses"][d.boss])
+	if d.protocol > 2: o.append(("Final Protocol mit %d Regeln" if dd else "Final Protocol with %d rules") % d.protocol)
+	if d.get("double", false): o.append("jeder Boss hat eine Zusatzregel" if dd else "every boss has an extra rule")
+	return "[color=#a294c8]%s[/color]" % " · ".join(o)
+
+
+static func reward(r: String) -> String:
+	var p := r.split(":")
+	match p[0]:
+		"deck": return ("Startdeck " if de() else "Deck ") + n(Content.decks[p[1]])
+		"bg": return ("Hintergrund wählbar: " if de() else "Background: ") + t("bg_" + p[1])
+		"track": return ("Musikstück " if de() else "Track ") + Sound.TRACKS[p[1]].title
+	var b := {"sunset": ["Sonnenuntergang", "Sunset"], "circuit": ["Platine", "Circuit"], "pixel": ["Pixelflotte", "Pixel Fleet"], "tape": ["Mixtape", "Mixtape"], "holo": ["Hologramm", "Hologram"], "failure": ["Systemfehler", "System Failure"], "grid": ["Tunnel", "Tunnel"]}
+	return ("Kartenrückseite " if de() else "Card back ") + b[p[1]][0 if de() else 1]
 
 
 ## Zeile "Aktuell: ..." für Anomalien mit Zählern.
 static func current(run: RunState, a: Dictionary) -> String:
 	var out := []
 	for fx in Content.anomalies[a.id].fx:
-		if fx.v is Array and fx.v.size() > 2 and not fx.v[2] in ["scored_before", "fib_pairs"]:
+		if fx.v is Array and fx.v.size() > 2 and not fx.v[2] in ["scored_before", "fib_pairs", "rank"]:
 			var v := Scoring.value(run, fx.v, a)
 			match fx["do"]:
 				"points": out.append("<p>+%s %s</>" % [num(v), "Punkte" if de() else "points"])

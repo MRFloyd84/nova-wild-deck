@@ -2,19 +2,20 @@ class_name Ui
 extends RefCounted
 ## Farben, Schriften und Bausteine der Oberfläche.
 
-const BG := Color("071014")
-const PANEL := Color("0d1d24")
-const PANEL2 := Color("142b34")
-const LINE := Color("34616e")
-const TEXT := Color("d5dcd6")
-const DIM := Color("8fa9ac")
-const BONE := Color("efe6cf")
-const CYAN := Color("6cc3ff")
-const CORAL := Color("ff6f61")
-const AMBER := Color("ffb454")
-const MINT := Color("63d2a4")
+const BG := Color("07040f")
+const PANEL := Color("130926")
+const PANEL2 := Color("1f0f3f")
+const LINE := Color("5b2f9e")
+const TEXT := Color("e4daf8")
+const DIM := Color("a294c8")
+const BONE := Color("f6ecff")
+const CYAN := Color("2fe6ff")
+const CORAL := Color("ff3f8e")
+const AMBER := Color("ff9f43")
+const MINT := Color("5cf5c0")
+const RED := Color("ff3b4e")
 
-## Eigene, gut unterscheidbare Ziffern; Buchstaben kommen aus der Pixelschrift dahinter.
+## Eigene, gut unterscheidbare Ziffern; Buchstaben kommen aus Audiowide dahinter.
 static var pixel: Font = _digits()
 static var text: Font = preload("res://assets/fonts/text.ttf")
 static var bold: Font = preload("res://assets/fonts/bold.ttf")
@@ -26,7 +27,7 @@ static var ranks: Font = preload("res://assets/fonts/ranks.ttf")
 
 static func _digits() -> Font:
 	var f: FontFile = load("res://assets/fonts/digits.ttf")
-	f.fallbacks = [load("res://assets/fonts/pixel.ttf")]
+	f.fallbacks = [load("res://assets/fonts/head.ttf")]
 	return f
 
 
@@ -88,16 +89,27 @@ static func button(t: String, col := AMBER, size := 24, min_size := Vector2(150,
 	return b
 
 
+## Schräge Tasten wie auf einem Automaten von 1984.
 static func paint(b: Button, col: Color) -> void:
-	var dark := col.lerp(BG, 0.78)
-	b.add_theme_stylebox_override("normal", box(dark, col, 2, 10, 8))
-	b.add_theme_stylebox_override("hover", box(dark, col, 2, 10, 8))
-	b.add_theme_stylebox_override("pressed", box(col, col, 2, 10, 8))
-	b.add_theme_stylebox_override("disabled", box(Color("0c171c"), Color("2a3f46"), 2, 10, 8))
-	b.add_theme_color_override("font_color", col.lerp(Color.WHITE, 0.35))
-	b.add_theme_color_override("font_hover_color", col.lerp(Color.WHITE, 0.35))
+	var dark := col.lerp(BG, 0.80)
+	var mk := func(fill: Color, line: Color, glow: float) -> StyleBoxFlat:
+		var s := box(fill, line, 2, 4, 8)
+		s.skew = Vector2(0.10, 0.0)
+		s.content_margin_left = 14
+		s.content_margin_right = 14
+		s.border_width_bottom = 5
+		if glow > 0.0:
+			s.shadow_color = Color(col, glow)
+			s.shadow_size = 7
+		return s
+	b.add_theme_stylebox_override("normal", mk.call(dark, col, 0.16))
+	b.add_theme_stylebox_override("hover", mk.call(dark, col, 0.16))
+	b.add_theme_stylebox_override("pressed", mk.call(col, col, 0.45))
+	b.add_theme_stylebox_override("disabled", mk.call(Color("0f081d"), Color("35214f"), 0.0))
+	b.add_theme_color_override("font_color", col.lerp(Color.WHITE, 0.5))
+	b.add_theme_color_override("font_hover_color", col.lerp(Color.WHITE, 0.5))
 	b.add_theme_color_override("font_pressed_color", BG)
-	b.add_theme_color_override("font_disabled_color", Color("5b7278"))
+	b.add_theme_color_override("font_disabled_color", Color("6d5a92"))
 
 
 static func panel(line := LINE, fill := PANEL, pad := 18) -> PanelContainer:
@@ -147,3 +159,9 @@ static func scroll(child: Control) -> ScrollContainer:
 	child.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.add_child(child)
 	return s
+
+
+## Dunkle Kontur für Texte, die frei auf dem Hintergrundbild stehen.
+static func outline(l: Label) -> void:
+	l.add_theme_color_override("font_outline_color", Color("0a0314"))
+	l.add_theme_constant_override("outline_size", 8)

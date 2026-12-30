@@ -35,7 +35,9 @@ class Ctx:
 	var kind := ""
 	var discard_count := 0
 	var to_destroy := []
-	var peak := BigNumber.new()
+	var prev := ""
+	var amp := {}
+	var total := BigNumber.new()
 
 	func log_ev(k: String, v = 0, more := {}) -> void:
 		if run.quiet or run.preview or ev.size() >= int(Content.balance.event_cap):
@@ -43,6 +45,36 @@ class Ctx:
 		var d := {"k": k, "v": v, "src": src, "card": card.get("id", -1), "P": P.to_array(), "M": M.to_array()}
 		d.merge(more)
 		ev.append(d)
+
+
+## Diese Wirkungen verändern Bestand oder Wachstum und werden weder kopiert noch von Geistern ausgelöst.
+const NO_COPY := ["grow", "value", "reset", "store_points", "clear_mem", "self_destroy", "copy_played", "destroy_played", "destroy_card"]
+const _SCALARS := ["hands_left", "hands_used", "discards_left", "cards_scored", "money", "round_income", "round_scored", "last_hand", "best_mult"]
+
+
+## Probewertung ohne Folgen: rechnet auf dem echten Zustand und setzt danach alles zurück.
+static func preview(run: RunState, ids: Array) -> Dictionary:
+	var keep := []
+	for f in _SCALARS: keep.append(run.get(f))
+	var ns := []
+	for a in run.anomalies: ns.append(a.n)
+	var cb := []
+	for id in ids: cb.append([run.cards[id].bonus, run.cards[id].wear])
+	var earned: int = run.stats.earned
+	var was := run.preview
+	run.preview = true
+	var res := play_hand(run, ids)
+	run.preview = was
+	for i in _SCALARS.size():
+		if keep[i] != null: run.set(_SCALARS[i], keep[i])
+	for i in run.anomalies.size(): run.anomalies[i].n = ns[i]
+	for i in ids.size():
+		run.cards[ids[i]].bonus = cb[i][0]
+		run.cards[ids[i]].wear = cb[i][1]
+	run.stats.earned = earned
+	run.plays[res.hand] -= 1
+	run.round_types.pop_back()
+	return res
 
 
 static func play_hand(run: RunState, ids: Array) -> Dictionary:
@@ -55,14 +87,18 @@ static func play_hand(run: RunState, ids: Array) -> Dictionary:
 	x.contains = res.contains
 	x.links = Resonance.links(run)
 	x.resonances = x.links.size() - x.links.count("")
+	x.prev = run.last_hand
+	x.amp = _amps(run)
 	for i in res.idx:
 		x.scoring.append(x.played[i])
-	var rule: String = run.boss().get("rule", "")
 	run.hands_left -= 1
 	run.hands_used += 1
 	run.plays[x.hid] += 1
-	var blocked: bool = (rule == "first_zero" and run.hands_used == 1) or (rule == "ban_hand" and x.hid == run.bosses.hand) \
-		or (rule == "unique" and x.hid in run.round_types)
+	run.last_hand = x.hid
+	var repeats := run.round_types.count(x.hid)
+	var rev := run.has_rule("reverse")
+	var blocked: bool = (run.has_rule("first_zero") and run.hands_used == 1) or (run.has_rule("ban_hand") and x.hid == run.bosses.hand) \
+		or (run.has_rule("unique") and repeats > 0)
 	run.round_types.append(x.hid)
 	if not run.preview:
 		for l in x.links:
@@ -71,17 +107,17 @@ static func play_hand(run: RunState, ids: Array) -> Dictionary:
 
 	var def: Dictionary = Content.hand[x.hid]
 	var lvl: int = run.levels[x.hid]
-	var half := 0.5 if rule == "halve_base" else 1.0
+	var half: float = run.rule("halve_base") if run.has_rule("halve_base") else 1.0
 	x.P = BigNumber.of(ceilf((def.p + (lvl - 1) * def.up[0]) * half))
 	x.M = BigNumber.of(maxf(1.0, (def.m + (lvl - 1) * def.up[1]) * half))
 	x.log_ev("base", 0, {"hand": x.hid, "lvl": lvl})
 
-	if rule == "tax_discard" and run.discards_left > 0:
+	if run.has_rule("tax_discard") and run.discards_left > 0:
 		run.discards_left -= 1
 		x.src = "boss"
 		x.log_ev("tax", 1)
-	if rule == "toll":
-		var pay := mini(run.money, int(run.boss().v) * x.played.size())
+	if run.has_rule("toll"):
+		var pay := mini(run.money, int(run.rule("toll")) * x.played.size())
 		if pay > 0:
 			run.earn(-pay)
 			x.src = "boss"
@@ -95,7 +131,7 @@ static func play_hand(run: RunState, ids: Array) -> Dictionary:
 
 	_all(x, "before")
 	var order := x.scoring.duplicate()
-	if rule == "reverse":
+	if rev:
 		order.reverse()
 	for i in order.size():
 		x.card = order[i]
@@ -105,14 +141,24 @@ static func play_hand(run: RunState, ids: Array) -> Dictionary:
 			x.log_ev("debuffed")
 			continue
 		run.cards_scored += 1
+		run.round_scored += 1
+		if not run.preview:
+			run.track.scored += 1
+			if x.card.r <= 7: run.track.low += 1
+		if run.card_corrupted(x.card):
+			_op(x, "points", (Poker.points_of(x.card) + int(x.card.bonus)) * 0.5 * (float(run.rule("reverse")) if rev else 1.0))
+			continue
 		var reps := mini(1 + _retriggers(x), int(Content.balance.retrigger_cap))
 		for rep in reps:
 			if rep > 0:
 				x.src = ""
 				x.log_ev("again")
-			_score_card(x, 0.5 if rule == "reverse" else 1.0)
+			_score_card(x, float(run.rule("reverse")) if rev else 1.0)
 			_all(x, "card")
 			x.before += 1
+		if run.has_rule("virus") and Poker.suit_of(x.card) == run.bosses.suit:
+			x.src = "boss"
+			_op(x, "xmult", run.rule("virus"))
 		if x.card.mat == "crystal":
 			x.card.wear += 1
 			if x.card.wear >= 4:
@@ -135,8 +181,10 @@ static func play_hand(run: RunState, ids: Array) -> Dictionary:
 	x.card = {}
 	_all(x, "hand")
 	x.src = "boss"
-	if rule == "pulse":
-		_op(x, "xmult", run.boss().v[(run.hands_used - 1) % 2])
+	if run.has_rule("pulse"):
+		_op(x, "xmult", run.rule("pulse")[(run.hands_used - 1) % 2])
+	if run.has_rule("overheat") and repeats > 0:
+		_op(x, "xmult", pow(run.rule("overheat"), repeats))
 	x.src = "global"
 	if run.global_x != 1.0:
 		_op(x, "xmult", run.global_x)
@@ -144,12 +192,14 @@ static func play_hand(run: RunState, ids: Array) -> Dictionary:
 	if x.M.m < 0.0:
 		x.M = BigNumber.new()
 	var total := x.P.copy().mul(x.M).floored()
+	x.total = total
 	x.src = ""
 	x.log_ev("total", 0, {"total": total.to_array()})
 	if x.M.cmp(BigNumber.from_array(run.best_mult)) > 0:
 		run.best_mult = x.M.to_array()
-	_all(x, "after")
-	_destroy_marked(x)
+	if not run.preview:
+		_all(x, "after")
+		_destroy_marked(x)
 	return {"ok": true, "events": x.ev, "total": total, "hand": x.hid, "uncertain": x.uncertain, "blocked": false, "mult": x.M}
 
 
@@ -206,7 +256,7 @@ static func _retriggers(x: Ctx) -> int:
 static func _each(x: Ctx, trigger: String, cb: Callable) -> void:
 	var run := x.run
 	var n := run.anomalies.size()
-	var rev: bool = run.boss().get("rule", "") == "reverse"
+	var rev := run.has_rule("reverse")
 	var twice := run.passive("resonance_twice") > 0
 	for step in n:
 		var i := n - 1 - step if rev else step
@@ -216,11 +266,17 @@ static func _each(x: Ctx, trigger: String, cb: Callable) -> void:
 			if not inst.is_empty():
 				var copied: bool = inst.uid != own.uid
 				for fx in Content.anomalies[inst.id].fx:
-					if fx.on != trigger or (copied and fx["do"] in ["grow", "value", "self_destroy", "copy_played", "destroy_played", "destroy_card"]):
+					if fx.on != trigger or (copied and fx["do"] in NO_COPY):
 						continue
 					x.src = "a:%d" % own.uid
 					if _conditions(x, fx, inst):
 						cb.call(fx, inst)
+				for g in inst.get("ghosts", []):
+					for fx in Content.anomalies[g.id].fx:
+						if fx.on != trigger or fx["do"] in NO_COPY: continue
+						x.src = "a:%d" % own.uid
+						if _conditions(x, fx, g):
+							cb.call(fx, g)
 		var l := i - 1 if rev else i
 		if l >= 0 and l < x.links.size() and x.links[l] != "":
 			for fx in Content.resonance[x.links[l]].fx:
@@ -245,6 +301,18 @@ static func _source(run: RunState, i: int) -> Dictionary:
 
 static func _all(x: Ctx, trigger: String) -> void:
 	_each(x, trigger, func(fx: Dictionary, inst: Dictionary): _apply(x, fx, inst))
+
+
+## Verstärkung durch Analog Signal: {uid: Faktor}
+static func _amps(run: RunState) -> Dictionary:
+	var out := {}
+	for i in run.anomalies.size():
+		var d: Dictionary = Content.anomalies[run.anomalies[i].id]
+		if not d.has("amp") or run.is_disabled(run.anomalies[i]): continue
+		for j in [i - 1, i + 1]:
+			if j >= 0 and j < run.anomalies.size() and Content.anomalies[run.anomalies[j].id].get("retro", false):
+				out[run.anomalies[j].uid] = out.get(run.anomalies[j].uid, 1.0) * float(d.amp)
+	return out
 
 
 static func _chance(x: Ctx, num: int, den: int) -> bool:
@@ -277,6 +345,14 @@ static func _cond(x: Ctx, c: Array) -> bool:
 		"modified":
 			return x.card.mat != "" or x.card.trait != "" or x.card.seal != ""
 		"material": return x.card.mat != ""
+		"same_hand": return x.prev == x.hid
+		"diff_hand": return x.prev != "" and x.prev != x.hid
+		"index_max": return x.ci < c[1]
+		"round_card_max": return run.round_scored <= c[1]
+		"hands_left_min": return run.hands_left >= c[1]
+		"money_min": return run.money >= c[1]
+		"record": return x.total.cmp(BigNumber.from_array(run.best_hand)) > 0
+		"new_type_round": return run.hands_used > 1 and run.round_types.count(x.hid) == 1
 		"first": return x.ci == 0
 		"every": return run.cards_scored % int(c[1]) == 0
 		"contains": return x.contains.get(c[1], false)
@@ -305,6 +381,9 @@ static func _cond(x: Ctx, c: Array) -> bool:
 static func counter(run: RunState, name: String, inst: Dictionary, x: Ctx = null) -> float:
 	match name:
 		"stack": return inst.get("n", 0.0)
+		"mem": return inst.get("mem", 0.0)
+		"rank": return x.card.r if x and not x.card.is_empty() else 0
+		"hands_before": return maxi(0, run.hands_used - 1) if x else run.hands_used
 		"destroyed": return run.destroyed
 		"money": return run.money
 		"discards_left": return run.discards_left
@@ -352,7 +431,34 @@ static func _apply(x: Ctx, fx: Dictionary, inst: Dictionary) -> void:
 	var run := x.run
 	match fx["do"]:
 		"points", "mult", "xmult", "xpoints", "money", "card_bonus":
-			_op(x, fx["do"], value(run, fx.v, inst, x))
+			var v := value(run, fx.v, inst, x)
+			var f: float = x.amp.get(inst.get("uid", -9), 1.0)
+			if f != 1.0:
+				v = 1.0 + (v - 1.0) * f if fx["do"] in ["xmult", "xpoints"] else v * f
+			_op(x, fx["do"], v)
+		"coin":
+			run.earn(-1)
+			x.log_ev("money", -1)
+			_op(x, "mult", float(fx.v) * x.amp.get(inst.get("uid", -9), 1.0))
+		"glitch":
+			if run.preview:
+				x.uncertain = true
+				_op(x, "xmult", 0.7)
+			else:
+				match run.rng.below("effect", 5):
+					0: _op(x, "xmult", 2.0)
+					1: _op(x, "mult", 20)
+					2: _op(x, "points", 100)
+					3: _op(x, "money", 2)
+					4: _op(x, "xmult", 0.7)
+		"reset":
+			if inst.n > 0.0:
+				inst.n = 0.0
+				x.log_ev("reset")
+		"store_points":
+			inst["mem"] = minf(floorf(x.P.to_float() * float(fx.v)), 1e12)
+			x.log_ev("grow", 0)
+		"clear_mem": inst["mem"] = 0.0
 		"xmult_random":
 			if run.preview:
 				x.uncertain = true
@@ -371,7 +477,7 @@ static func _apply(x: Ctx, fx: Dictionary, inst: Dictionary) -> void:
 			inst.val += int(fx.v)
 			x.log_ev("grow", 0)
 		"self_destroy":
-			run.anomalies.erase(inst)
+			run.lose_anomaly(inst)
 			x.log_ev("decay", 0, {"id": inst.id})
 		"destroy_card":
 			x.to_destroy.append(x.card.id)
@@ -413,7 +519,10 @@ static func _op(x: Ctx, op: String, v: float) -> void:
 			x.P.mulf(v)
 		"money":
 			if v == 0.0: return
-			x.run.earn(int(v))
+			var got := x.run.earn_scored(int(v)) if x.hid != "" else int(v)
+			if x.hid == "": x.run.earn(got)
+			v = got
+			if got == 0: return
 		"card_bonus":
 			x.card.bonus = mini(int(x.card.bonus) + int(v), 1_000_000)
 			x.P.addf(v)

@@ -6,7 +6,9 @@ extends RefCounted
 static func header(main: Main, title: String) -> HBoxContainer:
 	var h := Ui.hbox(20)
 	var b := Ui.button(T.t("back"), Ui.MINT, 22, Vector2(130, 56))
-	b.pressed.connect(func(): main.go("menu"))
+	b.pressed.connect(func():
+		Sound.play("back")
+		main.go("menu"))
 	h.add_child(b)
 	h.add_child(Ui.label(title, 38, Ui.BONE, Ui.pixel))
 	return h
@@ -42,10 +44,18 @@ static func item_popup(main: Main, kind: String, id: String, buttons := [], run:
 		if d.get("copy", false):
 			var s := Scoring._source(run, run.anomaly_index(inst.uid))
 			c = "[color=#63d2a4]%s: %s[/color]" % [T.t("copy_ok"), T.n(Content.anomalies[s.id])] if not s.is_empty() else "[color=#ff7a6b]%s[/color]" % T.t("copy_no")
+		if d.has("ghost"):
+			var g: Array = inst.get("ghosts", []).map(func(x): return T.n(Content.anomalies[x.id]))
+			c = "[color=#5cf5c0]%s: %s[/color]" % [T.t("ghosts"), ", ".join(g) if not g.is_empty() else T.t("none_yet")]
 		if c != "":
 			v.add_child(Ui.rich(c, 20, 470))
 	if kind == "anomaly":
 		var row := Ui.hbox(8)
+		if d.get("retro", false):
+			var rc := PanelContainer.new()
+			rc.add_theme_stylebox_override("panel", Ui.box(Ui.CORAL.lerp(Ui.BG, 0.8), Ui.CORAL, 2, 6, 6))
+			rc.add_child(Ui.label("Retro", 17, Ui.CORAL.lightened(0.25)))
+			row.add_child(rc)
 		for k in d.cls:
 			var cd: Dictionary = Content.shop.classes[k]
 			var chip := PanelContainer.new()

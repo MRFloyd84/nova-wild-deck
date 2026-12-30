@@ -3,16 +3,17 @@ extends Control
 ## Rahmen der App: Hintergrund, sichere Ränder, Bildschirmwechsel, Dialoge, Speichern.
 
 var run: RunState
-var bg: ColorRect
+var bg: Backdrop
 var root: Control
 var layer: Control
-var crt: ColorRect
+var post: ColorRect
+var now_playing: PanelContainer
+var now_label: Label
 var toast_box: PanelContainer
 var toast_label: Label
 var screen: Control
 var popups := []
 var _toast_t := 0.0
-var _energy := 0.0
 var energy_goal := 0.0
 var _shake := 0.0
 var _play_t := 0.0
@@ -22,22 +23,30 @@ func _ready() -> void:
 	Content.load_all()
 	Meta.load_all()
 	add_child(Sound.new())
-	bg = _full(ColorRect.new())
-	bg.material = _shader("background")
+	bg = Backdrop.new()
+	add_child(bg)
 	root = Control.new()
 	add_child(root)
 	layer = Control.new()
 	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(layer)
-	toast_box = Ui.panel(Ui.AMBER, Color("0b1a20"), 12)
+	toast_box = Ui.panel(Ui.AMBER, Color("1a0c33"), 12)
 	toast_label = Ui.label("", 22, Ui.BONE)
 	toast_box.add_child(toast_label)
 	toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast_box.visible = false
 	add_child(toast_box)
-	crt = _full(ColorRect.new())
-	crt.material = _shader("crt")
-	crt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	now_playing = PanelContainer.new()
+	now_playing.add_theme_stylebox_override("panel", Ui.box(Color("12061f"), Ui.LINE, 1, 4, 5))
+	now_playing.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	now_label = Ui.label("", 16, Ui.BONE.darkened(0.15), Ui.bold)
+	now_playing.add_child(now_label)
+	now_playing.modulate.a = 0.0
+	add_child(now_playing)
+	post = _full(ColorRect.new())
+	post.material = _shader("post")
+	post.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Sound.me.track_changed.connect(_track_title)
 	apply_settings()
 	resized.connect(_relayout)
 	_relayout()
@@ -46,7 +55,7 @@ func _ready() -> void:
 		Meta.record_end(run)
 		run = null
 		SaveStore.remove(Meta.RUN_FILE)
-	go("menu")
+	go("boot" if Meta.settings.boot and DisplayServer.get_name() != "headless" else "menu")
 
 
 func _full(c: Control) -> Control:
@@ -62,8 +71,36 @@ func _shader(name: String) -> ShaderMaterial:
 
 
 func apply_settings() -> void:
-	crt.visible = Meta.settings.crt > 0.01
-	crt.material.set_shader_parameter("strength", Meta.settings.crt)
+	var on := false
+	var eco: bool = Meta.settings.eco
+	for k in SettingsScreen.FX:
+		var v := SettingsScreen.fx_value(k)
+		# Schwache Geräte und Energiesparmodus: nur die günstigen Effekte
+		if eco or (Meta.settings.quality <= 0 and k in ["bloom", "phos"]): v = 0.0
+		post.material.set_shader_parameter(k, v)
+		on = on or v > 0.0
+	# Ohne aktive Effekte entfällt die Bildschirmkopie vollständig
+	post.visible = on
+	Engine.max_fps = 30 if eco else int(Meta.settings.fps)
+	OS.low_processor_usage_mode = eco
+	if Sound.me: Sound.me.apply()
+	if bg.vp: bg._fit()
+	if screen is MenuScreen: Sound.music(menu_track())
+
+
+func menu_track() -> String:
+	return Meta.settings.menu_track if Unlocks.has("track:" + Meta.settings.menu_track) else "power_on"
+
+
+func _track_title(t: String) -> void:
+	if not Meta.settings.show_title: return
+	now_label.text = T.t("now") + ": " + t
+	now_playing.reset_size()
+	now_playing.position = Vector2((size.x - now_playing.size.x) / 2, size.y - now_playing.size.y - 3)
+	var tw := create_tween()
+	tw.tween_property(now_playing, "modulate:a", 1.0, 0.8)
+	tw.tween_interval(3.5)
+	tw.tween_property(now_playing, "modulate:a", 0.0, 1.2)
 
 
 ## Hält Bedienelemente aus Kamera-Aussparungen heraus.
@@ -84,7 +121,6 @@ func _relayout() -> void:
 	for c in [root, layer]:
 		c.position = Vector2(l, t)
 		c.size = size - Vector2(l + r, t + b)
-	bg.material.set_shader_parameter("res", size)
 	if screen:
 		screen.size = root.size
 		if screen.has_method("layout"):
@@ -95,8 +131,9 @@ func _relayout() -> void:
 
 func _process(dt: float) -> void:
 	_play_t += dt
-	_energy = lerpf(_energy, energy_goal, dt * 1.5)
-	bg.material.set_shader_parameter("energy", _energy)
+	bg.heat_goal = energy_goal
+	bg.dim = move_toward(bg.dim, 1.0 if screen is MenuScreen or screen is BootScreen else 0.5, dt * 2.0)
+	if post.visible: post.material.set_shader_parameter("t", fmod(_play_t, 600.0))
 	if _shake > 0.0:
 		_shake = move_toward(_shake, 0.0, dt * 22.0)
 		var o := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake
@@ -142,21 +179,27 @@ func go(name: String) -> void:
 		"codex": screen = CodexScreen.new()
 		"stats": screen = StatsScreen.new()
 		"settings": screen = SettingsScreen.new()
+		"boot": screen = BootScreen.new()
+		"jukebox": screen = JukeboxScreen.new()
+		"challenges": screen = ChallengeScreen.new()
 	screen.set("main", self)
 	screen.size = root.size
 	root.add_child(screen)
 	screen.modulate.a = 0.0
 	create_tween().tween_property(screen, "modulate:a", 1.0, 0.22)
 	if name != "game":
-		Sound.set_mood("calm")
 		energy_goal = 0.0
+		bg.show_scene("room" if name in ["jukebox", "challenges"] else "highway")
+		if name == "jukebox":
+			if Sound.me.track == "": Sound.me._start("power_on")
+		elif name != "boot": Sound.music(menu_track())
 
 
-func new_run(deck: String, seed_text: String) -> void:
+func new_run(deck: String, seed_text: String, diff := "arcade") -> void:
 	if run and not run.recorded and not run.phase in ["won", "lost"]:
 		run.give_up()
 		Meta.record_end(run)
-	run = RunState.create(deck, seed_text)
+	run = RunState.create(deck, seed_text, diff)
 	Meta.stats.started += 1
 	Meta.save()
 	save_run()
@@ -169,7 +212,7 @@ func popup(content: Control, closable := true, on_close := Callable()) -> Contro
 	var h := Control.new()
 	h.size = layer.size
 	var shade := ColorRect.new()
-	shade.color = Color(0.012, 0.03, 0.038, 0.82)
+	shade.color = Color(0.02, 0.008, 0.045, 0.84)
 	shade.position = -layer.position
 	shade.size = size
 	h.add_child(shade)
@@ -255,8 +298,28 @@ func _back() -> void:
 		return
 	if screen is GameScreen:
 		screen.pause()
+	elif screen is BootScreen: screen._leave()
 	elif screen is MenuScreen:
 		get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 		get_tree().quit()
 	else:
 		go("menu")
+
+
+## Feier für neu erreichte Herausforderungen.
+func celebrate(ids: Array) -> void:
+	if ids.is_empty(): return
+	Sound.play("unlock")
+	Sound.buzz(60)
+	var p := Ui.panel(Ui.AMBER, Ui.PANEL2)
+	var v := Ui.vbox(12)
+	p.add_child(v)
+	v.add_child(Ui.label(T.t("unlocked"), 34, Ui.AMBER, Ui.pixel))
+	for c in Content.challenges:
+		if c.id in ids:
+			v.add_child(Ui.label(T.n(c), 24, Ui.BONE, Ui.bold))
+			v.add_child(Ui.label(T.reward(c.reward), 21, Ui.MINT))
+	var b := Ui.button(T.t("next"), Ui.AMBER)
+	v.add_child(b)
+	var pop := popup(p)
+	b.pressed.connect(func(): close(pop))

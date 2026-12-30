@@ -38,7 +38,7 @@ static func can_use(run: RunState, i: int, targets: Array) -> String:
 		"null_boss":
 			if run.boss_null:
 				return "no_boss"
-			if run.phase == "round" and run.stage == 2 and run.boss().get("rule", "") in ["hands", "collapse"]:
+			if run.phase == "round" and run.stage == 2 and (run.has_rule("hands") or run.has_rule("collapse")):
 				return "too_late"
 		"destroy":
 			if run.cards.size() - targets.size() < 10:
@@ -118,7 +118,7 @@ static func use(run: RunState, i: int, targets := []) -> Dictionary:
 			level_up(run, run.most_played(), int(c.v))
 		"sacrifice":
 			var a: Dictionary = run.rng.pick("effect", run.anomalies)
-			run.anomalies.erase(a)
+			run.lose_anomaly(a)
 			run.global_x = minf(run.global_x * float(c.v), 1e12)
 			ev.append({"k": "decay", "id": a.id})
 		"new_deck":
@@ -131,6 +131,7 @@ static func use(run: RunState, i: int, targets := []) -> Dictionary:
 		"null_boss":
 			run.boss_null = true
 			run.stasis_uid = -1
+			run.hidden = []
 		"level_all":
 			for h in run.levels:
 				level_up(run, h, 1)

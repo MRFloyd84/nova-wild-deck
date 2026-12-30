@@ -7,7 +7,9 @@ from PIL import Image
 R = os.path.join(os.path.dirname(__file__), '..'); A = os.path.join(R, 'assets/art')
 os.makedirs(A, exist_ok=True)
 D = lambda f: json.load(open(os.path.join(R, 'data', f + '.json')))
-hx = lambda s: tuple(int(s[i:i+2], 16) for i in (0, 2, 4))
+PAL = {'071014': '0a0514', 'efe6cf': 'f6ecff', '7fc4ff': '3fe0ff', 'ff6f61': 'ff3f8e', 'ffb454': 'ff9f43', '7ddc9a': '7dff9b', '58b7f2': '2fd6ff', '63d2a4': '5cf5c0', 'ffd84d': 'ffe04d',
+ 'ff5a4d': 'ff3b4e', '0b171c': '100824', 'c06bd6': 'c04dff', '9fdcf2': 'a5f0ff', 'fff0c8': 'fff3d0', 'c9532d': 'e0407a', '8f8cff': '7d7bff'}
+def hx(s): s = PAL.get(s, s); return tuple(int(s[i:i+2], 16) for i in (0, 2, 4))
 INK = hx('071014')
 CLS = {k: hx(v['color']) for k, v in D('shop')['classes'].items()}
 SUIT = [hx('7fc4ff'), hx('ff6f61'), hx('ffb454'), hx('7ddc9a')]
@@ -64,7 +66,7 @@ SUITS = {
 'spade': ["....#....","...###...","..#####..",".#######.","#########","#########",".##.#.##.","....#....","..#####.."],
 'heart': [".##...##.","####.####","#########","#########",".#######.","..#####..","...###...","....#....","........."],
 'diamond':["....#....","...###...","..#####..",".#######.","#########",".#######.","..#####..","...###...","....#...."],
-'club':  ["...###...","..#####..","..#####..",".##.#.##.","#########","#########",".##.#.##.","....#....","..#####.."]}
+'club':  ["...###...","..#####..","..#####..","...###...",".#######.","#########",".##.#.##.","....#....","...###..."]}
 def grid(rows, c, hi=None):
     im = Image.new('RGBA', (len(rows[0]), len(rows)))
     for y, r in enumerate(rows):
@@ -81,6 +83,7 @@ for i, k in enumerate(['spade', 'heart', 'diamond', 'club']):
 # ------------------------------------------------------------------ Kartenkörper 60x84
 CW, CH = 60, 84
 def body(fill, edge, tex=None, hi=None):
+    fill = tuple(fill)
     im = np.zeros((CH, CW, 4), np.uint8)
     yy, xx = np.mgrid[0:CH, 0:CW]
     # abgeschrägte Terminal-Ecken statt runder Ecken
@@ -98,9 +101,14 @@ def body(fill, edge, tex=None, hi=None):
 def rnd(seed): return np.random.default_rng(seed)
 def dith(v, xx, yy, n=4): return (np.floor(v * n + B4[yy % 4, xx % 4]) / n).clip(0, 1)
 def solid(c, xx): return np.broadcast_to(np.array(c, float), xx.shape + (3,))
-FACE = hx('14262e')
+FACE = hx('170b30')
 T = {}
-T[''] = body(FACE, hx('5d7f88'), lambda x, y: (solid(hx('1d3640'), x), (((x+y) % 6 == 0) & (y > 6)).astype(float)*.5), hx('22404b'))
+def face(x, y):
+    v = np.clip((y-46)/38, 0, 1); gx = np.abs(((x-29.5)/(np.maximum(y-44, 1)*.22)) % 2-1) < .16; gy = np.isin(y, (50, 54, 59, 65, 72, 80)); g = (gx | gy) & (y > 47)
+    return np.where((y % 2 == 0)[..., None], hx('1d0f3c'), hx('150a2b')).astype(float), np.where(g, 0, 1)*.8
+for i in range(4):
+    c = SUIT[i]; T['plain_%d' % i] = body(mix(FACE, c, .22), mix(c, INK, .12), face, mix(c, INK, .62))
+T[''] = T['plain_0']
 T['gold'] = body(hx('6b4413'), hx('ffcf6b'), lambda x, y: (solid(hx('b87a22'), x), dith((np.sin((x+y*.6)*.16)+1)/2, x, y)), hx('ffe3a1'))
 def crystal(x, y):
     v = np.abs(((x*1.7+y) % 34) - 17)/17; w = np.abs(((x*1.3-y+80) % 27) - 13)/13; return solid(hx('9fdcf2'), x), dith(v*w, x, y, 5)*.62
@@ -112,7 +120,10 @@ def obs(x, y):
     k = np.floor((x*.9+y*.5)/9)+np.floor((y*.9-x*.5+60)/12)*3; return solid(hx('39304f'), x), ((k*37 % 7)/7)*.9
 T['obsidian'] = body(hx('0a0810'), hx('6c5a94'), obs, hx('8a7ab8'))
 r_ = rnd(3).random((CH, 1))
-T['titanium'] = body(hx('4c565e'), hx('cbd7dd'), lambda x, y: (solid(hx('7b8890'), x), np.broadcast_to(r_, x.shape)*.7), hx('e8f0f4'))
+def chrome(x, y):   # Chrom der Achtziger: Himmel oben, Horizontlinie, Boden unten
+    v = np.where(y < 44, y/44, (y-44)/40); sky = np.array(hx('24407a'))*(1-v[..., None])+np.array(hx('d8f4ff'))*v[..., None]; gr = np.array(hx('2a1440'))*(1-v[..., None])+np.array(hx('c9a0d8'))*v[..., None]
+    return np.where((y < 44)[..., None], sky, gr), np.full(x.shape, .8)
+T['titanium'] = body(hx('5a6488'), hx('e6f0ff'), chrome, hx('ffffff'))
 def holo(x, y):
     h = ((x*1.2+y) % 60)/60; c = np.stack([np.abs((h*6+o) % 6-3)-1 for o in (0, 4, 2)], -1).clip(0, 1); return c*150+50, np.where((x+y) % 3 == 0, .75, .5)
 T['holo'] = body(hx('1b3138'), hx('b6fff4'), holo, hx('ffffff'))
@@ -121,49 +132,66 @@ def anti(x, y):
 T['antimatter'] = body(BONE, hx('ff5a4d'), anti, hx('ffffff'))
 for k, v in T.items(): v.save(f"{A}/card_{k or 'plain'}.png")
 
-# Kartenrückseite: Artefakt-Siegel
-p = Pix(CW, CH)
-im = body(hx('0d1d24'), hx('ffb454'), lambda x, y: (solid(hx('16323c'), x), ((np.hypot(x-29.5, y-41.5) % 5) < 1.4).astype(float)), hx('2b5562'))
-for i in range(8):
-    a = i*math.pi/4; p.poly([(29.5, 41.5), (29.5+30*math.cos(a), 41.5+30*math.sin(a))], False); p.stroke(hx('2b5562'), 1)
-star(p, 29.5, 41.5, 17, hx('ffb454'), 4, .3); star(p, 29.5, 41.5, 11, hx('ff6f61'), 4, .35, math.pi/4); p.circ(29.5, 41.5, 4); p.fill(INK); p.circ(29.5, 41.5, 2); p.fill(BONE)
-im.alpha_composite(p.quant([hx('ffb454'), hx('ff6f61'), INK, BONE, hx('2b5562')])); im.save(f'{A}/card_back.png')
+# Kartenrückseiten
+def sunset(p, cx, cy, r, top='ffe04d', bot='ff2e97', bars=5):
+    g = cairo.LinearGradient(0, cy-r, 0, cy+r); g.add_color_stop_rgb(0, *[v/255 for v in hx(top)]); g.add_color_stop_rgb(1, *[v/255 for v in hx(bot)]); p.circ(cx, cy, r); p.c.save(); p.c.clip(); p.c.rectangle(cx-r, cy-r, 2*r, 2*r); p.c.set_source(g); p.c.fill(); p.c.set_operator(cairo.OPERATOR_CLEAR)
+    for i in range(bars): y = cy+r*(.02+.2*i); p.c.rectangle(cx-r, y, 2*r, r*(.045+.022*i)); p.c.fill()
+    p.c.restore()
+def road(p, w, h, hz_, c, n=7):
+    for i in range(-n, n+1): p.poly([(w/2+i*w*.05, hz_), (w/2+i*w*.32, h)], False); p.stroke(c, 1)
+    for i in range(7): y = hz_+(h-hz_)*(i/6)**1.8; p.poly([(0, y), (w, y)], False); p.stroke(c, 1)
+MAG, CYA, VIO, ORA = hx('ff2e97'), hx('2fe6ff'), hx('5a2a9c'), hx('ff9f43')
+def back(name, col, draw, fill='0e0620'):
+    im = body(hx(fill), hx(col), None, mix(hx(col), INK, .6)).copy(); p = Pix(CW-10, CH-10); draw(p); q = p.quant([INK, hx('1a0b36'), VIO, MAG, CYA, ORA, hx('ffe04d'), hx('ff5f6d'), BONE, hx('24105a'), hx('5cf5c0'), hx('ff3b4e'), hx('7a1f2e'), hx('12482c'), hx('8b7bb5'), hx('c04dff')]); im.alpha_composite(q, (5, 5)); im.save(f'{A}/{name}.png')
+def b_std(p):
+    sunset(p, 25, 27, 15); road(p, 50, 74, 44, hx('5a2a9c')); star(p, 25, 58, 9, CYA, 4, .3); star(p, 25, 58, 5, BONE, 4, .3, .785)
+def b_sun(p):
+    p.c.rectangle(0, 0, 50, 74); p.fill(hx('24105a')); sunset(p, 25, 36, 21, bars=5); [(p.poly([(x, 74), (x+2, 40)], False), p.stroke(INK, 2), [(p.poly([(x+2, 40), (x+2+9*math.cos(q), 40+6*math.sin(q)-2)], False), p.stroke(INK, 2)) for q in (-.3, .3, 2.8, 3.5, -1.2)]) for x in (6, 42)]
+def b_cir(p):
+    random.seed(4)
+    for i in range(16): x, y = random.randint(2, 47), random.randint(2, 71); d = random.choice([-8, 8, 12]); p.poly([(x, y), (x+d, y), (x+d+6, y+7), (x+d+6, y+16)], False); p.stroke(hx('12482c'), 1.4); p.circ(x, y, 1.7); p.fill(hx('5cf5c0'))
+    p.c.rectangle(14, 26, 22, 22); p.fill(INK); p.c.rectangle(14, 26, 22, 22); p.stroke(hx('5cf5c0'), 1.5); [(p.c.rectangle(16+i*5, 23, 2, 3), p.c.rectangle(16+i*5, 48, 2, 3), p.c.rectangle(11, 28+i*5, 3, 2), p.c.rectangle(36, 28+i*5, 3, 2), p.fill(ORA)) for i in range(4)]; star(p, 25, 37, 7, ORA)
+def b_pix(p):
+    inv = ["....#....", "...###...", "...#.#...", "..##.##..", "#.#####.#", "###.#.###", "##.....##", "...#.#..."]; [[(p.c.rectangle(7+(x*4), 6+k*24+y*2.4, 4, 2.4), p.fill([CYA, MAG, ORA][k])) for x, c in enumerate(r) if c == '#'] for k in range(3) for y, r in enumerate(inv)]
+def b_tap(p):
+    [(p.c.rectangle(3, y, 44, 28), p.fill(hx(c)), p.c.rectangle(7, y+4, 36, 13), p.fill(BONE), p.c.rectangle(13, y+8, 24, 8), p.fill(INK), p.circ(18, y+12, 3), p.fill(hx('8b7bb5')), p.circ(32, y+12, 3), p.fill(hx('8b7bb5')), p.poly([(12, y+28), (15, y+21), (35, y+21), (38, y+28)]), p.fill(INK)) for y, c in ((5, 'ff2e97'), (40, '2fe6ff'))]
+def b_hol(p):
+    [(p.poly([(25+r*math.cos(i*math.pi/3+r*.06), 37+r*1.4*math.sin(i*math.pi/3+r*.06)) for i in range(6)]), p.stroke([MAG, CYA, ORA, hx('5cf5c0'), hx('c04dff')][(r//5) % 5], 2.4)) for r in range(4, 34, 5)]
+def b_fai(p):
+    [(p.c.rectangle(0, y, 50, 2), p.fill(hx('7a1f2e'))) for y in range(0, 74, 5)]; p.poly([(25, 16), (45, 54), (5, 54)]); p.fill(hx('ff3b4e')); p.c.rectangle(23, 28, 4, 14); p.fill(INK); p.c.rectangle(23, 45, 4, 4); p.fill(INK)
+def b_grd(p):
+    [(p.poly([(25, 37), (25+50*math.cos(i*math.pi/12), 37+60*math.sin(i*math.pi/12))], False), p.stroke(VIO, 1)) for i in range(24)]; [(p.c.rectangle(25-r*.62, 37-r, r*1.24, 2*r), p.stroke(mix(CYA, MAG, r/36), 1.6)) for r in (5, 10, 16, 24, 34)]
+for n, c, f in (('std', 'ff2e97', b_std), ('sunset', 'ff9f43', b_sun), ('circuit', '5cf5c0', b_cir), ('pixel', '2fe6ff', b_pix), ('tape', 'ffe04d', b_tap), ('holo', 'c04dff', b_hol), ('failure', 'ff3b4e', b_fai), ('grid', '7d7bff', b_grd)): back('back_'+n, c, f)
 
 # ------------------------------------------------------------------ Bildkarten: Kadett, Navigatorin, Kommandant (36x40)
 def court(rank, s):
-    c = SUIT[s]; p = Pix(36, 44); d1, d2 = mix(c, INK, .55), mix(c, INK, .3); lt = mix(c, (255,255,255), .55); skin = [hx('c98f6b'), hx('e9c3a0'), hx('8d5a3c'), hx('d9a87f')][(s+rank) % 4]
-    p.poly([(4, 44), (6, 33), (13, 29), (23, 29), (30, 33), (32, 44)]); p.fill(d1)
-    if rank == 11:   # Kadett: Raumhelm
-        p.poly([(14, 44), (18, 33), (22, 44)]); p.fill(c)
-        p.circ(18, 17, 13); p.fill(d2); p.circ(18, 17, 13); p.stroke(lt, 1.6)
-        p.ell(18, 18, 9.5, 8); p.fill(INK); p.ell(18, 19.5, 6, 6); p.fill(skin)
-        p.c.rectangle(12, 12.5, 12, 3.6); p.fill([hx('3b2a20'), hx('d8a24a'), hx('1c1512'), hx('7a2f22')][s])
-        for x in (15, 21): p.c.rectangle(x-.8, 18, 1.7, 2.2); p.fill(INK)
-        p.poly([(15.5, 23), (20.5, 23)], False); p.stroke(mix(skin, INK, .5), 1)
-        p.ell(13.5, 12.5, 3, 1.5, -.6); p.fill((255,255,255), .8)
-        p.c.rectangle(3, 14, 3, 7); p.fill(c); p.c.rectangle(30, 14, 3, 7); p.fill(c)
-        p.poly([(31, 14), (31, 4)], False); p.stroke(lt, 1); p.circ(31, 4, 1.6); p.fill(hx('ffb454'))
-    elif rank == 12: # Navigatorin: Sternenkranz und Orbitring
-        hair = [hx('2a3558'), hx('b8432f'), hx('e8d6a0'), hx('3d2a1e')][s]
-        p.poly([(7, 34), (6, 15), (12, 5), (24, 5), (30, 15), (29, 34), (24, 30), (12, 30)]); p.fill(hair)
-        p.c.rectangle(15.5, 24, 5, 7); p.fill(mix(skin, INK, .25)); p.ell(18, 17.5, 7, 8.5); p.fill(skin)
-        p.poly([(10, 15), (12, 8), (18, 11), (24, 8), (26, 15), (22, 12), (18, 13.5), (14, 12)]); p.fill(hair)
-        for x in (15, 21): p.ell(x, 18, 1.5, 1.1); p.fill(INK)
-        p.poly([(18, 19), (17.3, 21.2)], False); p.stroke(mix(skin, INK, .35), .9); p.ell(18, 23.3, 2.1, .9); p.fill(hx('b5453c'))
-        for i in range(-2, 3): star(p, 18+i*5, 5.5+abs(i)*1.7, 3.6 if i == 0 else 2.6, lt if i % 2 == 0 else hx('ffb454'))
-        p.ell(18, 35, 13, 3.2, -.12); p.stroke(lt, 1.3); p.circ(29, 33, 2); p.fill(hx('ffb454'))
-        p.poly([(13, 31), (18, 40), (23, 31)]); p.fill(c)
-    else:            # Kommandant: Bart, Visierkrone, Epauletten
-        beard = [hx('9fb0b8'), hx('5b2a1c'), hx('e6dcc4'), hx('2a221c')][s]
-        p.ell(18, 18, 8, 9.5); p.fill(skin)
-        p.poly([(9.5, 17), (10, 27), (18, 35), (26, 27), (26.5, 17), (23.5, 21), (18, 20.5), (12.5, 21)]); p.fill(beard)
-        p.ell(18, 24, 2.6, 1); p.fill(mix(beard, INK, .6))
-        p.poly([(8, 14), (7, 2), (12.5, 7), (18, 1), (23.5, 7), (29, 2), (28, 14)]); p.fill(hx('ffb454')); p.poly([(8, 14), (28, 14), (28, 11.5), (8, 11.5)]); p.fill(mix(hx('ffb454'), INK, .45))
-        for x, k in ((18, c), (12, lt), (24, lt)): p.circ(x, 8.6, 1.5); p.fill(k)
-        p.c.rectangle(11, 15, 14, 3.4); p.fill(INK); p.c.rectangle(12.5, 16, 11, 1.3); p.fill(lt)
-        for x in (3, 26): p.c.rectangle(x, 32, 7, 3); p.fill(hx('ffb454'))
-        p.poly([(18, 36), (18, 44)], False); p.stroke(c, 2.4)
-    pal = [INK, d1, d2, c, lt, skin, mix(skin, INK, .3), mix(skin, (255,255,255), .3), hx('ffb454'), hx('8a6433'), hx('b5453c'), BONE] + [hx(h) for h in ('2a3558','b8432f','e8d6a0','3d2a1e','9fb0b8','5b2a1c','3b2a20','1c1512','7a2f22')]
+    c = SUIT[s]; p = Pix(36, 44); d1, d2 = mix(c, INK, .6), mix(c, INK, .35); lt = mix(c, (255,255,255), .55); skin = [hx('c98f6b'), hx('f0c4a4'), hx('8d5a3c'), hx('d9a87f')][(s+rank) % 4]; sh = mix(skin, INK, .35)
+    for i, y in enumerate((3, 7, 11, 15, 19, 23, 27)): w = math.sqrt(max(0, 15.5**2-(y-17)**2)); p.c.rectangle(18-w, y, 2*w, 3-.25*i); p.fill(mix(hx('ff9f43'), hx('ff2e97'), i/6), .75)
+    def shades(y, w=6.4):
+        for x in (18-w-.6, 18.6): p.c.rectangle(x, y, w, 4.2); p.fill(INK); p.poly([(x+1, y+3.4), (x+w-1.6, y+.8)], False); p.stroke(hx('2fe6ff') if x < 18 else hx('ff2e97'), 1.2)
+        p.c.rectangle(17, y+.6, 2, 1.2); p.fill(INK)
+    if rank == 11:   # Bube: Fahrer mit Rennhelm
+        p.poly([(3, 44), (5, 35), (12, 31), (24, 31), (31, 35), (33, 44)]); p.fill(d1); p.poly([(13, 31), (18, 38), (23, 31)]); p.fill(c); p.poly([(18, 38), (18, 44)], False); p.stroke(lt, 1.2)
+        p.poly([(6, 14), (10, 6), (18, 3.5), (26, 6), (30, 14), (29.5, 26), (25, 31), (11, 31), (6.5, 26)]); p.fill(c); p.poly([(18, 3.5), (26, 6), (30, 14), (29.5, 26), (25, 31), (18, 31)]); p.fill(d2, .55)
+        p.poly([(16, 3.5), (20, 3.5), (20, 13), (16, 13)]); p.fill(BONE); p.poly([(7.5, 14), (28.5, 14), (28, 22.5), (23, 25), (13, 25), (8, 22.5)]); p.fill(INK)
+        g = cairo.LinearGradient(0, 14, 0, 25); [g.add_color_stop_rgb(o, *[v/255 for v in hx(k)]) for o, k in ((0, '3a1a7a'), (.5, 'ff2e97'), (.75, 'ff9f43'), (.8, '2a0f4a'), (1, '2fe6ff'))]
+        p.poly([(9, 15.2), (27, 15.2), (26.6, 21.8), (22.6, 23.8), (13.4, 23.8), (9.4, 21.8)]); p.c.set_source(g); p.c.fill(); p.poly([(12, 21), (16, 16)], False); p.stroke((255,255,255), 1.4)
+        [(p.poly([(14+i*2.4, 27), (14+i*2.4, 29.4)], False), p.stroke(INK, 1.1)) for i in range(4)]
+    elif rank == 12: # Dame: Synth-Sängerin mit Löwenmähne
+        hair = [hx('3a4a9c'), hx('ff5a3c'), hx('ffd76a'), hx('5a2a8c')][s]; hl = mix(hair, (255,255,255), .35)
+        p.poly([(2, 30), (2, 18), (5, 9), (11, 3), (18, 1.5), (25, 3), (31, 9), (34, 18), (34, 30), (29, 36), (24, 31), (12, 31), (7, 36)]); p.fill(hair)
+        [(p.poly([(18+x, 5), (18+x*2.1, 15), (18+x*1.9, 29)], False), p.stroke(hl, 1.1)) for x in (-6.5, -4, 4, 6.5)]
+        p.poly([(5, 44), (8, 36), (14, 33), (22, 33), (28, 36), (31, 44)]); p.fill(d2); p.c.rectangle(15.5, 25, 5, 9); p.fill(sh); p.ell(18, 18, 7, 9); p.fill(skin); p.poly([(10.5, 14), (13, 7), (18, 9), (23, 7), (25.5, 14), (21, 11), (18, 12.5), (15, 11)]); p.fill(hair)
+        shades(14.6, 5.8); p.poly([(18, 19.5), (17.4, 21.4)], False); p.stroke(sh, .9); p.ell(18, 23.6, 2.5, 1.1); p.fill(hx('ff2e97'))
+        for x in (9.6, 26.4): p.poly([(x, 21), (x-2, 26), (x+2, 26)]); p.fill(hx('ffe04d'))
+        p.poly([(12, 35), (18, 43), (24, 35)], False); p.stroke(lt, 1.6); star(p, 18, 41, 3.4, hx('ffe04d')); p.c.rectangle(8, 9.4, 20, 1.8); p.fill(c)
+    else:            # König: Automatenboss mit Krone, Spiegelbrille und Schulterpolstern
+        beard = [hx('b9c6e8'), hx('7a2f1c'), hx('f0dca0'), hx('2e2440')][s]
+        p.poly([(1, 44), (1, 35), (9, 31), (27, 31), (35, 35), (35, 44)]); p.fill(d1); p.poly([(12, 31), (18, 41), (24, 31)]); p.fill(BONE); p.poly([(16.4, 33), (19.6, 33), (20.4, 43), (18, 45), (15.6, 43)]); p.fill(c); p.poly([(9, 31), (14, 42)], False); p.stroke(c, 1.6); p.poly([(27, 31), (22, 42)], False); p.stroke(c, 1.6)
+        p.ell(18, 19, 8, 9.5); p.fill(skin); p.poly([(9.6, 18), (10, 27), (14, 32), (18, 33.5), (22, 32), (26, 27), (26.4, 18), (23.5, 22.6), (18, 21.4), (12.5, 22.6)]); p.fill(beard); [(p.poly([(18+x, 25), (18+x*.8, 31)], False), p.stroke(mix(beard, INK, .3), .8)) for x in (-4.5, -2, 2, 4.5)]; p.ell(18, 24.6, 2.7, 1); p.fill(sh)
+        p.poly([(8, 13.4), (6.5, 3), (12, 8), (18, .8), (24, 8), (29.5, 3), (28, 13.4)]); p.fill(hx('ffcf4d')); p.poly([(8, 13.4), (28, 13.4), (28, 10.8), (8, 10.8)]); p.fill(hx('c9702a')); [(p.circ(x, 8.4, 1.4), p.fill(k)) for x, k in ((12, hx('2fe6ff')), (18, hx('ff2e97')), (24, hx('2fe6ff')))]
+        shades(14.4)
+    pal = [INK, d1, d2, c, lt, skin, sh, mix(skin, (255,255,255), .3), BONE] + [hx(h) for h in ('ff9f43','ff2e97','c9702a','ffcf4d','ffe04d','2fe6ff','3a1a7a','2a0f4a','3a4a9c','ff5a3c','ffd76a','5a2a8c','b9c6e8','7a2f1c','f0dca0','2e2440','b0306a','7d3a6a')] + [mix(hx('ff9f43'), hx('ff2e97'), t) for t in (.3, .6)]
     return p.quant(pal)
 for r in (11, 12, 13):
     for s in range(4): court(r, s).save(f'{A}/court_{r}_{s}.png')
@@ -491,12 +519,173 @@ def b_damper(p, a, b): _halo(p, RED); p.poly([(6, 14), (42, 14), (33, 30), (15, 
 def b_core(p, a, b):
     p.glow(C, C, 24, RED, 1); [(p.poly([(C+r*math.cos(i*math.pi/3+o), C+r*math.sin(i*math.pi/3+o)) for i in range(6)]), p.stroke(c, 2)) for r, o, c in ((22, 0, RED), (17, .52, hx('ffb454')), (12, 0, RED))]; p.ball(C, C, 7, hx('ffd84d')); p.ell(C, C, 1.8, 6); p.fill(INK)
 
+# ------------------------------------------------------------------ Retro-Motive
+SH = lambda p, x, y, w, h, c, e=None, lw=1.4: (p.c.rectangle(x, y, w, h), p.fill(c), e and (p.c.rectangle(x, y, w, h), p.stroke(e, lw)))
+GRY, DGR, LGR = hx('8b7bb5'), hx('2a1c48'), hx('d9cdf2')
+def tape_(p, x, y, w, col, lab=BONE):
+    h = w*.64; SH(p, x, y, w, h, mix(col, INK, .25), col); SH(p, x+w*.1, y+h*.12, w*.8, h*.5, lab); SH(p, x+w*.1, y+h*.12, w*.8, h*.12, col); SH(p, x+w*.24, y+h*.32, w*.52, h*.24, INK)
+    for q in (.35, .65): p.circ(x+w*q, y+h*.44, h*.1); p.fill(LGR); p.circ(x+w*q, y+h*.44, h*.04); p.fill(INK)
+    p.poly([(x+w*.2, y+h), (x+w*.27, y+h*.76), (x+w*.73, y+h*.76), (x+w*.8, y+h)]); p.fill(INK)
+def crt_(p, x, y, w, h, col, scr=INK):
+    SH(p, x, y, w, h, LGR); SH(p, x, y+h*.86, w, h*.14, GRY); p.c.new_sub_path(); r = w*.09; [p.c.arc(*q) for q in ((x+w*.9-r, y+h*.1+r, r, -1.57, 0), (x+w*.9-r, y+h*.78-r, r, 0, 1.57), (x+w*.1+r, y+h*.78-r, r, 1.57, 3.14), (x+w*.1+r, y+h*.1+r, r, 3.14, 4.71))]; p.c.close_path(); p.fill(scr); p.circ(x+w*.88, y+h*.92, 1.1); p.fill(col)
+def loop_arrow(p, x, y, r, c, a0=.3, a1=5.4, w=2.4):
+    p.ell(x, y, r, r, 0, a0, a1); p.stroke(c, w); e = a1+.12; X, Y = x+r*math.cos(e), y+r*math.sin(e); t = e+1.57; p.poly([(X+4.5*math.cos(t), Y+4.5*math.sin(t)), (X+4*math.cos(e), Y+4*math.sin(e)), (X-4*math.cos(e), Y-4*math.sin(e))]); p.fill(c)
+@motif
+def cassette_loop(p, a, b): tape_(p, 5, 15, 38, MAG); loop_arrow(p, 24, 24, 20.5, CYA, -.6, 1.2, 2.6); loop_arrow(p, 24, 24, 20.5, ORA, 2.54, 4.34, 2.6)
+@motif
+def turbo_button(p, a, b):
+    SH(p, 5, 26, 38, 17, LGR); SH(p, 5, 38, 38, 5, GRY); p.glow(24, 24, 20, hx('ff3b4e'), .8); p.ell(24, 28, 14, 5.5); p.fill(DGR); SH(p, 12, 18, 24, 10, hx('b01f3a')); p.ell(24, 28, 12, 4.6); p.fill(hx('b01f3a')); p.ell(24, 18, 12, 4.6); p.fill(hx('ff4d6a')); p.ell(21, 16.8, 5, 1.4); p.fill((255,255,255), .8)
+    [(p.poly([(16+i*6, 13), (19+i*6, 9), (16+i*6, 5)], False), p.stroke(hx('ffe04d'), 2.2)) for i in range(3)]
+@motif
+def floppy_disk(p, a, b): SH(p, 7, 6, 34, 36, hx('2a55c9'), CYA); SH(p, 14, 6, 19, 12, LGR); SH(p, 26, 8, 4, 8, DGR); SH(p, 11, 23, 26, 19, BONE); [SH(p, 14, y, w, 1.6, MAG if y == 27 else GRY) for y, w in ((27, 18), (31, 14), (35, 20))]; SH(p, 7, 6, 3, 3, INK)
+@motif
+def high_score(p, a, b):
+    SH(p, 4, 5, 40, 34, INK, MAG, 1.8); [(SH(p, 8+i*8.4, 11, 6, 10, hx('ffe04d')), SH(p, 10+i*8.4, 13.4, 2, 5.4, INK)) for i in range(4)]; p.poly([(24, 24), (28, 31), (36, 32), (30, 37), (32, 45), (24, 41), (16, 45), (18, 37), (12, 32), (20, 31)]); p.fill(ORA); p.poly([(24, 24), (28, 31), (24, 35), (20, 31)]); p.fill(hx('fff3d0'))
+@motif
+def insert_coin(p, a, b):
+    SH(p, 12, 4, 24, 40, hx('3a1f63'), VIO); SH(p, 17, 9, 14, 17, INK, ORA); SH(p, 22.6, 12, 2.8, 11, ORA); SH(p, 17, 31, 14, 9, INK, GRY); p.circ(37, 14, 7.5); p.fill(hx('ffcf4d')); p.circ(37, 14, 7.5); p.stroke(hx('c9702a'), 1.4); star(p, 37, 14, 4.6, hx('c9702a')); [(p.poly([(43, 5+i*4), (47, 4+i*4)], False), p.stroke(BONE, 1)) for i in range(3)]
+@motif
+def rewind(p, a, b): tape_(p, 8, 5, 32, hx('5a3fd0')); [(p.poly([(x, 30), (x, 44), (x-13, 37)]), p.fill(c)) for x, c in ((25, MAG), (40, CYA))]
+@motif
+def synthesizer(p, a, b):
+    p.poly([(4, 12), (44, 12), (46, 40), (2, 40)]); p.fill(DGR); SH(p, 4, 11, 40, 12, hx('3a2a66')); [(p.circ(9+i*6, 17, 2), p.fill([MAG, CYA, ORA][i % 3])) for i in range(6)]; SH(p, 4, 9, 40, 2.5, hx('c98f5a'))
+    [SH(p, 4+i*5, 24, 4.2, 15, BONE) for i in range(8)]; [SH(p, 7.2+i*5, 24, 2.8, 8.5, INK) for i in (0, 1, 3, 4, 5)]; p.poly([(6, 6), (10, 2), (14, 7), (18, 3), (22, 6), (26, 1), (30, 6)], False); p.stroke(CYA, 1.5)
+@motif
+def eight_bit(p, a, b):
+    SH(p, 11, 11, 26, 26, DGR, LGR); [(SH(p, 13+i*6, 5, 3, 6, ORA), SH(p, 13+i*6, 37, 3, 6, ORA), SH(p, 5, 13+i*6, 6, 3, ORA), SH(p, 37, 13+i*6, 6, 3, ORA)) for i in range(4)]
+    g = ["##.###", "##.#.#", "##.###", "...#.#", "##.###"]; e = ["###", "#.#", "###", "#.#", "###"]; [[SH(p, 20+x*2.8, 17+y*2.8, 2.9, 2.9, hx('7dff9b')) for x, k in enumerate(r) if k == '#'] for y, r in enumerate(e)]; p.circ(14, 14, 1.2); p.fill(MAG)
+@motif
+def overclock(p, a, b):
+    SH(p, 14, 20, 22, 22, DGR, LGR); [(SH(p, 16+i*5, 42, 2.6, 4, ORA), SH(p, 10, 22+i*5, 4, 2.6, ORA), SH(p, 36, 22+i*5, 4, 2.6, ORA)) for i in range(4)]
+    for q, c in ((1, hx('ff3b4e')), (.66, ORA), (.34, hx('fff3d0'))): p.c.move_to(25, 36); p.c.curve_to(25+15*q, 34, 25+12*q, 36-18*q, 25+3*q, 36-33*q); p.c.curve_to(25+1*q, 36-22*q, 25-6*q, 36-22*q, 25-8*q, 36-16*q); p.c.curve_to(25-14*q, 36-6*q, 25-8*q, 36, 25, 36); p.fill(c)
+@motif
+def vhs_archive(p, a, b):
+    for i, (c, y) in enumerate(((MAG, 8), (CYA, 20), (ORA, 32))): x = 4+i*2; SH(p, x, y, 38, 11, INK, GRY, 1); SH(p, x+4, y+2.5, 22, 6, BONE); SH(p, x+4, y+2.5, 22, 1.8, c); SH(p, x+29, y+3, 6, 5, DGR); p.circ(x+32, y+5.5, 1.6); p.fill(LGR)
+@motif
+def glitch(p, a, b):
+    crt_(p, 5, 5, 38, 36, MAG); random.seed(6); y = 9
+    while y < 32: h = random.choice([1.5, 2, 3]); x = random.uniform(9.5, 20); SH(p, x, y, random.uniform(6, 37-x), h, random.choice([MAG, CYA, BONE, hx('ffe04d'), VIO])); y += h+random.choice([0, .7])
+@motif
+def arcade_master(p, a, b): cabinet(p, 13, MAG); p.poly([(13, 12), (12, 2), (18, 7), (24, 0), (30, 7), (36, 2), (35, 12)]); p.fill(hx('ffcf4d'))
+def cabinet(p, x, c, w=22):
+    p.poly([(x, 10), (x+w, 10), (x+w, 45), (x, 45)]); p.fill(mix(c, INK, .55)); SH(p, x+1.5, 11, w-3, 5, hx('ffe04d')); SH(p, x+2.5, 17, w-5, 11, INK, CYA, 1); p.poly([(x-2, 30), (x+w+2, 30), (x+w+2, 34), (x-2, 34)]); p.fill(LGR); p.poly([(x+6, 31), (x+6, 27.5)], False); p.stroke(INK, 1.4); p.circ(x+6, 27, 1.7); p.fill(hx('ff3b4e')); [(p.circ(x+w*.55+i*3.4, 31.6, 1.2), p.fill([MAG, CYA, ORA][i])) for i in range(3)]; SH(p, x+w*.3, 38, w*.4, 5, INK); star(p, x+w/2, 22, 4, ORA)
+def car(p, cx, y, k=1., c=None):
+    c = c or MAG; X = lambda v: cx+v*k; Y = lambda v: y+v*k
+    p.poly([(X(-9), Y(-8)), (X(9), Y(-8)), (X(13), Y(-1)), (X(-13), Y(-1))]); p.fill(hx('1a2c6a')); p.poly([(X(-17), Y(-1)), (X(17), Y(-1)), (X(19), Y(7)), (X(-19), Y(7))]); p.fill(c); SH(p, X(-19), Y(5), 38*k, 5*k, mix(c, INK, .5)); [SH(p, X(v), Y(1), 9*k, 2.6*k, hx('ff5f6d')) for v in (-16, 7)]; SH(p, X(-5), Y(3), 10*k, 3*k, BONE); [SH(p, X(v), Y(9), 6*k, 5*k, INK) for v in (-16, 10)]; p.poly([(X(-14), Y(-1)), (X(14), Y(-1))], False); p.stroke(mix(c, (255,255,255), .5), 1)
+@motif
+def midnight_driver(p, a, b): sunset(p, 24, 19, 15); road(p, 48, 48, 26, VIO, 6); car(p, 24, 32)
+@motif
+def analog_signal(p, a, b):
+    p.poly([(24, 20), (14, 45), (34, 45)]); p.stroke(LGR, 1.8); p.poly([(18, 35), (30, 35)], False); p.stroke(LGR, 1.4); p.circ(24, 17, 3); p.fill(MAG)
+    for i in range(3): [(p.ell(24, 17, 8+i*5, 8+i*5, 0, m-.6, m+.6), p.stroke([CYA, MAG, ORA][i], 2)) for m in (0, math.pi)]
+@motif
+def ghost_machine(p, a, b):
+    crt_(p, 3, 3, 42, 41, MAG); p.glow(24, 20, 17, CYA, .7); p.c.move_to(14, 34); p.c.line_to(14, 19); p.c.curve_to(14, 5, 34, 5, 34, 19); p.c.line_to(34, 34); [p.c.line_to(34-i*3.33, 30 if i % 2 else 34) for i in range(1, 7)]; p.c.close_path(); p.fill(hx('e8fbff')); [(p.ell(x, 19, 2.3, 3.2), p.fill(INK), p.circ(x+.6, 18, .8), p.fill(MAG)) for x in (20, 28)]; p.ell(24, 26, 2, 1.4); p.fill(hx('8bb8d8'))
+# weitere Motive für die bisherigen Anomalien
+@motif
+def chip(p, a, b):
+    SH(p, 10, 10, 28, 28, DGR, a); [(SH(p, 12+i*5.4, 5, 2.6, 5, hx('ffcf4d')), SH(p, 12+i*5.4, 38, 2.6, 5, hx('ffcf4d')), SH(p, 5, 12+i*5.4, 5, 2.6, hx('ffcf4d')), SH(p, 38, 12+i*5.4, 5, 2.6, hx('ffcf4d'))) for i in range(5)]; p.glow(24, 24, 13, a, .9); p.poly([(18, 17), (31, 17), (24, 32)], False); p.stroke(BONE, 3)
+@motif
+def static(p, a, b):
+    crt_(p, 4, 6, 40, 36, a); random.seed(3)
+    for y in range(11, 32, 2):
+        for x in range(9, 39, 2):
+            if random.random() < .5: SH(p, x, y, 2, 2, random.choice([BONE, GRY, LGR, a]))
+    p.poly([(16, 6), (10, 0)], False); p.stroke(LGR, 1.3); p.poly([(30, 6), (38, 0)], False); p.stroke(LGR, 1.3)
+@motif
+def joystick(p, a, b): p.poly([(8, 31), (40, 31), (45, 43), (3, 43)]); p.fill(DGR); p.poly([(8, 31), (40, 31), (45, 43), (3, 43)]); p.stroke(a, 1.5); p.poly([(22, 34), (27, 15)], False); p.stroke(LGR, 4); p.ball(28, 11, 7.5, hx('ff3b4e')); p.circ(36, 37, 3); p.fill(b); p.circ(12, 37, 2.2); p.fill(ORA)
+@motif
+def dualtv(p, a, b): crt_(p, 2, 18, 26, 24, a, mix(a, INK, .3)); crt_(p, 20, 6, 26, 24, b, mix(b, INK, .4)); star(p, 14, 28, 6, BONE); star(p, 32, 16, 6, BONE)
+@motif
+def trio(p, a, b): [cabinet(p, x, c, 12) for x, c in ((2, MAG), (18, CYA), (34, ORA))]
+@motif
+def leds(p, a, b): SH(p, 3, 12, 42, 24, INK, GRY); [(p.glow(8+i*6.6, 24-6*math.sin(i*.9), 5, [MAG, ORA, hx('ffe04d'), hx('7dff9b'), CYA, a][i], .9), p.circ(8+i*6.6, 24-6*math.sin(i*.9), 2.4), p.fill([MAG, ORA, hx('ffe04d'), hx('7dff9b'), CYA, a][i])) for i in range(6)]; p.poly([(8+i*6.6, 24-6*math.sin(i*.9)) for i in range(6)], False); p.stroke(BONE, .8)
+@motif
+def taillights(p, a, b): [(p.poly([(24, 20), (x, 48)], False), p.stroke(c, w)) for x, c, w in ((4, hx('7a1f3e'), 5), (12, hx('ff3b4e'), 3), (38, hx('ff3b4e'), 3), (46, hx('7a1f3e'), 5))]; sunset(p, 24, 16, 13, 'ffb347', 'ff3b4e'); car(p, 24, 33, .9, hx('8a1f4a'))
+@motif
+def amber(p, a, b): crt_(p, 4, 4, 40, 34, ORA, hx('2a1206')); [SH(p, 10, 10+i*4, w, 2, ORA) for i, w in enumerate((18, 24, 12, 20))]; SH(p, 24, 22, 4, 3, hx('ffe04d')); SH(p, 8, 40, 32, 5, LGR); [SH(p, 10+i*3.6, 41.4, 2.4, 1.6, GRY) for i in range(8)]
+@motif
+def camera(p, a, b): SH(p, 10, 14, 26, 16, LGR); SH(p, 10, 25, 26, 5, GRY); SH(p, 36, 17, 7, 10, DGR); p.circ(14, 18, 1.8); p.fill(hx('ff3b4e')); p.poly([(22, 30), (22, 38), (8, 42)], False); p.stroke(LGR, 3); p.poly([(43, 19), (48, 12), (48, 33), (43, 26)]); p.fill(CYA, .7); star(p, 25, 20, 5, a)
+@motif
+def weights(p, a, b): SH(p, 22, 4, 4, 34, GRY); [SH(p, x, y, w, 7, c, INK, 1) for x, y, w, c in ((13, 15, 22, MAG), (10, 22.5, 28, hx('7d7bff')), (7, 30, 34, CYA))]; SH(p, 4, 38, 40, 6, LGR); p.circ(24, 5, 4); p.stroke(LGR, 2)
+@motif
+def battery(p, a, b): SH(p, 13, 9, 22, 35, DGR, LGR); SH(p, 19, 4, 10, 5, LGR); [SH(p, 16, 36-i*6.4, 16, 5, [hx('ff3b4e'), ORA, hx('ffe04d'), hx('7dff9b')][i]) for i in range(4)]; p.poly([(27, 12), (20, 26), (25, 26), (21, 38), (30, 22), (25, 22)]); p.fill(BONE)
+@motif
+def truck(p, a, b): SH(p, 3, 12, 28, 22, mix(ORA, INK, .2)); SH(p, 3, 17, 28, 4, MAG); p.poly([(32, 18), (40, 18), (45, 26), (45, 34), (32, 34)]); p.fill(CYA); p.poly([(35, 20), (39, 20), (42, 26), (35, 26)]); p.fill(INK); [(p.circ(x, 36, 5), p.fill(INK), p.circ(x, 36, 2), p.fill(LGR)) for x in (11, 24, 38)]; star(p, 17, 27, 5, BONE)
+@motif
+def wreck(p, a, b): crt_(p, 8, 10, 32, 28, a); p.poly([(14, 14), (24, 22), (20, 27), (34, 16)], False); p.stroke(BONE, 1.4); p.poly([(24, 22), (30, 30)], False); p.stroke(BONE, 1.2); random.seed(9); [SH(p, random.uniform(2, 42), random.uniform(36, 44), 4, 3, random.choice([LGR, GRY, a])) for _ in range(9)]
+@motif
+def recycle_vcr(p, a, b): SH(p, 4, 26, 40, 15, DGR, LGR); SH(p, 9, 30, 20, 4, INK); [(p.circ(34+i*4, 35, 1.3), p.fill(c)) for i, c in enumerate((MAG, CYA))]; loop_arrow(p, 24, 14, 9, hx('7dff9b'), 0, 4.6, 3)
+@motif
+def robot(p, a, b):
+    p.poly([(24, 8), (24, 3)], False); p.stroke(LGR, 1.5); p.circ(24, 3, 2); p.fill(hx('ff3b4e')); SH(p, 11, 8, 26, 19, LGR); SH(p, 14, 13, 20, 7, INK); [(p.circ(x, 16.5, 2.5), p.fill(a)) for x in (19, 29)]; [SH(p, 17+i*4, 23, 2.4, 2, INK) for i in range(4)]; SH(p, 14, 29, 20, 14, GRY); SH(p, 18, 32, 12, 7, INK); [SH(p, 19.5+i*3.4, 33.5, 2, 4, [MAG, ORA, CYA][i]) for i in range(3)]; SH(p, 7, 30, 5, 11, LGR); SH(p, 36, 30, 5, 11, LGR); SH(p, 8, 13, 3, 7, a); SH(p, 37, 13, 3, 7, a)
+@motif
+def twobots(p, a, b): p.c.save(); p.c.scale(.62, .62); p.c.translate(-7, 14); robot(p, MAG, b); p.c.translate(36, 0); robot(p, CYA, b); p.c.restore(); [(p.poly([(20+i*3, 6), (24+i*3, 9), (20+i*3, 12)], False), p.stroke(ORA, 1.6)) for i in range(2)]
+@motif
+def drummachine(p, a, b): SH(p, 3, 8, 42, 33, LGR); SH(p, 3, 36, 42, 5, GRY); SH(p, 7, 12, 14, 7, INK); SH(p, 9, 14, 6, 3, hx('ff3b4e')); [(p.circ(26+i*5, 15.5, 2), p.fill(DGR)) for i in range(4)]; [SH(p, 6+(i % 8)*4.7, 23+(i//8)*6.4, 3.7, 4.8, [hx('ff3b4e'), ORA, hx('ffe04d'), BONE][(i % 8)//2] if (i*5) % 7 < 4 else DGR) for i in range(16)]
+@motif
+def radar(p, a, b):
+    p.circ(24, 24, 20); p.fill(hx('062018')); [(p.circ(24, 24, r), p.stroke(hx('1c7a4a'), 1)) for r in (7, 13, 19.5)]; p.poly([(24, 4), (24, 44)], False); p.stroke(hx('1c7a4a'), .9); p.poly([(4, 24), (44, 24)], False); p.stroke(hx('1c7a4a'), .9); p.c.move_to(24, 24); p.c.arc(24, 24, 19, -1.4, -.5); p.c.close_path(); p.fill(hx('7dff9b'), .55); [star(p, x, y, 3.4, hx('ffe04d')) for x, y in ((33, 14), (15, 30), (30, 34), (14, 15))]; p.circ(24, 24, 20); p.stroke(LGR, 1.8)
+@motif
+def digiclock(p, a, b):
+    SH(p, 3, 13, 42, 22, INK, hx('7a1f3e'), 2); seg = {'1': 'bc', '2': 'abged', '9': 'abcdfg', '8': 'abcdefg', '4': 'bcfg'}; P_ = dict(a=(1, 0, 5, 1.7), b=(5, 1, 1.7, 5), c=(5, 7, 1.7, 5), d=(1, 11.4, 5, 1.7), e=(0, 7, 1.7, 5), f=(0, 1, 1.7, 5), g=(1, 5.7, 5, 1.7))
+    for i, ch in enumerate('1984'): [SH(p, 7+i*8.6+(1.5 if i > 1 else 0)+P_[k][0], 17.5+P_[k][1], P_[k][2], P_[k][3], hx('ff4d6a')) for k in seg[ch]]
+    [SH(p, 24, y, 1.7, 1.7, hx('ff4d6a')) for y in (21, 27)]; SH(p, 8, 35, 6, 3, GRY); SH(p, 34, 35, 6, 3, GRY)
+@motif
+def shelf(p, a, b): SH(p, 4, 4, 40, 40, hx('1a0f33'), GRY); [SH(p, 7+i*4.2, 8+(i % 3), 3.4, 14-(i % 3), [MAG, CYA, ORA, BONE, hx('7dff9b')][(i*2) % 5]) for i in range(8)]; SH(p, 5, 22.5, 38, 2, LGR); [SH(p, 7+i*8.6, 27, 7.4, 8, [hx('2a55c9'), DGR, MAG, hx('2a55c9')][i], LGR, .8) for i in range(4)]; SH(p, 5, 36, 38, 2, LGR)
+@motif
+def dice80(p, a, b): dice(p, MAG, CYA)
+@motif
+def speaker(p, a, b): SH(p, 8, 3, 24, 42, DGR, LGR); [(p.circ(20, y, r), p.fill(INK), p.circ(20, y, r), p.stroke(a, 1.6), p.circ(20, y, r*.35), p.fill(LGR)) for y, r in ((13, 6), (31, 9.5))]; [(p.ell(32, 24, 5+i*5, 9+i*5, 0, -.8, .8), p.stroke([MAG, ORA, CYA][i], 2)) for i in range(3)]
+@motif
+def solar80(p, a, b): sunset(p, 24, 24, 20, 'fff3a0', 'ff2e97', 5)
+@motif
+def rocket80(p, a, b): sunset(p, 33, 34, 11); rocket(p, MAG, CYA)
+@motif
+def flashlight(p, a, b): p.poly([(20, 22), (47, 4), (47, 40)]); p.fill(hx('ffe04d'), .55); p.c.save(); p.c.translate(14, 23); SH(p, -12, -4, 16, 8, GRY); p.poly([(4, -4), (10, -8), (10, 8), (4, 4)]); p.fill(LGR); SH(p, -7, -4, 4, 2.5, hx('ff3b4e')); p.c.restore()
+@motif
+def shredvcr(p, a, b): tape_(p, 10, 3, 28, MAG); SH(p, 5, 20, 38, 9, LGR); SH(p, 9, 23, 30, 2.6, INK); random.seed(5); [(p.poly([(11+i*3.6, 30), (11+i*3.6+random.uniform(-3, 3), 36), (11+i*3.6, 44-random.randint(0, 6))], False), p.stroke([hx('7a3a2a'), MAG, INK][i % 3], 1.8)) for i in range(8)]
+@motif
+def satellite(p, a, b): p.c.save(); p.c.translate(24, 24); p.c.rotate(-.5); [SH(p, x, -7, 14, 14, hx('2a55c9'), CYA, 1) for x in (-22, 8)]; [(p.poly([(x, -7), (x, 7)], False), p.stroke(CYA, .8)) for x in (-15, 15)]; SH(p, -7, -9, 14, 18, LGR); SH(p, -4, -5, 8, 6, ORA); p.poly([(0, 9), (0, 14)], False); p.stroke(LGR, 1.5); p.ell(0, 16, 6, 2.6); p.fill(BONE); p.c.restore()
+# neue Bosse
+@motif
+def b_sys_failure(p, a, b): _halo(p, RED); crt_(p, 5, 5, 38, 35, RED, hx('1a0408')); p.poly([(24, 10), (34, 29), (14, 29)]); p.stroke(RED, 2.4); SH(p, 22.8, 16, 2.4, 7, RED); SH(p, 22.8, 25, 2.4, 2.2, RED)
+@motif
+def b_corrupted(p, a, b): _halo(p, RED); floppy_disk(p, RED, RED); random.seed(8); [SH(p, random.uniform(3, 36), 8+i*4, random.uniform(5, 12), 2.2, random.choice([RED, INK, CYA])) for i in range(9)]
+@motif
+def b_overheat(p, a, b): _halo(p, RED); overclock(p, RED, ORA); [(p.poly([(6+i*3, 30-j*7+3), (9+i*3, 27-j*7), (6+i*3, 24-j*7)], False), p.stroke(RED, 1.3)) for i in (0, 11) for j in range(2)]
+@motif
+def b_leak(p, a, b): _halo(p, RED); chip(p, hx('7dff9b'), RED); [(p.c.move_to(x, y), p.c.curve_to(x+4, y+6, x+3, y+9, x, y+9), p.c.curve_to(x-3, y+9, x-4, y+6, x, y), p.fill(hx('7dff9b'))) for x, y in ((12, 38), (24, 36), (35, 38))]
+@motif
+def b_black_screen(p, a, b): crt_(p, 3, 4, 42, 38, RED, (2, 1, 5)); p.poly([(10, 21), (37, 21)], False); p.stroke(BONE, 1.4); p.glow(24, 21, 7, (255,255,255), .9)
+@motif
+def b_virus(p, a, b): _halo(p, hx('7dff9b')); [(p.poly([(24+11*math.cos(i*.785), 24+11*math.sin(i*.785)), (24+20*math.cos(i*.785), 24+20*math.sin(i*.785))], False), p.stroke(hx('7dff9b'), 2), p.circ(24+20*math.cos(i*.785), 24+20*math.sin(i*.785), 2.6), p.fill(RED)) for i in range(8)]; p.ball(24, 24, 12.5, hx('3fae6a')); [(p.ell(x, 22, 2.4, 3), p.fill(INK)) for x in (19.6, 28.4)]; p.poly([(18, 29), (21, 31), (24, 29), (27, 31), (30, 29)], False); p.stroke(INK, 1.5)
+@motif
+def b_blue_screen(p, a, b): crt_(p, 3, 4, 42, 38, BONE, hx('1432d8')); [SH(p, 9, 10+i*4, w, 2, BONE) for i, w in enumerate((12, 27, 23, 27, 9))]
+@motif
+def b_final_protocol(p, a, b): p.glow(24, 24, 24, RED, 1); [(p.poly([(24+r*math.cos(i*math.pi/2+o), 24+r*math.sin(i*math.pi/2+o)) for i in range(4)]), p.stroke(c, 2.2)) for r, o, c in ((22, 0, RED), (22, .785, MAG), (14, .39, ORA))]; SH(p, 15, 16, 18, 15, INK, RED); [(p.circ(x, 22, 2.4), p.fill(hx('ffe04d'))) for x in (20, 28)]; [SH(p, 17+i*3.2, 27, 2, 2.4, BONE) for i in range(5)]
+# Hintergründe hinter den Motiven, je nach erster Resonanzklasse
+def backdrop(k):
+    p = Pix(W, W); SH(p, 0, 0, W, W, hx('10062a')); random.seed(len(k)*7)
+    if k in ('energy', 'gravity'): sunset(p, 24, 24, 17); road(p, 48, 48, 31, hx('4a1f8a'), 6)
+    elif k == 'time': [SH(p, 0, y, W, 1, hx('221048')) for y in range(0, 48, 3)]; [(p.circ(24, 24, r), p.stroke(hx('3a1f7a'), 1)) for r in (12, 18, 23)]
+    elif k == 'matter': [(p.poly([(x, y), (x+7, y), (x+11, y+5)], False), p.stroke(hx('1f4a4a'), 1), p.circ(x, y, 1.2), p.fill(hx('2a7a6a'))) for x, y in [(random.randint(0, 44), random.randint(0, 44)) for _ in range(18)]]
+    elif k == 'order': [(p.poly([(i*6, 0), (i*6, 48)], False), p.stroke(hx('261452'), 1), p.poly([(0, i*6), (48, i*6)], False), p.stroke(hx('261452'), 1)) for i in range(9)]
+    elif k == 'chaos': [SH(p, random.uniform(-4, 40), y, random.uniform(6, 26), 2, random.choice([hx('5a1238'), hx('123a5a'), hx('3a1a6a')])) for y in range(1, 48, 4)]
+    elif k == 'void': [SH(p, random.randint(0, 47), random.randint(0, 47), 1, 1, random.choice([BONE, GRY, MAG])) for _ in range(34)]; p.glow(34, 12, 18, hx('5a1f8a'), .8)
+    else: [(SH(p, x, 48-h, 7, h, hx('1c0d40')), [SH(p, x+1.5+3*(j % 2), 48-h+3+4*(j//2), 1.4, 1.6, random.choice([hx('7a4a2a'), hx('2a5a7a'), hx('1c0d40')])) for j in range(int(h//2)-2)]) for x, h in zip(range(-1, 48, 7), (22, 32, 17, 37, 25, 30, 20))]
+    im = p.quant([INK, hx('10062a'), hx('221048'), hx('261452'), hx('3a1f7a'), hx('4a1f8a'), hx('1f4a4a'), hx('2a7a6a'), hx('5a1238'), hx('123a5a'), hx('3a1a6a'), hx('5a1f8a'), hx('1c0d40'), hx('7a4a2a'), hx('2a5a7a'), MAG, ORA, hx('ff5f6d'), GRY, BONE], False)
+    return Image.blend(Image.new('RGBA', im.size, hx('10062a')+(255,)), im, .55)
+BD = {k: backdrop(k) for k in CLS}
+
 def icon(name, a, b):
     p = Pix(W, W); M[name](p, a, b)
-    pal = ramp(a)+ramp(b)+ramp(hx('ffb454'))+ramp(RED)+[INK, BONE, (255,255,255), mix(BONE, INK, .4), mix(BONE, INK, .7), hx('ffd84d'), hx('63d2a4'), hx('58b7f2'), hx('9fdcf2'), hx('fff0c8'), hx('c06bd6')]
+    pal = ramp(a)+ramp(b)+ramp(hx('ffb454'))+ramp(RED)+[INK, BONE, (255,255,255), mix(BONE, INK, .4), mix(BONE, INK, .7), MAG, CYA, VIO, GRY, DGR, LGR, hx('2a55c9'), hx('7dff9b'), hx('3fae6a'), hx('ff5f6d'), hx('b01f3a'), hx('1a2c6a'), hx('1432d8'), hx('7a1f3e'), hx('062018'), hx('1c7a4a'), hx('e8fbff'), hx('ffcf4d'), hx('ffd84d'), hx('63d2a4'), hx('58b7f2'), hx('9fdcf2'), hx('fff0c8'), hx('c06bd6')]
     return p.quant(pal)
 for d in D('anomalies'):
-    c = d['cls']; icon(d['art'] + ('_' if False else ''), CLS[c[0]], CLS[c[-1]]).save(f"{A}/an_{d['id']}.png")
+    c = d['cls']; ic = icon(d['art'], CLS[c[0]], CLS[c[-1]]); im = BD[c[0]].copy(); al = np.array(ic)[..., 3] > 0; ol = np.zeros_like(al)
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)): ol |= np.roll(al, (dy, dx), (0, 1))
+    o = np.zeros((W, W, 4), np.uint8); o[ol] = INK+(255,); im.alpha_composite(Image.fromarray(o)); im.alpha_composite(ic); im.save(f"{A}/an_{d['id']}.png")
 for d in D('bosses'): icon(d['art'], RED, hx('ffb454')).save(f"{A}/boss_{d['id']}.png")
 
 # ------------------------------------------------------------------ Anomalie-Rahmen 60x84 je Seltenheit
@@ -545,6 +734,7 @@ def cicon(d):
      'null_boss': lambda: (b_core(p, c, c), p.poly([(4, 44), (44, 4)], False), p.stroke(BONE, 4)), 'level_all': lambda: comet(p, c, RED), 'slot': lambda: singularity(p, hx('ffb454'), RED)}[op]()
     return p.quant(ramp(c)+ramp(hx('ffb454'))+ramp(hx('58b7f2'))+ramp(RED)+[INK, BONE, (255,255,255), hx('ffd84d')])
 for d in D('consumables'): cicon(d).save(f"{A}/co_{d['id']}.png")
+for k, f in (('futures', b_rising), ('loan', b_toll), ('blackbox', box)): p = Pix(W, W); f(p, ORA, MAG); p.quant(ramp(ORA)+ramp(MAG)+ramp(RED)+[INK, BONE, hx('ffe04d'), hx('fff0c8')]).save(f'{A}/inv_{k}.png')
 # Kapseln und Module
 PC = {'anomaly': 'c58bff', 'evolution': '63d2a4', 'transmutation': '58b7f2', 'cards': 'efe6cf', 'paradox': 'ff6b6b'}
 PI = {'anomaly': planet, 'evolution': helix, 'transmutation': flask, 'cards': clone, 'paradox': paradox}
@@ -558,25 +748,37 @@ MI = {'slot': chain, 'cons': crate, 'hand': clock, 'discard': cycle, 'size': cla
 for k, f in MI.items():
     im = frame(hx('ffb454'), 0); p = Pix(W, W); f(p, hx('ffb454'), hx('63d2a4')); im.alpha_composite(p.quant(ramp(hx('ffb454'))+ramp(hx('63d2a4'))+[INK, BONE, hx('ff6f61'), hx('58b7f2')]), (6, 9)); im.save(f'{A}/mod_{k}.png')
 # Startdecks: eigene Rückseiten
-DK = {'standard': ('ffb454', star), 'economy': ('ffd84d', lamp), 'crystal': ('9fdcf2', crystal_ := M['crystal']), 'minimal': ('e8eef0', zero), 'gravity': ('8f8cff', binary), 'chaos': ('ff6b6b', shatter), 'void': ('c06bd6', eclipse)}
+DK = {'neon': ('ff2e97', dualtv), 'arcade': ('2fe6ff', arcade_master), 'highroller': ('ffe04d', insert_coin), 'standard': ('ffb454', star), 'economy': ('ffd84d', lamp), 'crystal': ('9fdcf2', crystal_ := M['crystal']), 'minimal': ('e8eef0', zero), 'gravity': ('8f8cff', binary), 'chaos': ('ff6b6b', shatter), 'void': ('c06bd6', eclipse)}
 for k, (c, f) in DK.items():
     c = hx(c); im = body(mix(c, INK, .85), c, lambda x, y: (solid(mix(c, INK, .6), x), ((np.abs(x-29.5)+np.abs(y-41.5)) % 7 < 1.2).astype(float)), mix(c, INK, .4)); p = Pix(W, W)
     if f is star: star(p, C, C, 20, c, 4, .3); star(p, C, C, 13, hx('ff6f61'), 4, .35, .785); p.circ(C, C, 4); p.fill(INK)
     else: f(p, c, hx('ffb454'))
     im.alpha_composite(p.quant(ramp(c)+ramp(hx('ffb454'))+[INK, BONE, hx('ff6f61'), hx('58b7f2')]), (6, 18)); im.save(f'{A}/deck_{k}.png')
 
+# Leuchtmaske für animierte Rahmen seltener Karten
+gm = np.zeros((CH, CW, 4), np.uint8); yy, xx = np.mgrid[0:CH, 0:CW]; cut = np.minimum(xx, CW-1-xx)+np.minimum(yy, CH-1-yy); md = np.minimum(np.minimum(xx, CW-1-xx), np.minimum(yy, CH-1-yy)); e = (cut >= 4) & ((cut <= 5) | (md < 2)); gm[e] = 255; gm[(cut >= 4) & ~e & (md < 4)] = (255, 255, 255, 90); Image.fromarray(gm).save(f'{A}/frame_glow.png')
+# Schriftzug: Chromschrift mit Horizont, darüber Neonschreibschrift
+from PIL import ImageFont, ImageDraw, ImageFilter
+def logo(w=1100, h=470):
+    FT = lambda n, z: ImageFont.truetype(os.path.join(R, 'assets/fonts', n), z); im = Image.new('RGBA', (w, h)); m = Image.new('L', (w, h)); d = ImageDraw.Draw(m); f = FT('head.ttf', 250); bb = d.textbbox((0, 0), 'NOVA', font=f); d.text(((w-bb[2]+bb[0])//2-bb[0], 20-bb[1]), 'NOVA', 255, font=f); y0, y1 = 20, 20+bb[3]-bb[1]
+    v = np.clip((np.arange(h)-y0)/(y1-y0), 0, 1); st = [(0, '3a5bd8'), (.3, 'b8ecff'), (.5, 'ffffff'), (.52, '2a0f4a'), (.7, 'c02a8a'), (1, 'ffc27a')]; g = np.stack([np.interp(v, [q[0] for q in st], [hx(q[1])[i] for q in st]) for i in range(3)], -1)[:, None].repeat(w, 1)
+    ol = m.filter(ImageFilter.MaxFilter(9)); gl = ol.filter(ImageFilter.GaussianBlur(16)); im.paste(Image.new('RGBA', (w, h), hx('ff2e97')+(255,)), (0, 0), gl.point(lambda q: int(q*.55))); im.paste(Image.new('RGBA', (w, h), hx('2a0f4a')+(255,)), (0, 0), ol); im2 = m.filter(ImageFilter.MaxFilter(5)); im.paste(Image.new('RGBA', (w, h), hx('e8d8ff')+(255,)), (0, 0), im2); im.paste(Image.fromarray(g.astype(np.uint8)).convert('RGBA'), (0, 0), m)
+    s2 = Image.new('L', (w, h)); d = ImageDraw.Draw(s2); f = FT('script.ttf', 190); bb = d.textbbox((0, 0), 'Wild Deck', font=f); d.text(((w-bb[2]+bb[0])//2+60-bb[0], h-bb[3]-52), 'Wild Deck', 255, font=f); s2 = s2.rotate(4, Image.BICUBIC)
+    gl = s2.filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(14)); im.paste(Image.new('RGBA', (w, h), INK+(255,)), (0, 0), s2.filter(ImageFilter.MaxFilter(13)).filter(ImageFilter.GaussianBlur(3)).point(lambda q: int(q*.8))); g2 = Image.new('RGBA', (w, h), hx('ff2e97')+(255,)); im.alpha_composite(Image.merge('RGBA', (*g2.split()[:3], gl.point(lambda q: int(q*.8))))); im.paste(Image.new('RGBA', (w, h), hx('ff5fb4')+(255,)), (0, 0), s2.filter(ImageFilter.MaxFilter(3))); im.paste(Image.new('RGBA', (w, h), hx('fff0fa')+(255,)), (0, 0), s2.filter(ImageFilter.MinFilter(5)))
+    im.save(f'{A}/logo.png')
+logo()
+
 # ------------------------------------------------------------------ App-Icon
 def app(size, bg=True, fg=True, scale=1.0):
     p = Pix(54, 54); p.c.translate(27, 27); p.c.scale(scale, scale); p.c.translate(-27, -27)
     if bg:
-        p.c.save(); p.c.identity_matrix(); p.c.rectangle(0, 0, 54, 54); p.fill(hx('0b1b22'))
-        for r in range(6, 44, 6): p.circ(27, 27, r); p.stroke(hx('17343e'), 1.2)
+        p.c.save(); p.c.identity_matrix(); p.c.rectangle(0, 0, 54, 54); p.fill(hx('12062e')); sunset(p, 27, 25, 19); road(p, 54, 54, 37, hx('7a2fc0'))
         p.c.restore()
     if fg:
         for rot, c in ((-.32, hx('58b7f2')), (.0, hx('ff6f61')), (.32, hx('ffb454'))):
-            p.c.save(); p.c.translate(27, 46); p.c.rotate(rot); p.poly([(-9, -36), (9, -36), (11, -34), (11, -6), (9, -4), (-9, -4), (-11, -6), (-11, -34)]); p.fill(hx('14262e')); p.poly([(-9, -36), (9, -36), (11, -34), (11, -6), (9, -4), (-9, -4), (-11, -6), (-11, -34)]); p.stroke(c, 2); p.c.restore()
+            p.c.save(); p.c.translate(27, 46); p.c.rotate(rot); p.poly([(-9, -36), (9, -36), (11, -34), (11, -6), (9, -4), (-9, -4), (-11, -6), (-11, -34)]); p.fill(hx('170b30')); p.poly([(-9, -36), (9, -36), (11, -34), (11, -6), (9, -4), (-9, -4), (-11, -6), (-11, -34)]); p.stroke(c, 2); p.c.restore()
         star(p, 27, 26, 15, hx('ffb454'), 4, .3); star(p, 27, 26, 9, BONE, 4, .35, .785); p.circ(27, 26, 2.6); p.fill(hx('ff6f61'))
-    im = p.quant([hx('0b1b22'), hx('17343e'), hx('14262e'), hx('58b7f2'), hx('ff6f61'), hx('ffb454'), BONE, INK])
+    im = p.quant([hx('12062e'), hx('7a2fc0'), hx('170b30'), MAG, hx('ffe04d'), hx('ff5f6d'), hx('ff9a5a'), hx('58b7f2'), hx('ff6f61'), hx('ffb454'), BONE, INK])
     return im.resize((54*(size//54+1),)*2, 0).resize((size, size), Image.LANCZOS if size % 54 else 0)
 app(192).save(f'{A}/icon.png'); app(432, bg=False, scale=.62).save(f'{A}/icon_fg.png'); app(432, fg=False).convert('RGB').save(f'{A}/icon_bg.png')
 print(len(os.listdir(A)), 'Dateien')

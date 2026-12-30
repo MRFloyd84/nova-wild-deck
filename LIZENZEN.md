@@ -1,0 +1,37 @@
+# Lizenzen und Herkunft aller Ressourcen
+
+Stand: 0.4.0. Es sind keine Aufnahmen, Samples, Melodien oder Grafiken Dritter enthalten.
+
+## Audio
+
+| Ressource | Herkunft |
+|---|---|
+| 10 Musikstücke (`assets/audio/music/`) | Eigene Kompositionen für dieses Spiel. Noten, Arrangement und Klangerzeugung stehen in `tools/gen_music.py`, der Synthesizer in `tools/synth/synth.c`. |
+| Alle Soundeffekte und die Umgebungsschleife (`assets/audio/`) | Eigene Synthese mit `tools/gen_audio.py` und demselben Synthesizer |
+
+Die Musik entstand mit KI-Unterstützung als Programmcode und wurde vollständig synthetisch erzeugt. Es wurden keine Fremdaufnahmen und keine Musikgenerator-Dienste verwendet.
+
+## Grafik
+
+| Ressource | Herkunft |
+|---|---|
+| Karten, Rückseiten, Bildkarten, Anomalien, Bosse, Symbole, Logo, App-Icon (`assets/art/`) | Eigene Werke, gezeichnet durch `tools/gen_art.py` |
+| Hintergründe und Bildeffekte (`assets/shaders/`) | Eigener Shadercode |
+| Ziffern- und Kartenwertschrift | Eigenes Werk, `tools/gen_font.py` und `tools/gen_art.py` |
+
+## Schriften
+
+| Schrift | Einsatz | Lizenz |
+|---|---|---|
+| Chakra Petch | Fließtext, Schaltflächen | SIL Open Font License 1.1 |
+| Audiowide (`head.ttf`) | Überschriften | SIL Open Font License 1.1 |
+| VT323 (`term.ttf`) | Startsequenz | SIL Open Font License 1.1 |
+| Yellowtail (`script.ttf`) | Schriftzug im Logo | Apache License 2.0 |
+
+Die Lizenztexte liegen in `assets/fonts/`.
+
+## Software
+
+| Bestandteil | Lizenz |
+|---|---|
+| Godot Engine 4.8 | MIT, enthaltene Fremdbibliotheken siehe [godotengine.org/license](https://godotengine.org/license) |

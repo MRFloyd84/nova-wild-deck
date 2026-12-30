@@ -30,7 +30,7 @@ Deshalb kann eine abgebrochene Animation weder Karten verlieren noch Belohnungen
 | ResonanceManager | `game/resonance.gd` |
 | ShopManager | `game/shop.gd` |
 | SaveManager | `core/save_store.gd` |
-| StatisticsManager, ProgressionManager | `core/meta.gd` (Freischaltungen folgen in 0.5.0) |
+| StatisticsManager, ProgressionManager | `core/meta.gd` und `core/unlocks.gd`, `game/challenges.gd` |
 | AudioManager | `ui/sound.gd` |
 | LocalizationManager | `ui/loc.gd` |
 | SeedManager | `core/seed_rng.gd` |
@@ -60,3 +60,17 @@ SplitMix64 mit sieben getrennten Strömen, unabhängig von der Godot-Version. De
 ## Speichern
 
 `MAGIC + SHA-256 + Daten`. Geschrieben wird in eine Temp-Datei, die gegengelesen und dann umbenannt wird; die vorige Fassung bleibt als `.bak`. Beim Laden gilt: Hauptdatei, sonst vollständige Temp-Datei, sonst Sicherung. `SaveStore.VERSION` und `migrate()` heben alte Stände an. Objekte werden beim Einlesen nicht akzeptiert, auch nicht aus importierten Sicherungen.
+
+## Schwierigkeit und Bossregeln
+
+`data/difficulties.json` beschreibt jede Stufe vollständig. `RunState.diff()` liefert die aktive Stufe. Ein Boss besteht aus Regeln (`rules` in `data/bosses.json`); drei Werte in einer Liste gelten für die Boss-Stufen 0 bis 2. Der angezeigte Text entsteht aus denselben Werten (`data/rules.json`). Zufällige Ziele eines Bosses legt `prepare_boss()` schon beim Lagebericht fest, damit sie vor der Runde sichtbar sind.
+
+`Scoring.preview()` rechnet eine Hand vollständig durch und setzt den Zustand danach zurück. Vorschau und Simulation nutzen dieselbe Funktion.
+
+## Musik
+
+Fünf Stücke bestehen aus je fünf gleich langen Ebenen in einem `AudioStreamSynchronized`. `Sound.round_state()` setzt die Zielpegel aus Punktestand, verbleibenden Händen und Boss, die Ebenen blenden weich. Busse: Master mit Begrenzer, darunter Musik, Effekte und Umgebung.
+
+## Hintergrund und Bildeffekte
+
+`ui/backdrop.gd` rechnet die Szene auf einem Drittel der Auflösung mit 24 Bildern pro Sekunde. `post.gdshader` bündelt alle Röhren- und Bandeffekte in einem Durchgang und entfällt, wenn alle Regler auf null stehen.

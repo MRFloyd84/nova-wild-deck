@@ -9,7 +9,8 @@ const FIELDS := ["seed_text", "deck_id", "phase", "sector", "stage", "endless", 
 	"hands_left", "discards_left", "hands_used", "discards_used", "round_types", "score", "target", "bosses",
 	"boss_null", "stasis_uid", "start_size", "destroyed", "bosses_beaten", "cards_scored", "global_x", "bonus_hands",
 	"bonus_discards", "shop_items", "rerolls", "module_offer", "probe", "pack", "reward", "sort_mode", "best_hand",
-	"best_mult", "stats", "recorded", "seen_resonances", "started_at"]
+	"best_mult", "stats", "recorded", "seen_resonances", "started_at", "difficulty", "contracts", "last_hand",
+	"round_scored", "round_income", "hidden", "track", "news"]
 
 var seed_text := ""
 var deck_id := "standard"
@@ -61,6 +62,18 @@ var stats := {"cards_played": 0, "discarded": 0, "earned": 0, "destroyed": 0, "b
 var recorded := false
 var seen_resonances := []
 var started_at := 0
+var difficulty := "arcade"
+## Laufende Verträge aus dem Shop: [{id, left}]
+var contracts := []
+var last_hand := ""
+var round_scored := 0
+var round_income := 0
+## Verdeckte Handkarten (Black Screen)
+var hidden := []
+## Verlauf für die Herausforderungen
+var track := {"max_r": -1, "rerolls": 0, "discards": 0, "low": 0, "scored": 0, "classes": []}
+## Meldungen aus Verträgen für die Belohnungsansicht: [[Kennung, Betrag]]
+var news := []
 var rng := SeedRng.new()
 
 ## Nur zur Laufzeit
@@ -70,21 +83,22 @@ var quiet := false
 
 # ---------------------------------------------------------------- Aufbau
 
-static func create(deck: String, seed_in: String) -> RunState:
+static func create(deck: String, seed_in: String, diff := "arcade") -> RunState:
 	Content.load_all()
 	var r := RunState.new()
 	r.deck_id = deck if Content.decks.has(deck) else "standard"
+	r.difficulty = diff if Content.difficulties.has(diff) else "arcade"
 	r.seed_text = SeedRng.clean_seed(seed_in)
 	if r.seed_text == "":
 		r.seed_text = SeedRng.random_seed()
 	r.rng.setup(r.seed_text + "|" + r.deck_id)
 	r.started_at = int(Time.get_unix_time_from_system())
 	var d: Dictionary = Content.decks[r.deck_id]
-	r.money = d.get("money", Content.balance.money)
+	r.money = maxi(0, int(d.get("money", Content.balance.money)) + int(r.diff().mods.get("money", 0)))
 	for h in Content.hands:
 		r.levels[h.id] = 1
 		r.plays[h.id] = 0
-	for s in 4:
+	for s in d.get("suits", [0, 1, 2, 3]):
 		for v in range(2, 15):
 			if v in d.get("skip_ranks", []):
 				continue
@@ -130,12 +144,16 @@ static func from_dict(d: Dictionary) -> RunState:
 		if d.has(f) and (typeof(d[f]) == typeof(r.get(f)) or (d[f] is int and r.get(f) is float)):
 			r.set(f, d[f].duplicate(true) if (d[f] is Array or d[f] is Dictionary) else d[f])
 	r.rng.setup(r.seed_text + "|" + r.deck_id)
+	if not r.bosses.is_empty() and Content.bosses.has(r.bosses.id) and not r.bosses.has("rules"):
+		r.bosses["rules"] = r._boss_rules(Content.bosses[r.bosses.id])
 	for s in d.get("rng", {}):
 		r.rng.state[s] = d.rng[s]
 	return r if r.is_valid() else null
 
 
 func is_valid() -> bool:
+	if not Content.difficulties.has(difficulty) or (not bosses.is_empty() and not Content.bosses.has(bosses.id)):
+		return false
 	if not Content.decks.has(deck_id) or not phase in ["briefing", "round", "reward", "shop", "pack", "won", "lost"]:
 		return false
 	for pile in [draw, hand, discard_pile, probe]:
@@ -169,6 +187,8 @@ func passive(key: String) -> int:
 func stat(key: String) -> int:
 	var t: int = Content.balance.get(key, 0)
 	t += Content.decks[deck_id].get("mods", {}).get(key, 0)
+	if key != "money":
+		t += diff().mods.get(key, 0)
 	for m in modules:
 		t += Content.modules[m].mods.get(key, 0)
 	t += extra.get(key, 0)
@@ -176,23 +196,52 @@ func stat(key: String) -> int:
 	return t
 
 
+func diff() -> Dictionary:
+	return Content.difficulties[difficulty]
+
+
 func slots() -> int:
 	return maxi(1, stat("slots"))
 
 
 func hand_size() -> int:
-	var b := boss()
 	var t := stat("hand_size")
-	if b.get("rule", "") == "hand_size":
-		t += b.v
-	return maxi(3, t)
+	if has_rule("hand_size"):
+		t += int(rule("hand_size"))
+	if phase == "round" and has_rule("leak"):
+		t = maxi(mini(t, int(rule("leak"))), t - hands_used)
+	return maxi(4, t)
 
 
-## Aktive Boss-Regel der laufenden Runde (leer außerhalb von Boss-Runden).
-func boss() -> Dictionary:
-	if stage != 2 or boss_null or bosses.is_empty():
-		return {}
-	return Content.bosses[bosses.id]
+## Gilt diese Boss-Regel gerade?
+func has_rule(name: String) -> bool:
+	return stage == 2 and not boss_null and not bosses.is_empty() and bosses.rules.has(name)
+
+
+func rule(name: String):
+	return bosses.rules[name]
+
+
+## Regeln eines Bosses mit den Werten des Schwierigkeitsgrads.
+func _boss_rules(b: Dictionary) -> Dictionary:
+	var lv: int = diff().boss
+	var out := {}
+	var src: Dictionary = b.rules.duplicate()
+	if b.has("combos"):
+		var c: Array = rng.pick("boss", b.combos)
+		for i in mini(int(diff().protocol), c.size()):
+			src[c[i]] = b.values.get(c[i], 1)
+	for k in src:
+		var v = src[k]
+		if v is Array and v.size() == 3:
+			v = v[lv]
+		if not (k in ["target", "hands", "rising"] and v == 0):
+			out[k] = v
+	if diff().get("double", false) and not b.has("combos"):
+		var pool: Array = Content.balance.double_rules.filter(func(k): return not out.has(k))
+		var k: String = rng.pick("boss", pool)
+		out[k] = Content.balance.double_values.get(k, 1)
+	return out
 
 
 func boss_def() -> Dictionary:
@@ -200,7 +249,7 @@ func boss_def() -> Dictionary:
 
 
 func is_disabled(a: Dictionary) -> bool:
-	return phase == "round" and a.uid == stasis_uid
+	return phase == "round" and (a.uid == stasis_uid or (has_rule("sys_failure") and a.uid == bosses.get("uid", -1)))
 
 
 func anomaly_index(uid: int) -> int:
@@ -213,12 +262,20 @@ func anomaly_index(uid: int) -> int:
 func card_debuffed(c: Dictionary) -> bool:
 	if phase != "round":
 		return false
-	match boss().get("rule", ""):
-		"debuff_suit":
-			return Poker.suit_of(c) == bosses.suit
-		"debuff_face":
-			return c.r >= 11 and c.r <= 13 and c.trait != "wild"
-	return false
+	if has_rule("debuff_suit") and Poker.suit_of(c) == bosses.suit:
+		return true
+	return has_rule("debuff_face") and c.r >= 11 and c.r <= 13 and c.trait != "wild"
+
+
+## Corrupted Data: gehört die Karte zur beschädigten Gruppe?
+func card_corrupted(c: Dictionary) -> bool:
+	if phase != "round" or not has_rule("corrupted") or c.trait == "wild":
+		return false
+	match bosses.group:
+		"even": return c.r % 2 == 0 and c.r <= 10
+		"odd": return c.r % 2 == 1 and c.r <= 9
+		"high": return c.r >= 10
+	return c.r <= 5
 
 
 func target_for(sec: int, st: int) -> BigNumber:
@@ -231,9 +288,9 @@ func target_for(sec: int, st: int) -> BigNumber:
 		var lg := log(float(bal.targets[-1])) / log(10.0)
 		lg += k * log(bal.endless_growth) / log(10.0) + k * k * float(bal.endless_accel)
 		t = BigNumber.pow10(lg)
-	t.mulf(bal.stage_mult[st])
-	if st == 2 and not boss_null and not bosses.is_empty():
-		t.mulf(boss_def().get("target", 1.0))
+	t.mulf(bal.stage_mult[st] * diff().target * pow(diff().growth, sec - 1))
+	if st == 2 and sec == sector and not boss_null and not bosses.is_empty():
+		t.mulf(1.0 + float(bosses.rules.get("target", 0.0)))
 	return t.floored()
 
 
@@ -256,11 +313,20 @@ func earn(n: int) -> void:
 func reroll_cost() -> int:
 	if rerolls < passive("free_reroll"):
 		return 0
-	return maxi(1, stat("reroll") + (rerolls - passive("free_reroll")) * int(Content.balance.reroll_step))
+	var n := rerolls - passive("free_reroll")
+	return maxi(1, stat("reroll") + n + n * (n - 1) / 2)
+
+
+## Geld aus Kartenwertungen; pro Runde gedeckelt, damit keine Geldmaschine entsteht.
+func earn_scored(n: int) -> int:
+	n = clampi(n, 0, maxi(0, int(Content.balance.round_income_cap) - round_income))
+	round_income += n
+	earn(n)
+	return n
 
 
 func sell_value(a: Dictionary) -> int:
-	return maxi(1, int(Content.shop.rarities[Content.anomalies[a.id].r].price) / 2) + int(a.val)
+	return maxi(1, int(Content.shop.rarities[Content.anomalies[a.id].r].price) / 3) + int(a.val)
 
 
 func random_mod(kind: String, stream: String) -> String:
@@ -276,11 +342,13 @@ func _setup_sector() -> void:
 		var b: Dictionary = Content.bosses[id]
 		var is_final: bool = b.get("final", false)
 		if sector == int(Content.balance.sectors):
-			if is_final:
+			if is_final and (id == "core" or diff().order > 0) and (id != "core" or diff().order < 3):
 				pool.append(id)
 		elif not is_final and b.min <= sector and not id in stats.bosses.slice(-6):
 			pool.append(id)
-	bosses = {"id": rng.pick("boss", pool), "suit": rng.below("boss", 4), "hand": ""}
+	bosses = {"id": rng.pick("boss", pool), "suit": 0, "hand": "", "uid": -1, "group": rng.pick("boss", ["even", "odd", "low", "high"])}
+	bosses.suit = rng.pick("boss", Content.decks[deck_id].get("suits", [0, 1, 2, 3]))
+	bosses["rules"] = _boss_rules(Content.bosses[bosses.id])
 	var mp := most_played(true)
 	bosses.hand = mp if mp != "" else String(rng.pick("boss", ["pair", "two_pair", "three", "flush"]))
 	module_offer = ""
@@ -292,9 +360,21 @@ func _setup_sector() -> void:
 		module_offer = rng.pick("shop", left)
 
 
+## System Failure legt sich vor der Runde auf eine Anomalie fest und zeigt sie an.
+func prepare_boss() -> void:
+	if not has_rule("sys_failure") or anomaly_index(bosses.uid) >= 0:
+		return
+	bosses.uid = -1 if anomalies.is_empty() else int(anomalies[rng.below("boss", anomalies.size())].uid)
+
+
 func start_round() -> Dictionary:
 	if phase != "briefing":
 		return fail()
+	prepare_boss()
+	round_scored = 0
+	round_income = 0
+	hidden = []
+	news = []
 	phase = "round"
 	stasis_uid = -1
 	hands_used = 0
@@ -302,7 +382,7 @@ func start_round() -> Dictionary:
 	round_types = []
 	score = [0.0, 0]
 	target = target_for(sector, stage).to_array()
-	hands_left = maxi(1, stat("hands") + bonus_hands + (int(boss().v) if boss().get("rule", "") == "hands" else 0))
+	hands_left = maxi(1, stat("hands") + bonus_hands + (int(rule("hands")) if has_rule("hands") else 0))
 	discards_left = maxi(0, stat("discards") + bonus_discards)
 	bonus_hands = 0
 	bonus_discards = 0
@@ -311,8 +391,8 @@ func start_round() -> Dictionary:
 	hand = []
 	discard_pile = []
 	rng.shuffle("deck", draw)
-	if boss().get("rule", "") == "collapse":
-		draw = draw.slice(0, maxi(10, ceili(draw.size() * (1.0 - boss().v))))
+	if has_rule("collapse"):
+		draw = draw.slice(0, maxi(mini(16, draw.size()), ceili(draw.size() * (1.0 - rule("collapse")))))
 	_gravity_first()
 	_pick_stasis()
 	_refill()
@@ -330,13 +410,16 @@ func _gravity_first() -> void:
 
 func _pick_stasis() -> void:
 	stasis_uid = -1
-	if boss().get("rule", "") in ["stasis", "core"] and anomalies.size() > 1:
+	if has_rule("stasis") and anomalies.size() > 1:
 		stasis_uid = anomalies[rng.below("boss", anomalies.size())].uid
 
 
 func _refill() -> void:
 	while hand.size() < hand_size() and not draw.is_empty():
-		hand.append(draw.pop_back())
+		var id: int = draw.pop_back()
+		hand.append(id)
+		if has_rule("black_screen") and hands_used + discards_used > 0:
+			hidden.append(id)
 	apply_sort()
 
 
@@ -405,8 +488,9 @@ func play(ids: Array) -> Dictionary:
 	if bn.cmp(BigNumber.from_array(best_hand)) > 0:
 		best_hand = bn.to_array()
 	score = BigNumber.from_array(score).add(bn).to_array()
-	if boss().get("rule", "") in ["rising", "core"] and not won_round():
-		target = BigNumber.from_array(target).mulf(1.0 + boss().v).floored().to_array()
+	for id in sel: hidden.erase(id)
+	if has_rule("rising") and not won_round():
+		target = BigNumber.from_array(target).mulf(1.0 + rule("rising")).floored().to_array()
 	if won_round():
 		_win_round(res.events)
 	elif hands_left <= 0:
@@ -431,8 +515,14 @@ func discard(ids: Array) -> Dictionary:
 	var sel := _selection(ids)
 	if sel.is_empty():
 		return fail()
-	discards_left -= 1
+	var rewound := discards_used == 0 and sel.size() <= 3 and passive("rewind") > 0
+	if not rewound:
+		discards_left -= 1
+	track.discards += 1
 	var ev := Scoring.discard_cards(self, sel)
+	if rewound:
+		ev.append({"k": "rewind"})
+	for id in sel: hidden.erase(id)
 	discards_used += 1
 	for id in sel:
 		hand.erase(id)
@@ -452,28 +542,60 @@ func _win_round(ev: Array) -> void:
 	for id in hand:
 		if cards[id].mat == "gold":
 			gold += 3
-	reward = {"base": b[stage] + (mini(sector / 3, 3) if was_boss else 0), "hands": hands_left, "gold": gold,
+	reward = {"base": b[stage] + int(diff().reward) + (mini(sector / 3, 3) if was_boss else 0), "hands": mini(hands_left, int(Content.balance.hand_bonus_max)), "gold": gold,
 		"interest": mini(money / int(Content.balance.interest_per), stat("interest_cap")), "boss": was_boss}
 	ev.append_array(Scoring.fire(self, "round_won"))
 	if was_boss:
 		bosses_beaten += 1
 		stats.bosses.append(bosses.id)
 		ev.append_array(Scoring.fire(self, "boss_defeated"))
+	reward["upkeep"] = maxi(0, anomalies.size() - int(diff().upkeep)) if diff().has("upkeep") else 0
+	_contracts()
 	stasis_uid = -1
 	draw = []
 	hand = []
+	hidden = []
 	discard_pile = []
 	phase = "reward"
 
 
+## Verträge abrechnen. Zahlungen stehen als "contracts" in der Belohnung.
+func _contracts() -> void:
+	news = []
+	var sum := 0
+	var keep := []
+	for c in contracts:
+		var d: Dictionary = Content.invest[c.id]
+		c.left -= 1
+		if c.id == "futures":
+			var pay: int = d.pay if hands_left >= 1 else 0
+			sum += pay
+			news.append(["futures", pay])
+		elif c.left <= 0:
+			news.append(["loan", -int(d.due)])
+			sum -= int(d.due)
+		else:
+			keep.append(c)
+	contracts = keep
+	reward["contracts"] = sum
+
+
 func reward_total() -> int:
-	return int(reward.base) + int(reward.hands) + int(reward.gold) + int(reward.interest)
+	return int(reward.base) + int(reward.hands) + int(reward.gold) + int(reward.interest) + int(reward.get("contracts", 0)) - int(reward.get("upkeep", 0))
 
 
 func collect_reward() -> Dictionary:
 	if phase != "reward":
 		return fail()
-	earn(reward_total())
+	var sum := reward_total()
+	if money + sum < 0 and not anomalies.is_empty():
+		# Pfändung: die wertvollste Anomalie geht statt des fehlenden Geldes
+		var top: Dictionary = anomalies[0]
+		for a in anomalies:
+			if sell_value(a) > sell_value(top): top = a
+		lose_anomaly(top)
+		news.append(["seized", top.id])
+	earn(sum)
 	reward = {}
 	if stage == 2:
 		if sector == int(Content.balance.sectors) and not endless:
@@ -539,7 +661,24 @@ func gain_anomaly(id: String) -> bool:
 		return false
 	anomalies.append({"uid": next_id, "id": id, "n": 0.0, "val": 0})
 	next_id += 1
+	var d: Dictionary = Content.anomalies[id]
+	track.max_r = maxi(track.max_r, d.r)
+	for k in d.cls:
+		if not k in track.classes: track.classes.append(k)
 	return true
+
+
+## Entfernt eine Anomalie; "Ghost in the Machine" merkt sich ihre Wertungseffekte.
+func lose_anomaly(a: Dictionary) -> void:
+	anomalies.erase(a)
+	var d: Dictionary = Content.anomalies[a.id]
+	if d.has("ghost") or d.get("copy", false):
+		return
+	for g in anomalies:
+		if Content.anomalies[g.id].has("ghost"):
+			var l: Array = g.get("ghosts", [])
+			l.append({"uid": -1, "id": a.id, "n": a.n, "val": 0})
+			g["ghosts"] = l.slice(-int(Content.anomalies[g.id].ghost))
 
 
 func gain_consumable(id: String) -> bool:

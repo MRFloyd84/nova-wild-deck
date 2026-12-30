@@ -72,11 +72,18 @@ func _go() -> void:
 	SaveStore.remove(Meta.RUN_FILE)
 	SaveStore.remove(Meta.META_FILE)
 	Meta.settings.tutorial = true
+	Meta.settings.boot = true
 	main = load("res://ui/main.tscn").instantiate()
 	root.add_child(main)
-	await pause_(1.2)
+	main.go("boot")
+	await pause_(1.7)
+	await shot("boot")
+	await pause_(1.9)
+	await shot("logo")
+	if main.screen is BootScreen: main.screen._leave()
+	await pause_(1.0)
 	await shot("menue")
-	for s in ["codex", "stats", "settings", "deck"]:
+	for s in ["codex", "stats", "settings", "deck", "challenges", "jukebox"]:
 		main.go(s)
 		await pause_(0.5)
 		if s == "codex":
@@ -85,8 +92,38 @@ func _go() -> void:
 				main.screen._show()
 				await pause_(0.25)
 				await shot("kodex_" + t)
+		elif s == "settings":
+			for t in ["play", "image", "effects", "audio"]:
+				SettingsScreen.tab = t
+				main.screen._build()
+				await pause_(0.2)
+				await shot("einstellungen_" + t)
+			SettingsScreen.tab = "play"
+		elif s == "jukebox":
+			main.screen.rows["overload"].pressed.emit()
+			await pause_(1.2)
+			await shot("jukebox")
+			check(Sound.me.track == "overload" and Sound.me.position().x > 0.3, "Jukebox spielt")
 		else:
 			await shot(s)
+	for p in SettingsScreen.PROFILES:
+		Meta.settings.profile = p
+		main.apply_settings()
+		main.go("menu")
+		await pause_(0.6)
+		await shot("profil_" + p)
+	Meta.settings.profile = "classic"
+	main.apply_settings()
+	for b in Backdrop.SCENES:
+		main.bg.show_scene(b)
+		await pause_(1.1)
+		check(main.bg.pic.size.x > 600 and main.bg.scene == b, "Hintergrund %s sichtbar" % b)
+		await shot("bg_" + b)
+	# App in den Hintergrund und zurück: stumm, dann wieder hörbar
+	main.propagate_notification(NOTIFICATION_APPLICATION_PAUSED)
+	check(AudioServer.is_bus_mute(0), "Stumm im Hintergrund")
+	main.propagate_notification(NOTIFICATION_APPLICATION_RESUMED)
+	check(not AudioServer.is_bus_mute(0), "Ton nach Rückkehr")
 	main.new_run("standard", "SMOKE")
 	await pause_(0.8)
 	await shot("lagebericht")
@@ -179,6 +216,10 @@ func _go() -> void:
 	await shot("belohnung")
 	run.collect_reward()
 	run.money = 60
+	run.shop_items[0]["sale"] = true
+	run.shop_items[1] = {"kind": "anomaly", "id": "ghost_machine", "price": 26, "sold": false}
+	run.shop_items.append({"kind": "invest", "id": "futures", "price": 6, "sold": false})
+	run.shop_items = run.shop_items.filter(func(x): return x.kind != "invest" or x.id == "futures")
 	g.sync()
 	await pause_(0.6)
 	await shot("shop")
@@ -203,12 +244,18 @@ func _go() -> void:
 	main._back()
 	run.leave_shop()
 	run.stage = 2
+	run.bosses = {"id": "final_protocol", "suit": 1, "hand": "pair", "uid": -1, "group": "even", "rules": {"sys_failure": 1, "black_screen": 1, "rising": 0.06}}
 	g.sync()
 	await pause_(0.5)
 	await shot("boss_vorher")
 	run.start_round()
 	g.sync()
 	await pause_(1.2)
+	g._tap_card(g.hand_views[g.order[7]])
+	g._on_discard()
+	while g.busy: await process_frame
+	await pause_(1.0)
+	check(run.hidden.size() == 1 and g.hand_views[run.hidden[0]].veiled, "Black Screen verdeckt nachgezogene Karte")
 	await shot("boss_runde")
 	# Bildschirmwechsel mitten in der Animation
 	for i in 2: g._tap_card(g.hand_views[g.order[i]])
@@ -226,7 +273,7 @@ func _go() -> void:
 	# Ganzer Durchlauf über die Oberfläche mit Sofortwertung
 	Meta.settings.speed = 0.0
 	run.phase = "lost"
-	main.new_run("gravity", "UIBOT")
+	main.new_run("gravity", "UIBOT", "cassette")
 	g = main.screen
 	run = main.run
 	var steps := 0
@@ -235,7 +282,11 @@ func _go() -> void:
 		match run.phase:
 			"briefing": run.start_round()
 			"round":
-				var b := Bot.best_play(run)
+				var x := Expert.new()
+				x.r = run
+				x.rnd.setup("ui")
+				x._measure()
+				var b := x.best_play()
 				g.sel = b.ids.duplicate()
 				g._on_play()
 				while g.busy: await process_frame
@@ -250,6 +301,12 @@ func _go() -> void:
 	g.sync()
 	await pause_(0.6)
 	await shot("ende")
+	main.close_all()
+	run.phase = "won"
+	run.recorded = false
+	g._after_change()
+	await pause_(0.8)
+	await shot("sieg_belohnung")
 	print("UI-Durchlauf: %d Schritte, Ende in Sektor %d (%s)" % [steps, run.sector, run.phase])
 	SaveStore.remove(Meta.RUN_FILE)
 	SaveStore.remove(Meta.META_FILE)

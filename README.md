@@ -2,7 +2,7 @@
 
 Strategisches Poker-Roguelike für Android, gebaut mit Godot 4.8 und GDScript. Offline, ohne Werbung, ohne Käufe.
 
-**Stand: 0.3.0.** Vollständiger Durchlauf über acht Sektoren mit Shop, 64 Anomalien, 12 Resonanzen, 16 Bossen, 7 Startdecks, 48 Verbrauchskarten und Endlosmodus.
+**Stand: 0.4.0 „Retrowave Overdrive“.** Acht Schwierigkeitsstufen, acht Sektoren mit Shop, 79 Anomalien, 12 Resonanzen, 24 Bosse, 10 Startdecks, 48 Verbrauchskarten, 14 Herausforderungen und Endlosmodus.
 
 ## Spielen
 
@@ -19,8 +19,9 @@ APK auf das Android-Gerät laden (ARM64, ab Android 7) und die Installation aus 
 | Regeltests | `godot --headless --path . -s tests/run_tests.gd` |
 | Regeltests mit allen 2.598.960 Pokerhänden | `... -s tests/run_tests.gd -- --full` |
 | Oberfläche automatisch durchspielen | `godot --headless --path . -s tests/ui_smoke.gd` |
-| Balancing-Simulation | `godot --headless --path . -s sim/simulate.gd -- 60 alle bericht.md` |
-| Grafik, Schrift, Klang neu erzeugen | `python3 tools/gen_art.py`, `gen_font.py`, `gen_audio.py` |
+| Balancing einer Stufe | `godot --headless --path . -s sim/difficulty.gd -- arcade 200 0 out.json`, danach `python3 sim/auswertung.py out.json` |
+| Balancing aller Stufen | Anzahl in `sim/anzahl.txt` setzen und auf den Branch `simulation` pushen |
+| Grafik, Schrift, Klang neu erzeugen | `python3 tools/gen_art.py`, `gen_font.py`, `gen_audio.py`, `gen_music.py` (braucht einen C-Compiler) |
 
 ## APK bauen
 
@@ -53,4 +54,4 @@ Sind beide gesetzt, signiert der Workflow damit und legt bei jeder neuen Version
 
 ## Lizenzen
 
-Grafiken, Musik, Soundeffekte und die Ziffernschrift sind eigene Werke, erzeugt durch die Skripte in `tools/`. Die Schriften Chakra Petch und Pixelify Sans stehen unter der SIL Open Font License (Texte in `assets/fonts/`). Godot steht unter der MIT-Lizenz.
+Grafik, Musik und Klang sind eigene Werke. Schriften und Engine stehen unter freien Lizenzen. Vollständige Übersicht: [LIZENZEN.md](LIZENZEN.md)

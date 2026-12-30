@@ -1,0 +1,39 @@
+class_name Unlocks
+extends RefCounted
+## Freigeschaltete Kartenrückseiten, Hintergründe, Musikstücke und Startdecks.
+## Eine Belohnung hat die Form "art:kennung" und gehört zu genau einer Herausforderung.
+
+
+static func has(reward: String) -> bool:
+	for c in Content.challenges:
+		if c.reward == reward:
+			return c.id in Meta.done
+	return true
+
+
+static func has_bg(id: String) -> bool:
+	return has("bg:" + id)
+
+
+static func has_deck(id: String) -> bool:
+	return has("deck:" + id)
+
+
+static func has_back(id: String) -> bool:
+	return has("back:" + id)
+
+
+static func backs() -> Array:
+	return ["std", "sunset", "circuit", "pixel", "tape", "grid", "holo", "failure"]
+
+
+static func challenge_for(reward: String) -> Dictionary:
+	for c in Content.challenges:
+		if c.reward == reward:
+			return c
+	return {}
+
+
+## Die Jukebox öffnet sich nach dem ersten besiegten Boss.
+static func jukebox() -> bool:
+	return Meta.stats.bosses > 0 or Meta.stats.boss_seen

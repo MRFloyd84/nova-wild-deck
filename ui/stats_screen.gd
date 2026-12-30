@@ -36,12 +36,13 @@ func _ready() -> void:
 	if Meta.history.is_empty():
 		body.add_child(Ui.label(T.t("no_history"), 20, Ui.DIM))
 	var t := GridContainer.new()
-	t.columns = 5
+	t.columns = 6
 	t.add_theme_constant_override("h_separation", 40)
 	body.add_child(t)
 	for h in Meta.history:
 		t.add_child(Ui.label(T.t("s_won") if h.won else T.t("s_lost"), 20, Ui.MINT if h.won else Ui.CORAL))
 		t.add_child(Ui.label(T.n(Content.decks.get(h.deck, {"de": h.deck, "en": h.deck})), 20))
+		t.add_child(Ui.label(T.n(Content.difficulties[h.diff]) if Content.difficulties.has(h.get("diff", "")) else "0.3.0", 20, Ui.DIM))
 		t.add_child(Ui.label("%s %d" % [T.t("sector"), h.sector], 20))
 		t.add_child(Ui.label(T.big_a(h.best), 20, Ui.CYAN, Ui.pixel))
 		t.add_child(Ui.label("Seed " + h.seed, 20, Ui.DIM))

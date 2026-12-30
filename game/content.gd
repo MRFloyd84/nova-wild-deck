@@ -16,6 +16,10 @@ static var shop := {}
 static var balance := {}
 static var modules := {}
 static var packs := {}
+static var difficulties := {}
+static var rules := {}
+static var challenges := []
+static var invest := {}
 static var ready := false
 
 
@@ -65,5 +69,12 @@ static func load_all() -> void:
 		modules[x.id] = x
 	for x in shop.packs:
 		packs[x.id] = x
+	for x in shop.invest:
+		invest[x.id] = x
+	for x in _json("difficulties"):
+		x.order = difficulties.size()
+		difficulties[x.id] = x
+	rules = _json("rules")
+	challenges = _json("challenges")
 	balance = _json("balance")
 	ready = true

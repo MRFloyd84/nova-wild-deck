@@ -1,0 +1,16 @@
+[
+{"id": "first_win", "de": ["Highscore-Liste", "Gewinne einen Durchlauf auf <c>Arcade</> oder höher."], "en": ["High Score List", "Win a run on <c>Arcade</> or higher."], "reward": "back:sunset"},
+{"id": "no_rare", "de": ["Ladenhüter", "Gewinne, ohne je eine <c>seltene oder bessere</> Anomalie zu besitzen."], "en": ["Bargain Bin", "Win without ever owning a <c>rare or better</> anomaly."], "reward": "back:circuit"},
+{"id": "thin_deck", "de": ["Schlanke Kiste", "Gewinne mit höchstens <c>30 Karten</> im Deck."], "en": ["Slim Case", "Win with at most <c>30 cards</> in your deck."], "reward": "bg:void"},
+{"id": "no_reroll", "de": ["Kein Kleingeld", "Gewinne, ohne im Shop <c>auszuwürfeln</>."], "en": ["No Change", "Win without <c>rerolling</> the shop."], "reward": "deck:arcade"},
+{"id": "low_cards", "de": ["Kleine Zahlen", "Gewinne, wobei mindestens <c>60 %</> der gewerteten Karten Werte von <c>2 bis 7</> haben."], "en": ["Small Numbers", "Win with at least <c>60%</> of scored cards ranked <c>2 to 7</>."], "reward": "back:pixel"},
+{"id": "combos", "de": ["Volles Programm", "Gewinne und spiele dabei mindestens <c>8 verschiedene</> Kombinationen."], "en": ["Full Program", "Win while playing at least <c>8 different</> hand types."], "reward": "deck:neon"},
+{"id": "few_discards", "de": ["Kein Zurück", "Gewinne mit höchstens <c>20 Abwürfen</> im ganzen Durchlauf."], "en": ["No Way Back", "Win with at most <c>20 discards</> in the whole run."], "reward": "back:tape"},
+{"id": "one_class", "de": ["Reine Lehre", "Gewinne nur mit Anomalien aus höchstens <c>4 Resonanzklassen</>."], "en": ["Pure Theory", "Win using anomalies from at most <c>4 resonance classes</>."], "reward": "bg:cosmic"},
+{"id": "boss_hunter", "de": ["Systemabsturz", "Besiege im selben Durchlauf <c>Final Protocol</> und mindestens <c>2 weitere</> der neuen Retro-Bosse."], "en": ["System Crash", "Beat <c>Final Protocol</> and at least <c>2 other</> retro bosses in one run."], "reward": "deck:highroller"},
+{"id": "overdrive", "de": ["Vollgas", "Gewinne auf <c>Overdrive</> oder höher."], "en": ["Full Throttle", "Win on <c>Overdrive</> or higher."], "reward": "track:memories"},
+{"id": "nightmare", "de": ["Schlaflos", "Gewinne auf <c>Neon Nightmare</> oder höher."], "en": ["Sleepless", "Win on <c>Neon Nightmare</> or higher."], "reward": "back:holo"},
+{"id": "failure", "de": ["Alles rot", "Gewinne auf <c>System Failure</>."], "en": ["All Red", "Win on <c>System Failure</>."], "reward": "back:failure"},
+{"id": "endless12", "de": ["Geisterfahrer", "Erreiche im Endlosmodus <c>Sektor 12</>."], "en": ["Ghost Driver", "Reach <c>sector 12</> in endless mode."], "reward": "bg:city"},
+{"id": "million", "de": ["Zählwerk am Anschlag", "Erziele mit einer Hand <c>1 Million</> Punkte."], "en": ["Counter Maxed", "Score <c>1 million</> with one hand."], "reward": "back:grid"}
+]

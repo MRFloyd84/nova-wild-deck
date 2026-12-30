@@ -1,7 +1,22 @@
 class_name SettingsScreen
 extends Control
 
+const FX := ["scan", "curve", "ca", "phos", "bloom", "noise", "vhs", "glitch", "shift", "pixel"]
+## Grafikprofile. Reihenfolge wie FX.
+const PROFILES := {
+	"clean": ["Clean Retro", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
+	"classic": ["Classic CRT", [0.5, 0.4, 0.2, 0.3, 0.25, 0, 0, 0, 0, 0]],
+	"vhs": ["VHS 1984", [0.35, 0.2, 0.6, 0, 0.25, 0.6, 0.6, 0.5, 0.6, 0]],
+	"arcade": ["Arcade Authentic", [0.9, 0.7, 0.3, 0.8, 0.4, 0.15, 0, 0, 0, 0]],
+	"neon": ["Neon Overdrive", [0.3, 0.3, 0.5, 0.2, 1.0, 0.1, 0, 0.5, 0.2, 0]]}
+
+static var tab := "play"
 var main: Main
+
+
+static func fx_value(k: String) -> float:
+	if Meta.settings.profile == "custom": return float(Meta.settings.fx.get(k, 0.0))
+	return float(PROFILES.get(Meta.settings.profile, PROFILES.classic)[1][FX.find(k)])
 
 
 func _ready() -> void:
@@ -11,24 +26,36 @@ func _ready() -> void:
 func _build() -> void:
 	for c in get_children(): c.queue_free()
 	var v := Ui.vbox(12)
-	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.set_anchors_preset(PRESET_FULL_RECT)
 	add_child(v)
 	v.add_child(Screens.header(main, T.t("settings")))
-	var g := GridContainer.new()
+	v.add_child(tabs(_build))
 	v.add_child(Ui.scroll(rows(main, _build)))
-	var h := Ui.hbox(14)
-	v.add_child(h)
-	g.queue_free()
-	var o := Ui.button(T.t("backup_out"), Ui.CYAN, 20, Vector2(250, 56))
-	o.pressed.connect(func():
-		main.save_run()
-		Meta.save()
-		DisplayServer.clipboard_set(SaveStore.export_text([Meta.META_FILE, Meta.RUN_FILE]))
-		main.toast(T.t("backup_ok")))
-	h.add_child(o)
-	var i := Ui.button(T.t("backup_in"), Ui.CYAN, 20, Vector2(250, 56))
-	i.pressed.connect(_import)
-	h.add_child(i)
+	if tab == "play":
+		var h := Ui.hbox(14)
+		v.add_child(h)
+		var o := Ui.button(T.t("backup_out"), Ui.CYAN, 20, Vector2(260, 56))
+		o.pressed.connect(func():
+			main.save_run()
+			Meta.save()
+			DisplayServer.clipboard_set(SaveStore.export_text([Meta.META_FILE, Meta.RUN_FILE]))
+			main.toast(T.t("backup_ok")))
+		h.add_child(o)
+		var i := Ui.button(T.t("backup_in"), Ui.CYAN, 20, Vector2(260, 56))
+		i.pressed.connect(_import)
+		h.add_child(i)
+
+
+static func tabs(rebuild: Callable) -> Control:
+	var h := Ui.hbox(8)
+	for k in ["play", "image", "effects", "audio"]:
+		var b := Ui.button(T.t("tab_" + k), Ui.AMBER if tab == k else Ui.LINE.lightened(0.3), 20, Vector2(120, 52))
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		b.pressed.connect(func():
+			tab = k
+			rebuild.call())
+		h.add_child(b)
+	return h
 
 
 func _import() -> void:
@@ -49,36 +76,77 @@ func _import() -> void:
 		_build())
 
 
-## Einstellungszeilen, auch im Pausenmenü verwendet.
+## Einstellungszeilen des offenen Reiters, auch im Pausenmenü verwendet.
 static func rows(main: Main, rebuild: Callable) -> Control:
 	var g := GridContainer.new()
 	g.columns = 2
-	g.add_theme_constant_override("h_separation", 40)
-	g.add_theme_constant_override("v_separation", 10)
-	var opt := func(key: String, label: String, values: Array, names: Array) -> void:
-		g.add_child(Ui.label(T.t(label), 24, Ui.BONE))
-		var h := Ui.hbox(8)
+	g.add_theme_constant_override("h_separation", 34)
+	g.add_theme_constant_override("v_separation", 9)
+	var opt := func(key: String, label: String, values: Array, names: Array, setter := Callable(), getter := Callable()) -> void:
+		var l := Ui.label(T.t(label), 22, Ui.BONE)
+		l.custom_minimum_size.x = 250
+		g.add_child(l)
+		var h := HFlowContainer.new()
+		h.size_flags_horizontal = SIZE_EXPAND_FILL
+		h.custom_minimum_size.x = 560
+		h.add_theme_constant_override("h_separation", 8)
+		h.add_theme_constant_override("v_separation", 8)
 		g.add_child(h)
+		var cur = getter.call() if getter.is_valid() else Meta.settings[key]
 		for i in values.size():
-			var on: bool = Meta.settings[key] == values[i] or (values[i] is float and is_equal_approx(Meta.settings[key], values[i]))
-			var b := Ui.button(names[i], Ui.AMBER if on else Ui.LINE.lightened(0.15), 21, Vector2(maxf(74, 30 + names[i].length() * 14), 54))
+			var on: bool = is_equal_approx(cur, values[i]) if values[i] is float else cur == values[i]
+			var b := Ui.button(names[i], Ui.AMBER if on else Ui.LINE.lightened(0.2), 19, Vector2(maxf(72, 34 + names[i].length() * 12), 50))
+			b.mouse_filter = MOUSE_FILTER_PASS
 			b.pressed.connect(func():
-				Meta.settings[key] = values[i]
+				if setter.is_valid(): setter.call(values[i])
+				else: Meta.settings[key] = values[i]
 				Meta.save()
 				main.apply_settings()
 				if key == "haptics": Sound.buzz(30)
 				rebuild.call())
 			h.add_child(b)
 	var onoff := [T.t("on"), T.t("off")]
+	var tf := [true, false]
 	var pct := ["0", "20", "40", "60", "80", "100"]
 	var pv := [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
-	opt.call("lang", "lang", ["de", "en"], ["Deutsch", "English"])
-	opt.call("speed", "speed", [0.5, 1.0, 2.0, 4.0, 0.0], ["0,5×", "1×", "2×", "4×", T.t("instant")])
-	opt.call("music", "music", pv, pct)
-	opt.call("sfx", "sfx", pv, pct)
-	opt.call("haptics", "haptics", [true, false], onoff)
-	opt.call("preview", "preview_opt", [true, false], onoff)
-	opt.call("crt", "crt", [0.0, 0.25, 0.5, 1.0], ["0", "25", "50", "100"])
-	opt.call("shake", "shake", [true, false], onoff)
-	opt.call("sci", "sci", [true, false], onoff)
+	match tab:
+		"play":
+			opt.call("lang", "lang", ["de", "en"], ["Deutsch", "English"])
+			opt.call("speed", "speed", [0.5, 1.0, 2.0, 4.0, 0.0], ["0,5×", "1×", "2×", "4×", T.t("instant")])
+			opt.call("preview", "preview_opt", tf, onoff)
+			opt.call("haptics", "haptics", tf, onoff)
+			opt.call("shake", "shake", tf, onoff)
+			opt.call("sci", "sci", tf, onoff)
+			opt.call("boot", "boot_opt", tf, onoff)
+		"image":
+			var ids := ["auto"] + Backdrop.SCENES.filter(func(x): return Unlocks.has_bg(x))
+			opt.call("bg_pick", "bg_pick", ids, ids.map(func(x): return T.t("bg_" + x)))
+			opt.call("bg_anim", "bg_anim", [2, 1, 0], [T.t("bg_full"), T.t("bg_still"), T.t("off")])
+			opt.call("fps", "fps", [30, 60, 90, 120], ["30", "60", "90", "120"])
+			opt.call("quality", "quality", [0, 1], [T.t("q_low"), T.t("q_high")])
+			opt.call("eco", "eco", tf, onoff)
+		"effects":
+			opt.call("profile", "profile", PROFILES.keys(), PROFILES.values().map(func(x): return x[0]))
+			for k in FX:
+				opt.call(k, "fx_" + k, [0.0, 0.3, 0.6, 1.0], [T.t("off"), T.t("weak"), T.t("mid"), T.t("strong")], func(x):
+					if Meta.settings.profile != "custom":
+						var d := {}
+						for q in FX: d[q] = fx_value(q)
+						Meta.settings.fx = d
+						Meta.settings.profile = "custom"
+					Meta.settings.fx[k] = x, func():
+						var x := fx_value(k)
+						return 0.0 if x < 0.1 else (0.3 if x < 0.45 else (0.6 if x < 0.8 else 1.0)))
+		"audio":
+			opt.call("master", "master", pv, pct)
+			opt.call("music", "music", [0.0, 0.2, 0.4, 0.55, 0.7, 0.85, 1.0], ["0", "20", "40", "55", "70", "85", "100"])
+			opt.call("sfx", "sfx", pv, pct)
+			opt.call("ambient", "ambient", pv, pct)
+			opt.call("dynamic", "dynamic", tf, onoff)
+			opt.call("shuffle", "shuffle_opt", tf, onoff)
+			opt.call("repeat_track", "repeat_opt", tf, onoff)
+			opt.call("audio_filter", "audio_filter", tf, onoff)
+			opt.call("show_title", "show_title", tf, onoff)
+			if Unlocks.has("track:memories"):
+				opt.call("menu_track", "menu_track", ["power_on", "memories"], ["Power On", "Memories of 1984"])
 	return g

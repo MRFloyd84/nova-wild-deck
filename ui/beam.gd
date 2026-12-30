@@ -20,4 +20,4 @@ func _draw() -> void:
 		var on := float(i) / n < value
 		var c := Ui.CYAN.lerp(Ui.AMBER, float(i) / n)
 		if value >= 0.999: c = Ui.MINT
-		draw_rect(Rect2(i * w, 0, w - 3, size.y), c.lightened(hot * 0.5) if on else Color("17303a"))
+		draw_rect(Rect2(i * w, 0, w - 3, size.y), c.lightened(hot * 0.5) if on else Color("241345"))

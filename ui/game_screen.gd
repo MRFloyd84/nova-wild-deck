@@ -85,12 +85,15 @@ func _build() -> void:
 	b_menu.pressed.connect(pause)
 	add_child(b_menu)
 	l_sector = Ui.label("", 21, Ui.BONE, Ui.bold)
+	Ui.outline(l_sector)
 	add_child(l_sector)
 	beam = Beam.new()
 	add_child(beam)
 	l_score = Ui.label("0", 38, Ui.BONE, Ui.pixel)
+	Ui.outline(l_score)
 	add_child(l_score)
 	l_target = Ui.label("", 23, Ui.DIM.lightened(0.2), Ui.bold)
+	Ui.outline(l_target)
 	l_target.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(l_target)
 	lumen_box = Ui.lumen(0, 36)
@@ -103,7 +106,7 @@ func _build() -> void:
 	table.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(table)
 
-	boss_box = Ui.panel(Ui.CORAL, Color("1c1216"), 10)
+	boss_box = Ui.panel(Ui.CORAL, Color("24081c"), 10)
 	boss_box.mouse_filter = Control.MOUSE_FILTER_STOP
 	var bh := Ui.hbox(10)
 	bh.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -122,6 +125,7 @@ func _build() -> void:
 	readout.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	table.add_child(readout)
 	l_hand = Ui.label("", 26, Ui.BONE, Ui.bold)
+	Ui.outline(l_hand)
 	l_hand.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	readout.add_child(l_hand)
 	var rh := Ui.hbox(10)
@@ -136,6 +140,7 @@ func _build() -> void:
 	rh.add_child(Ui.label("×", 32, Ui.BONE, Ui.pixel))
 	rh.add_child(box_m)
 	l_prev = Ui.label("", 22, Ui.AMBER, Ui.bold)
+	Ui.outline(l_prev)
 	l_prev.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	table.add_child(l_prev)
 
@@ -155,7 +160,7 @@ func _build() -> void:
 	b_deck.pressed.connect(deck_view)
 	table.add_child(b_deck)
 
-	sheet = Ui.panel(Ui.LINE, Color("0b1a20"), 16)
+	sheet = Ui.panel(Ui.LINE, Color(0.055, 0.025, 0.115, 0.95), 16)
 	sheet.visible = false
 	add_child(sheet)
 	fx = Control.new()
@@ -192,7 +197,7 @@ func layout() -> void:
 	rail.position = Vector2(0, 76)
 	rail.size = Vector2(w, 142)
 	boss_box.position = Vector2(0, 234)
-	boss_box.size = Vector2(minf(350, w * 0.29), 104)
+	boss_box.size = Vector2(minf(370, w * 0.29), 100)
 	readout.size = Vector2(420, 90)
 	readout.position = Vector2((w - 420) / 2, 226)
 	l_prev.size = Vector2(500, 30)
@@ -291,7 +296,8 @@ func sync(first := false) -> void:
 			v.delay = 0.05 + fresh * 0.06
 			fresh += 1
 			v.tapped.connect(_tap_card)
-			v.held.connect(func(x): Screens.card_popup(main, x.card, x.debuffed))
+			v.held.connect(func(x):
+				if not x.veiled: Screens.card_popup(main, x.card, x.debuffed))
 			v.drag_move.connect(_drag_card)
 			v.drag_end.connect(_drop_card)
 			table.add_child(v)
@@ -300,7 +306,9 @@ func sync(first := false) -> void:
 		var c: CardView = hand_views[id]
 		c.set_card(run.cards[id])
 		c.selected = id in sel
-		c.debuffed = run.card_debuffed(run.cards[id])
+		c.debuffed = run.card_debuffed(run.cards[id]) or run.card_corrupted(run.cards[id])
+		c.veiled = id in run.hidden
+		c.queue_redraw()
 	if first and Meta.settings.speed <= 0:
 		for v in hand_views.values(): v.delay = 0
 	_place_hand()
@@ -309,13 +317,45 @@ func sync(first := false) -> void:
 	var m := "calm"
 	if run.phase in ["shop", "pack", "reward"]: m = "shop"
 	elif run.stage == 2 and run.phase == "round": m = "boss"
-	Sound.set_mood(m)
 	main.energy_goal = 1.0 if m == "boss" else 0.0
-	main.bg.material.set_shader_parameter("line_color", Color("7a2f2a") if m == "boss" else (Color("2f6b52") if m == "shop" else Color("29616f")))
+	_music(m)
+	main.bg.show_scene("room" if m == "shop" else ("cosmic" if run.endless else ["highway", "city", "void", "cosmic"][mini((run.sector - 1) / 2, 3)]))
+	if run.stage == 2 and run.phase == "briefing":
+		run.prepare_boss()
 	if in_round:
 		_close_sheet()
 	else:
 		_open_sheet(run.phase, sheet_phase != run.phase)
+
+
+## Stück und Ebenen passend zur Lage. Zufallsauswahl betrifft nur normale Runden.
+func _music(m: String) -> void:
+	var t := "highway" if run.sector <= 3 else "midnight"
+	if run.endless: t = "beyond"
+	if Meta.settings.shuffle:
+		if _pick_for != [run.sector, run.stage]:
+			_pick_for = [run.sector, run.stage]
+			_picked = ["highway", "midnight", "beyond"].pick_random()
+		t = _picked
+	if Meta.settings.repeat_track and Sound.me.track in ["highway", "midnight", "beyond"] and m == "calm": t = Sound.me.track
+	match run.phase:
+		"won": t = "high_score"
+		"lost": t = "signal_lost"
+		"shop", "pack": t = "coin"
+		"reward": return Sound.round_state(1.0, 4, false, false, true)
+		"round":
+			if m == "boss": t = "final" if run.boss_def().get("final", false) else "overload"
+	_layers()
+	Sound.music(t)
+
+
+var _pick_for := []
+var _picked := "highway"
+
+
+func _layers() -> void:
+	if run.phase == "round": Sound.round_state(beam.goal, run.hands_left, run.hands_used == 0, run.stage == 2)
+	else: Sound.round_state(0.5, 4, true, false)
 
 
 func _sync_rail() -> void:
@@ -336,7 +376,7 @@ func _sync_rail() -> void:
 		var q: ItemView = anom_views[a.uid]
 		var note := ""
 		for f in Content.anomalies[a.id].fx:
-			if f.v is Array and f.v.size() > 2 and not f.v[2] in ["scored_before", "fib_pairs"] and note == "":
+			if f.v is Array and f.v.size() > 2 and not f.v[2] in ["scored_before", "fib_pairs", "rank"] and note == "":
 				note = {"points": "+", "mult": "+", "xmult": "×"}.get(f["do"], "") + T.num(Scoring.value(run, f.v, a))
 		if q.note != note or q.off != run.is_disabled(a):
 			q.note = note
@@ -387,11 +427,13 @@ func _sync_rail() -> void:
 
 
 func _top() -> void:
-	l_sector.text = "%s %d%s\n%s" % [T.t("sector"), run.sector, "" if run.endless else " / 8", T.t("stage%d" % run.stage)]
+	l_sector.text = "%s %d%s\n%s" % [T.t("sector"), run.sector, "" if run.endless else " / 8", T.n(run.diff())]
+	l_sector.add_theme_color_override("font_color", Color(run.diff().color).lerp(Color.WHITE, 0.4))
 	shown_score = BigNumber.from_array(run.score)
 	var in_round := run.phase == "round"
 	for c in [l_score, l_target, beam]: c.visible = in_round
 	_show_score(shown_score)
+	_layers()
 	_money(run.money)
 	b_play.text = "%s\n%d %s" % [T.t("play"), run.hands_left, T.t("hands")]
 	b_disc.text = "%s\n%d %s" % [T.t("discard"), run.discards_left, T.t("discards")]
@@ -429,16 +471,19 @@ func _readout() -> void:
 	l_hand.modulate = Color.WHITE
 	row_pm.visible = true
 	var ids := order.filter(func(i): return i in sel)
+	if ids.any(func(i): return i in run.hidden):
+		l_hand.text = T.t("hidden")
+		l_p.text = "?"
+		l_m.text = "?"
+		return
 	var e := Poker.evaluate(ids.map(func(i): return run.cards[i]))
 	var h: Dictionary = Content.hand[e.id]
 	var l: int = run.levels[e.id]
-	var half := 0.5 if run.boss().get("rule", "") == "halve_base" else 1.0
+	var half: float = run.rule("halve_base") if run.has_rule("halve_base") else 1.0
 	l_hand.text = "%s  ·  %s %d" % [T.n(h), T.t("level"), l]
 	_pm(BigNumber.of(ceilf((h.p + (l - 1) * h.up[0]) * half)), BigNumber.of(maxf(1.0, (h.m + (l - 1) * h.up[1]) * half)))
 	if Meta.settings.preview:
-		var q := run.clone()
-		q.preview = true
-		var r := q.play(ids)
+		var r := Scoring.preview(run, ids)
 		if r.ok:
 			l_prev.text = T.t("no_points") if r.blocked else "%s: %s%s" % [T.t("preview"), T.t("atleast") + " " if r.uncertain else "", T.big(r.total)]
 			l_prev.add_theme_color_override("font_color", Ui.CORAL if r.blocked else Ui.AMBER)
@@ -565,6 +610,11 @@ func _on_play() -> void:
 func _after_change() -> void:
 	if run.phase in ["won", "lost"]:
 		Meta.record_end(run)
+	if run.phase == "reward" and run.reward.boss and not Meta.stats.boss_seen:
+		Meta.stats.boss_seen = true
+		Meta.save()
+		main.toast("Jukebox freigeschaltet" if T.de() else "Jukebox unlocked")
+	main.celebrate.call_deferred(Meta.check_challenges(run))
 	if run.phase == "lost": Sound.play("lose")
 	elif run.phase == "reward":
 		Sound.play("win")
@@ -681,6 +731,8 @@ func _events(ev: Array) -> void:
 				step = 0.8
 			"tax": _hit(e, "-1 " + T.t("discard"), Ui.CORAL, "deselect", quiet)
 			"grow": _hit(e, "+" + T.num(v) if v > 0 else "+", Ui.MINT, "anomaly", quiet)
+			"reset": _hit(e, T.t("reset"), Ui.CORAL, "deselect", quiet)
+			"rewind": _float(T.t("rewound"), Vector2(size.x / 2, 330), Ui.MINT, 40)
 			"destroy":
 				var c := _find_card(e.card)
 				if c and not quiet: _burst(c.position + Vector2(60, 80), Ui.CORAL, 26)
@@ -713,7 +765,11 @@ func _hit(e: Dictionary, t: String, col: Color, snd: String, quiet: bool) -> voi
 		_burst(p + Vector2(0, 10), col, 10)
 		main.shake(2.5)
 	pitch += 1
-	Sound.play(snd, 0.85 + minf(1.1, pitch * 0.035))
+	if e.k in ["points", "card_bonus", "mult", "again"]: Sound.note(snd, pitch / 2)
+	elif e.k in ["xmult", "xpoints"]:
+		Sound.play(snd, pow(2.0, (Sound.TRACKS.get(Sound.me.track, {"key": 0}).key + mini(pitch / 4, 4) * 2 - 4) / 12.0))
+		Sound.surge(float(e.v) * 0.12)
+	else: Sound.play(snd)
 
 
 func _pulse(c: Control) -> void:
@@ -775,6 +831,7 @@ func _finish_score(res: Dictionary) -> void:
 		if ratio >= 0.5:
 			Sound.play("big", 1.0, clampf(ratio, 0.5, 1.0))
 			Sound.buzz(60)
+			Sound.surge(0.5)
 			main.shake(clampf(4.0 + 5.0 * log(1.0 + ratio), 4, 18))
 			for i in clampi(int(ratio * 3), 1, 6):
 				_burst(Vector2(size.x * randf_range(0.25, 0.75), randf_range(260, 420)), [Ui.AMBER, Ui.CYAN, Ui.CORAL, Ui.MINT][i % 4], 24)
@@ -957,12 +1014,15 @@ func pause() -> void:
 		_after_change()))
 	add.call("menu", Ui.MINT, func(): main.go("menu"))
 	v.add_child(Ui.label("Seed " + run.seed_text, 18, Ui.DIM))
-	var right := Ui.vbox(0)
+	var right := Ui.vbox(12)
 	h.add_child(right)
 	var fill := [Callable()]
 	fill[0] = func():
 		for c in right.get_children(): c.queue_free()
-		right.add_child(SettingsScreen.rows(main, fill[0]))
+		right.add_child(SettingsScreen.tabs(fill[0]))
+		var sc := Ui.scroll(SettingsScreen.rows(main, fill[0]))
+		sc.custom_minimum_size = Vector2(880, minf(470, size.y - 190))
+		right.add_child(sc)
 	fill[0].call()
 	hold[0] = main.popup(p, true, func():
 		if is_inside_tree() and not busy:
@@ -1046,21 +1106,24 @@ func _sheet_briefing() -> void:
 		if st == 2:
 			var b := run.boss_def()
 			var r := Ui.hbox(14)
-			r.add_child(Ui.icon("boss_" + b.id, Vector2(112, 112)))
+			r.add_child(Ui.icon("boss_" + b.id, Vector2(84, 84)))
 			var tv := Ui.vbox(4)
 			tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			tv.add_child(Ui.label(T.n(b), 23, Ui.BONE, Ui.bold))
-			tv.add_child(Ui.rich(T.t("rule_off") if run.boss_null else T.boss_desc(b, run), 19))
+			tv.add_child(Ui.rich(T.t("rule_off") if run.boss_null else T.boss_desc(b, run), 18))
 			r.add_child(tv)
 			v.add_child(r)
 		var g := Ui.vbox(0)
 		g.add_child(Ui.label(T.t("target"), 18, Ui.DIM))
 		g.add_child(Ui.label(T.big(run.target_for(run.sector, st)), 34, Ui.BONE, Ui.pixel))
-		v.add_child(g)
-		var rw := Ui.hbox(8)
+		# Beim Boss Ziel und Belohnung nebeneinander: lange Regeltexte brauchen die Höhe
+		var row: Container = Ui.hbox(28) if st == 2 else v
+		if st == 2: v.add_child(row)
+		row.add_child(g)
+		var rw: BoxContainer = Ui.vbox(4) if st == 2 else Ui.hbox(8)
 		rw.add_child(Ui.label(T.t("reward"), 18, Ui.DIM))
-		rw.add_child(Ui.lumen(Content.balance.rewards[st] + (mini(run.sector / 3, 3) if st == 2 else 0), 24))
-		v.add_child(rw)
+		rw.add_child(Ui.lumen(int(Content.balance.rewards[st]) + int(run.diff().reward) + (mini(run.sector / 3, 3) if st == 2 else 0), 24))
+		row.add_child(rw)
 		var sp := Control.new()
 		sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1097,22 +1160,27 @@ func _sheet_reward() -> void:
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
 	var r := run.reward
-	for k in [["rew_base", r.base], ["rew_hands", r.hands], ["rew_interest", r.interest], ["rew_gold", r.gold]]:
-		if k[1] == 0 and k[0] != "rew_interest": continue
+	for k in [["rew_base", r.base], ["rew_hands", r.hands], ["rew_interest", r.interest], ["rew_gold", r.gold], ["rew_upkeep", -r.get("upkeep", 0)]] + run.news.filter(func(n): return n[1] is int).map(func(n): return ["news_" + n[0], n[1]]):
+		if k[1] == 0 and not k[0] in ["rew_interest", "news_futures"]: continue
 		var h := Ui.hbox(20)
 		var l := Ui.label(T.t(k[0]), 24)
 		l.custom_minimum_size.x = 380
 		h.add_child(l)
-		h.add_child(Ui.lumen(k[1], 28))
+		var lm := Ui.lumen(k[1], 28)
+		if k[1] < 0: lm.modulate = Color(1.0, 0.45, 0.5)
+		h.add_child(lm)
 		v.add_child(h)
-	var b := Ui.button("%s  +%d" % [T.t("collect"), run.reward_total()], Ui.AMBER, 30, Vector2(460, 84))
+	var b := Ui.button("%s  %s%d" % [T.t("collect"), "+" if run.reward_total() >= 0 else "", run.reward_total()], Ui.AMBER, 30, Vector2(460, 84))
 	b.pressed.connect(func():
 		if run.collect_reward().ok:
 			Sound.play("money")
 			if run.phase == "won":
 				Meta.record_end(run)
 				Sound.play("rare")
-			_commit())
+			for n in run.news:
+				if n[0] == "seized": main.toast("%s: %s" % [T.t("seized"), T.n(Content.anomalies[n[1]])])
+			_commit()
+			main.celebrate(Meta.check_challenges(run)))
 	v.add_child(b)
 
 
@@ -1133,11 +1201,20 @@ func _offer(it: Dictionary, i: int) -> Control:
 	if it.sold: pr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	elif run.money < it.price: pr.modulate = Color(1, 1, 1, 0.45)
 	w.add_child(pr)
+	if it.get("sale", false) and not it.sold:
+		var tag := Ui.label(T.t("sale"), 17, Ui.BG, Ui.bold)
+		var tb := PanelContainer.new()
+		tb.add_theme_stylebox_override("panel", Ui.box(Color("ffe04d"), Color.TRANSPARENT, 0, 4, 4))
+		tb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tb.add_child(tag)
+		tb.position = Vector2(2, -4)
+		tb.rotation = -0.12
+		w.add_child(tb)
 	if not it.sold:
 		var open := func(_v):
 			Sound.play("select")
 			var extra: Control = null
-			if Shop.can_buy(run, i) == "slots" and it.kind == "anomaly":
+			if Shop.can_buy(run, i) == "slots" and (it.kind == "anomaly" or it.id == "blackbox"):
 				extra = Ui.label(T.t("slots_full"), 18, Ui.CORAL)
 			Screens.item_popup(main, it.kind, it.id, [["%s  -%d" % [T.t("open") if it.kind == "pack" else T.t("buy"), it.price], Ui.AMBER, func():
 				var r := Shop.buy(run, i)
@@ -1145,6 +1222,11 @@ func _offer(it: Dictionary, i: int) -> Control:
 					main.error(r.err)
 					return
 				Sound.play("buy")
+				if it.kind == "invest":
+					var got: String = r.get("result", "")
+					if it.id == "blackbox": main.toast(T.t("box_empty") if got == "empty" else "%s: %s" % [T.t("box_got"), T.n(Content.anomalies[got])])
+					else: main.toast(T.t("contract_ok"))
+					if it.id == "blackbox": Sound.play("error" if got == "empty" else "rare")
 				if it.kind == "anomaly" and Content.anomalies[it.id].r >= 3: Sound.play("rare")
 				_commit(), run.money >= it.price]], run, {}, extra)
 		iv.tapped.connect(open)
@@ -1197,7 +1279,7 @@ func _sheet_shop() -> void:
 		var it: Dictionary = run.shop_items[i]
 		var o := _offer(it, i)
 		o.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		(ph if it.kind in ["pack", "module"] else gh).add_child(o)
+		(ph if it.kind in ["pack", "module", "invest"] else gh).add_child(o)
 
 
 func _sheet_pack(animate: bool) -> void:
@@ -1265,7 +1347,7 @@ func _sheet_pack(animate: bool) -> void:
 		tw.tween_property(cap, "scale", Vector2(1.25, 1.25), 0.12)
 		tw.tween_callback(func():
 			main.shake(6)
-			var col := {"anomaly": Color("c58bff"), "evolution": Ui.MINT, "transmutation": Ui.CYAN, "cards": Ui.BONE, "paradox": Ui.CORAL}[run.pack.get("id", "cards")] as Color
+			var col := {"anomaly": Color("c77dff"), "evolution": Ui.MINT, "transmutation": Ui.CYAN, "cards": Ui.BONE, "paradox": Ui.CORAL}[run.pack.get("id", "cards")] as Color
 			_burst(sheet.position + Vector2(cx + 16, 230), col, 46))
 		tw.tween_property(cap, "scale", Vector2(2.2, 2.2), 0.18)
 		tw.parallel().tween_property(cap, "modulate:a", 0.0, 0.18)
@@ -1300,6 +1382,7 @@ func _sheet_end() -> void:
 	var rows := [[T.t("reached"), "%s %d · %s" % [T.t("sector"), run.sector, T.t("stage%d" % run.stage)], Ui.BONE]]
 	if not won:
 		rows.append(["%s / %s" % [T.t("stage%d" % run.stage), T.t("target")], "%s / %s" % [T.big_a(run.score), T.big_a(run.target)], Ui.AMBER])
+	rows.push_front([T.t("difficulty"), T.n(run.diff()), Color(run.diff().color)])
 	rows.append_array([[T.t("best_hand"), T.big_a(run.best_hand), Ui.CYAN], [T.t("best_mult"), T.big_a(run.best_mult, 1), Ui.CORAL],
 		[T.t("s_fav"), T.n(Content.hand[run.most_played()]) if run.most_played() != "" else "–", Ui.BONE], ["Seed", run.seed_text, Ui.DIM]])
 	for r in rows:

@@ -21,7 +21,31 @@ static func make(k: String, item_id: String) -> ItemView:
 	v.id = item_id
 	v.size = SIZE
 	v.pivot_offset = SIZE / 2
+	var lv: int = Content.anomalies[item_id].r - 2 if k == "anomaly" else (1 if k == "consumable" and Content.consumables[item_id].kind == "paradox" else 0)
+	if lv > 0: v._shine(lv)
 	return v
+
+
+static var _rare := {}
+
+
+## Animierter Rahmen ab "Episch".
+func _shine(lv: int) -> void:
+	var g := TextureRect.new()
+	g.texture = Ui.tex("frame_glow")
+	g.size = SIZE
+	g.stretch_mode = TextureRect.STRETCH_SCALE
+	g.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	g.mouse_filter = MOUSE_FILTER_IGNORE
+	if not _rare.has(lv):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://assets/shaders/rare.gdshader")
+		m.set_shader_parameter("level", float(lv))
+		m.set_shader_parameter("a", Color(["c77dff", "ffb347", "ff3f8e"][mini(lv, 3) - 1]))
+		m.set_shader_parameter("b", Color(["2fe6ff", "ff2e97", "2fe6ff"][mini(lv, 3) - 1]))
+		_rare[lv] = m
+	g.material = _rare[lv]
+	add_child(g)
 
 
 static func data(k: String, i: String) -> Dictionary:
@@ -32,6 +56,7 @@ static func data(k: String, i: String) -> Dictionary:
 		"module": return Content.modules[i]
 		"boss": return Content.bosses[i]
 		"deck": return Content.decks[i]
+		"invest": return Content.invest[i]
 	return {}
 
 
@@ -39,7 +64,7 @@ static func color(k: String, i: String) -> Color:
 	match k:
 		"anomaly": return Color(Content.shop.rarities[Content.anomalies[i].r].color)
 		"consumable": return Color(Content.shop.kinds[Content.consumables[i].kind].color)
-		"boss": return Ui.CORAL
+		"boss", "invest": return Ui.RED
 	return Ui.AMBER
 
 
@@ -48,6 +73,7 @@ static func subtitle(k: String, i: String) -> String:
 		"anomaly": return T.n(Content.shop.rarities[Content.anomalies[i].r])
 		"consumable": return T.n(Content.shop.kinds[Content.consumables[i].kind])
 		"module": return T.t("module")
+		"invest": return T.t("invest")
 	return ""
 
 
@@ -62,6 +88,9 @@ func _draw() -> void:
 		"consumable":
 			draw_texture_rect(Ui.tex("kind_" + d.kind), full, false)
 			draw_texture_rect(Ui.tex("co_" + id), Rect2(12, 18, 96, 96), false)
+		"invest":
+			draw_texture_rect(Ui.tex("frame_5"), full, false)
+			draw_texture_rect(Ui.tex("inv_" + id), Rect2(12, 18, 96, 96), false)
 		"module": draw_texture_rect(Ui.tex("mod_" + id), full, false)
 		"pack": draw_texture_rect(Ui.tex("pack_" + id), full, false)
 		"deck": draw_texture_rect(Ui.tex("deck_" + id), full, false)
@@ -85,7 +114,7 @@ func _draw() -> void:
 		draw_rect(Rect2(60 - w / 2, 92, w, 26), Color(0.03, 0.07, 0.09, 0.92))
 		draw_string(Ui.pixel, Vector2(67 - w / 2, 112), note, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Ui.CORAL.lightened(0.2))
 	if sold:
-		draw_rect(full, Color(0.027, 0.063, 0.078, 0.82))
+		draw_rect(full, Color(0.03, 0.016, 0.06, 0.84))
 
 
 func _draw_name(t: String) -> void:

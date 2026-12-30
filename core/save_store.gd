@@ -4,7 +4,7 @@ extends RefCounted
 ## Die vorige Fassung bleibt als .bak erhalten. Inhalt ist Binärdaten ohne Objekte.
 
 const MAGIC := "NOVA"
-const VERSION := 3
+const VERSION := 4
 
 static var dir := "user://"
 
@@ -48,6 +48,11 @@ static func migrate(d: Dictionary, from: int) -> Dictionary:
 			for id in d.cards:
 				if not d.cards[id].has("guard"):
 					d.cards[id]["guard"] = 3 if d.cards[id].get("trait", "") == "anchored" else 0
+	if from < 4 and d.has("deck_id") and not d.has("difficulty"):
+		# v3 kannte keine Stufen. Laufende Durchläufe behalten ihr leichteres Niveau.
+		d["difficulty"] = "cassette"
+		# Der bisherige Verlauf ist unbekannt und darf keine Herausforderung erfüllen.
+		d["track"] = {"max_r": 5, "rerolls": 1, "discards": 99, "low": 0, "scored": 1, "classes": Content.shop.get("classes", {}).keys()}
 	return d
 
 

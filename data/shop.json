@@ -1,30 +1,370 @@
 {
-"rarities":[
-{"de":"Gewöhnlich","en":"Common","w":58,"price":4,"color":"9fb8b4"},
-{"de":"Ungewöhnlich","en":"Uncommon","w":28,"price":6,"color":"63d2a4"},
-{"de":"Selten","en":"Rare","w":10,"price":8,"color":"58b7f2"},
-{"de":"Episch","en":"Epic","w":2.8,"price":11,"color":"c58bff"},
-{"de":"Legendär","en":"Legendary","w":0.9,"price":15,"color":"ffb454"},
-{"de":"Kosmisch","en":"Cosmic","w":0.3,"price":20,"color":"ff6b6b"}],
-"classes":{
-"time":{"de":"Zeit","en":"Time","color":"58b7f2"},"matter":{"de":"Materie","en":"Matter","color":"d9a066"},"energy":{"de":"Energie","en":"Energy","color":"ffd84d"},"chaos":{"de":"Chaos","en":"Chaos","color":"ff6b6b"},"order":{"de":"Ordnung","en":"Order","color":"e8eef0"},"gravity":{"de":"Gravitation","en":"Gravity","color":"8f8cff"},"void":{"de":"Leere","en":"Void","color":"c06bd6"},"synthesis":{"de":"Synthese","en":"Synthesis","color":"63d2a4"}},
-"kinds":{
-"evolution":{"de":"Evolutionskarte","en":"Evolution Card","color":"63d2a4"},"transmutation":{"de":"Transmutationskarte","en":"Transmutation Card","color":"58b7f2"},"event":{"de":"Ereigniskarte","en":"Event Card","color":"ffb454"},"paradox":{"de":"Paradoxkarte","en":"Paradox Card","color":"ff6b6b"}},
-"consumable_weights":{"evolution":46,"transmutation":36,"event":16,"paradox":2},
-"packs":[
-{"id":"anomaly","w":26,"price":5,"n":3,"de":["Anomalie-Kapsel","Wähle <c>1 von 3</> Anomalien."],"en":["Anomaly Capsule","Choose <c>1 of 3</> anomalies."]},
-{"id":"evolution","w":26,"price":4,"n":3,"de":["Evolutions-Kapsel","Wähle <c>1 von 3</> Evolutionskarten. Wirkt sofort."],"en":["Evolution Capsule","Choose <c>1 of 3</> evolution cards. Applied at once."]},
-{"id":"transmutation","w":22,"price":4,"n":4,"de":["Transmutations-Kapsel","Wähle <c>1 von 4</> Transmutationskarten."],"en":["Transmutation Capsule","Choose <c>1 of 4</> transmutation cards."]},
-{"id":"cards","w":22,"price":4,"n":4,"de":["Karten-Kapsel","Wähle <c>1 von 4</> veränderten Spielkarten für dein Deck."],"en":["Card Capsule","Choose <c>1 of 4</> modified playing cards for your deck."]},
-{"id":"paradox","w":4,"price":7,"n":2,"de":["Paradox-Kapsel","Wähle <c>1 von 2</> Paradoxkarten."],"en":["Paradox Capsule","Choose <c>1 of 2</> paradox cards."]}],
-"modules":[
-{"id":"slot","price":12,"mods":{"slots":1},"de":["Zusatzschiene","<c>+1 Anomalie-Slot</>."],"en":["Extra Rail","<c>+1 anomaly slot</>."]},
-{"id":"cons","price":8,"mods":{"cons_slots":1},"de":["Frachtraum","<c>+1 Platz</> für Verbrauchskarten."],"en":["Cargo Bay","<c>+1 slot</> for consumables."]},
-{"id":"hand","price":10,"mods":{"hands":1},"de":["Reservetank","<c>+1 Hand</> pro Runde."],"en":["Reserve Tank","<c>+1 hand</> per round."]},
-{"id":"discard","price":9,"mods":{"discards":1},"de":["Auswurfklappe","<c>+1 Abwurf</> pro Runde."],"en":["Ejector","<c>+1 discard</> per round."]},
-{"id":"size","price":11,"mods":{"hand_size":1},"de":["Greifarm","<c>+1 Handkarte</>."],"en":["Gripper Arm","<c>+1 card</> in hand."]},
-{"id":"interest","price":9,"mods":{"interest_cap":5},"de":["Lichtspeicher","Sparbonus-Obergrenze steigt um <l>5 Lumen</>."],"en":["Light Reservoir","Interest cap rises by <l>5 lumen</>."]},
-{"id":"reroll","price":8,"mods":{"reroll":-2},"de":["Schnellscanner","Auswürfeln kostet <l>2 Lumen</> weniger."],"en":["Fast Scanner","Rerolls cost <l>2 lumen</> less."]},
-{"id":"rare","price":10,"mods":{"rare":1},"de":["Tiefenteleskop","Seltene Anomalien erscheinen <c>doppelt so oft</>."],"en":["Deep Telescope","Rare anomalies appear <c>twice as often</>."]},
-{"id":"choice","price":9,"mods":{"shop":1},"de":["Andockbucht","<c>+1 Angebot</> in jedem Shop."],"en":["Docking Bay","<c>+1 offer</> in every shop."]}]
+ "rarities": [
+  {
+   "de": "Gewöhnlich",
+   "en": "Common",
+   "w": 62,
+   "price": 5,
+   "color": "a99bd6"
+  },
+  {
+   "de": "Ungewöhnlich",
+   "en": "Uncommon",
+   "w": 27,
+   "price": 7,
+   "color": "63f5c8"
+  },
+  {
+   "de": "Selten",
+   "en": "Rare",
+   "w": 8,
+   "price": 10,
+   "color": "4fd8ff"
+  },
+  {
+   "de": "Episch",
+   "en": "Epic",
+   "w": 2.2,
+   "price": 14,
+   "color": "c77dff"
+  },
+  {
+   "de": "Legendär",
+   "en": "Legendary",
+   "w": 0.6,
+   "price": 20,
+   "color": "ffb347"
+  },
+  {
+   "de": "Kosmisch",
+   "en": "Cosmic",
+   "w": 0.2,
+   "price": 26,
+   "color": "ff3f8e"
+  }
+ ],
+ "classes": {
+  "time": {
+   "de": "Zeit",
+   "en": "Time",
+   "color": "4fd8ff"
+  },
+  "matter": {
+   "de": "Materie",
+   "en": "Matter",
+   "color": "ffa24a"
+  },
+  "energy": {
+   "de": "Energie",
+   "en": "Energy",
+   "color": "ffe14d"
+  },
+  "chaos": {
+   "de": "Chaos",
+   "en": "Chaos",
+   "color": "ff4d6a"
+  },
+  "order": {
+   "de": "Ordnung",
+   "en": "Order",
+   "color": "f1e9ff"
+  },
+  "gravity": {
+   "de": "Gravitation",
+   "en": "Gravity",
+   "color": "7d7bff"
+  },
+  "void": {
+   "de": "Leere",
+   "en": "Void",
+   "color": "c04dff"
+  },
+  "synthesis": {
+   "de": "Synthese",
+   "en": "Synthesis",
+   "color": "63f5a0"
+  }
+ },
+ "kinds": {
+  "evolution": {
+   "de": "Evolutionskarte",
+   "en": "Evolution Card",
+   "color": "63f5c8"
+  },
+  "transmutation": {
+   "de": "Transmutationskarte",
+   "en": "Transmutation Card",
+   "color": "4fd8ff"
+  },
+  "event": {
+   "de": "Ereigniskarte",
+   "en": "Event Card",
+   "color": "ffb347"
+  },
+  "paradox": {
+   "de": "Paradoxkarte",
+   "en": "Paradox Card",
+   "color": "ff3f8e"
+  }
+ },
+ "consumable_weights": {
+  "evolution": 46,
+  "transmutation": 36,
+  "event": 16,
+  "paradox": 2
+ },
+ "packs": [
+  {
+   "id": "anomaly",
+   "w": 26,
+   "price": 6,
+   "n": 3,
+   "de": [
+    "Anomalie-Kapsel",
+    "Wähle <c>1 von 3</> Anomalien."
+   ],
+   "en": [
+    "Anomaly Capsule",
+    "Choose <c>1 of 3</> anomalies."
+   ]
+  },
+  {
+   "id": "evolution",
+   "w": 26,
+   "price": 5,
+   "n": 3,
+   "de": [
+    "Evolutions-Kapsel",
+    "Wähle <c>1 von 3</> Evolutionskarten. Wirkt sofort."
+   ],
+   "en": [
+    "Evolution Capsule",
+    "Choose <c>1 of 3</> evolution cards. Applied at once."
+   ]
+  },
+  {
+   "id": "transmutation",
+   "w": 22,
+   "price": 5,
+   "n": 4,
+   "de": [
+    "Transmutations-Kapsel",
+    "Wähle <c>1 von 4</> Transmutationskarten."
+   ],
+   "en": [
+    "Transmutation Capsule",
+    "Choose <c>1 of 4</> transmutation cards."
+   ]
+  },
+  {
+   "id": "cards",
+   "w": 22,
+   "price": 5,
+   "n": 4,
+   "de": [
+    "Karten-Kapsel",
+    "Wähle <c>1 von 4</> veränderten Spielkarten für dein Deck."
+   ],
+   "en": [
+    "Card Capsule",
+    "Choose <c>1 of 4</> modified playing cards for your deck."
+   ]
+  },
+  {
+   "id": "paradox",
+   "w": 4,
+   "price": 8,
+   "n": 2,
+   "de": [
+    "Paradox-Kapsel",
+    "Wähle <c>1 von 2</> Paradoxkarten."
+   ],
+   "en": [
+    "Paradox Capsule",
+    "Choose <c>1 of 2</> paradox cards."
+   ]
+  }
+ ],
+ "modules": [
+  {
+   "id": "slot",
+   "price": 14,
+   "mods": {
+    "slots": 1
+   },
+   "de": [
+    "Zusatzschiene",
+    "<c>+1 Anomalie-Slot</>."
+   ],
+   "en": [
+    "Extra Rail",
+    "<c>+1 anomaly slot</>."
+   ]
+  },
+  {
+   "id": "cons",
+   "price": 10,
+   "mods": {
+    "cons_slots": 1
+   },
+   "de": [
+    "Frachtraum",
+    "<c>+1 Platz</> für Verbrauchskarten."
+   ],
+   "en": [
+    "Cargo Bay",
+    "<c>+1 slot</> for consumables."
+   ]
+  },
+  {
+   "id": "hand",
+   "price": 12,
+   "mods": {
+    "hands": 1
+   },
+   "de": [
+    "Reservetank",
+    "<c>+1 Hand</> pro Runde."
+   ],
+   "en": [
+    "Reserve Tank",
+    "<c>+1 hand</> per round."
+   ]
+  },
+  {
+   "id": "discard",
+   "price": 11,
+   "mods": {
+    "discards": 1
+   },
+   "de": [
+    "Auswurfklappe",
+    "<c>+1 Abwurf</> pro Runde."
+   ],
+   "en": [
+    "Ejector",
+    "<c>+1 discard</> per round."
+   ]
+  },
+  {
+   "id": "size",
+   "price": 13,
+   "mods": {
+    "hand_size": 1
+   },
+   "de": [
+    "Greifarm",
+    "<c>+1 Handkarte</>."
+   ],
+   "en": [
+    "Gripper Arm",
+    "<c>+1 card</> in hand."
+   ]
+  },
+  {
+   "id": "interest",
+   "price": 11,
+   "mods": {
+    "interest_cap": 5
+   },
+   "de": [
+    "Lichtspeicher",
+    "Sparbonus-Obergrenze steigt um <l>5 Lumen</>."
+   ],
+   "en": [
+    "Light Reservoir",
+    "Interest cap rises by <l>5 lumen</>."
+   ]
+  },
+  {
+   "id": "reroll",
+   "price": 10,
+   "mods": {
+    "reroll": -2
+   },
+   "de": [
+    "Schnellscanner",
+    "Auswürfeln kostet <l>2 Lumen</> weniger."
+   ],
+   "en": [
+    "Fast Scanner",
+    "Rerolls cost <l>2 lumen</> less."
+   ]
+  },
+  {
+   "id": "rare",
+   "price": 12,
+   "mods": {
+    "rare": 1
+   },
+   "de": [
+    "Tiefenteleskop",
+    "Seltene Anomalien erscheinen <c>doppelt so oft</>."
+   ],
+   "en": [
+    "Deep Telescope",
+    "Rare anomalies appear <c>twice as often</>."
+   ]
+  },
+  {
+   "id": "choice",
+   "price": 11,
+   "mods": {
+    "shop": 1
+   },
+   "de": [
+    "Andockbucht",
+    "<c>+1 Angebot</> in jedem Shop."
+   ],
+   "en": [
+    "Docking Bay",
+    "<c>+1 offer</> in every shop."
+   ]
+  }
+ ],
+ "invest_chance": 0.4,
+ "sale_chance": 0.07,
+ "sale": 0.6,
+ "invest": [
+  {
+   "id": "futures",
+   "price": 6,
+   "pay": 14,
+   "de": [
+    "Termingeschäft",
+    "Gewinnst du die nächste Herausforderung mit mindestens <c>1 übrigen Hand</>, erhältst du <l>{pay} Lumen</>. Sonst ist der Einsatz weg."
+   ],
+   "en": [
+    "Futures",
+    "Win the next challenge with at least <c>1 hand left</> to receive <l>{pay} lumen</>. Otherwise the stake is lost."
+   ]
+  },
+  {
+   "id": "loan",
+   "price": 0,
+   "pay": 12,
+   "due": 17,
+   "left": 3,
+   "de": [
+    "Kredit",
+    "Sofort <l>{pay} Lumen</>. Nach <c>3 Herausforderungen</> zahlst du <l>{due}</> zurück. Fehlt das Geld, wird deine wertvollste Anomalie gepfändet."
+   ],
+   "en": [
+    "Loan",
+    "Get <l>{pay} lumen</> now. After <c>3 challenges</> you repay <l>{due}</>. If you cannot, your most valuable anomaly is seized."
+   ]
+  },
+  {
+   "id": "blackbox",
+   "price": 6,
+   "de": [
+    "Black Box",
+    "Eine zufällige Anomalie mit <c>vierfacher Chance</> auf Seltenes. Mit Chance <c>1:4</> ist die Box leer."
+   ],
+   "en": [
+    "Black Box",
+    "A random anomaly with <c>four times</> the chance of rarity. <c>1:4</> chance that the box is empty."
+   ]
+  }
+ ]
 }

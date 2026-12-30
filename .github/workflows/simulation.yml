@@ -1,0 +1,42 @@
+name: Balancing-Simulation
+
+on:
+  push:
+    branches: [simulation]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GODOT: "4.8-stable"
+
+jobs:
+  sim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        diff: [cassette, arcade, vhs, overdrive, nightmare, blackout, singularity, failure]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Godot laden
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT}"
+          curl -fsSLO "$base/Godot_v${GODOT}_linux.x86_64.zip"
+          curl -fsSLO "$base/SHA512-SUMS.txt"
+          grep -E "Godot_v${GODOT}_linux.x86_64.zip$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "Godot_v${GODOT}_linux.x86_64.zip"
+          sudo mv "Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
+          godot --headless --path . --import >/dev/null 2>&1
+      - name: Simulieren
+        run: |
+          n=$(cat sim/anzahl.txt)
+          p=$(nproc)
+          for k in $(seq 0 $((p-1))); do
+            godot --headless --path . -s sim/difficulty.gd -- ${{ matrix.diff }} $((n/p)) $((k*n/p)) out_$k.json > log_$k.txt 2>&1 &
+          done
+          wait
+          ! grep -hA3 "SCRIPT ERROR" log_*.txt
+          python3 sim/auswertung.py out_*.json

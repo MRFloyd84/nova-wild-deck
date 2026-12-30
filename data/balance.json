@@ -1,3 +1,52 @@
-{"hands":4,"discards":3,"hand_size":8,"play_max":5,"slots":5,"cons_slots":3,"money":5,
-"targets":[300,900,2200,5000,10500,20000,36000,60000],"stage_mult":[1.0,1.5,2.0],"endless_growth":1.7,"endless_accel":0.12,
-"rewards":[4,5,7],"interest_per":5,"interest_cap":5,"reroll":4,"reroll_step":2,"sectors":8,"retrigger_cap":12,"event_cap":4000}
+{
+ "hands": 4,
+ "discards": 3,
+ "hand_size": 8,
+ "play_max": 5,
+ "slots": 5,
+ "cons_slots": 3,
+ "money": 4,
+ "targets": [
+  300,
+  1250,
+  3700,
+  6800,
+  11000,
+  17500,
+  28000,
+  45500
+ ],
+ "stage_mult": [
+  1.0,
+  1.5,
+  2.0
+ ],
+ "endless_growth": 1.7,
+ "endless_accel": 0.12,
+ "rewards": [
+  3,
+  4,
+  6
+ ],
+ "interest_per": 5,
+ "interest_cap": 4,
+ "reroll": 4,
+ "sectors": 8,
+ "retrigger_cap": 12,
+ "event_cap": 4000,
+ "hand_bonus_max": 2,
+ "round_income_cap": 10,
+ "inflation": 0.05,
+ "double_rules": [
+  "toll",
+  "tax_discard",
+  "rising",
+  "blue_screen",
+  "target"
+ ],
+ "double_values": {
+  "rising": 0.06,
+  "target": 0.12,
+  "toll": 1
+ }
+}

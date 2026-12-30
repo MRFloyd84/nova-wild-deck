@@ -6,10 +6,14 @@ const RUN_FILE := "run.sav"
 const META_FILE := "meta.sav"
 
 static var settings := {"lang": "de", "music": 0.7, "sfx": 0.8, "haptics": true, "speed": 1.0, "preview": true,
-	"crt": 0.5, "shake": true, "sci": false, "tutorial": false}
+	"shake": true, "sci": false, "tutorial": false, "master": 1.0, "ambient": 0.4, "dynamic": true, "shuffle": false,
+	"repeat_track": false, "audio_filter": false, "show_title": true, "profile": "classic", "fx": {}, "bg_anim": 2, "bg_pick": "auto",
+	"fps": 60, "quality": 1, "eco": false, "boot": true, "back": "std", "menu_track": "power_on", "difficulty": "arcade", "seen_update": 0}
+## Erreichte Herausforderungen
+static var done := []
 static var stats := {"started": 0, "won": 0, "lost": 0, "best_hand": [0.0, 0], "best_mult": [0.0, 0], "best_sector": 0,
 	"cards_played": 0, "destroyed": 0, "earned": 0, "bosses": 0, "playtime": 0, "plays": {}, "decks": {},
-	"anomalies": {}, "resonances": []}
+	"anomalies": {}, "resonances": [], "boss_seen": false, "diff_wins": {}, "diff_runs": {}}
 static var history := []
 
 
@@ -24,12 +28,14 @@ static func _absorb(d: Dictionary) -> void:
 	for k in d.get("stats", {}):
 		if stats.has(k) and typeof(stats[k]) == typeof(d.stats[k]):
 			stats[k] = d.stats[k]
+	if d.get("done") is Array:
+		done = d.done
 	if d.get("history") is Array:
 		history = d.history
 
 
 static func save() -> void:
-	SaveStore.write(META_FILE, {"settings": settings, "stats": stats, "history": history})
+	SaveStore.write(META_FILE, {"settings": settings, "stats": stats, "history": history, "done": done})
 
 
 static func save_run(run: RunState) -> bool:
@@ -58,10 +64,13 @@ static func record_end(run: RunState) -> void:
 	run.recorded = true
 	var won := run.phase == "won"
 	stats["won" if won else "lost"] += 1
+	var dk := "diff_wins" if won else "diff_runs"
+	stats[dk][run.difficulty] = stats[dk].get(run.difficulty, 0) + 1
 	stats.cards_played += run.stats.cards_played
 	stats.destroyed += run.stats.destroyed
 	stats.earned += run.stats.earned
 	stats.bosses += run.bosses_beaten
+	stats.boss_seen = stats.boss_seen or run.bosses_beaten > 0
 	for h in run.plays:
 		stats.plays[h] = stats.plays.get(h, 0) + run.plays[h]
 	if won:
@@ -71,8 +80,17 @@ static func record_end(run: RunState) -> void:
 	for r in run.seen_resonances:
 		if not r in stats.resonances:
 			stats.resonances.append(r)
-	history.push_front({"seed": run.seed_text, "deck": run.deck_id, "won": won, "sector": run.sector, "stage": run.stage,
+	history.push_front({"seed": run.seed_text, "deck": run.deck_id, "diff": run.difficulty, "won": won, "sector": run.sector, "stage": run.stage,
 		"best": run.best_hand.duplicate(), "start": run.started_at, "time": int(Time.get_unix_time_from_system())})
 	history = history.slice(0, 50)
 	save()
 	save_run(run)
+
+
+## Vergibt neu erreichte Herausforderungen und liefert ihre Kennungen.
+static func check_challenges(run: RunState) -> Array:
+	var f := Challenges.fresh(run, done)
+	if not f.is_empty():
+		done.append_array(f)
+		save()
+	return f
