@@ -81,4 +81,4 @@ Dazu 10.007 Regel- und Datenprüfungen, ein automatischer Durchlauf der Oberflä
 - Nicht auf einem echten Android-Gerät getestet: Klang über Handylautsprecher, Prozessorlast von acht Ebenen, Ladezeiten
 - Der Subbass ist über Handylautsprecher kaum hörbar; der Bass bringt dafür eigene Obertöne mit
 - Rein synthetischer Klang ohne echte Instrumente oder Gesang
-- Die Beurteilung des alten Soundtracks als Teil von HYBRID beruht auf der Stimmung der Stücke, die Tonarten der beiden Soundtracks sind nicht aufeinander abgestimmt
+- In HYBRID und RANDOM sind die Tonarten der beiden Soundtracks nicht aufeinander abgestimmt
