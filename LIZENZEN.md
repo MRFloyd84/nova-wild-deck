@@ -1,12 +1,14 @@
 # Lizenzen und Herkunft aller Ressourcen
 
-Stand: 0.4.0. Es sind keine Aufnahmen, Samples, Melodien oder Grafiken Dritter enthalten.
+Stand: 0.4.1. Es sind keine Aufnahmen, Samples, Melodien oder Grafiken Dritter enthalten.
 
 ## Audio
 
 | Ressource | Herkunft |
 |---|---|
-| 10 Musikstücke (`assets/audio/music/`) | Eigene Kompositionen für dieses Spiel. Noten, Arrangement und Klangerzeugung stehen in `tools/gen_music.py`, der Synthesizer in `tools/synth/synth.c`. |
+| 10 Musikstücke „DARK SIGNAL“ (`assets/audio/music/`) | Eigene Kompositionen für dieses Spiel. Noten, Arrangement und Klangerzeugung stehen in `tools/gen_dark.py`, der Synthesizer in `tools/synth/synth.c`. Die in der Vorgabe genannten Künstler dienten nur als Stimmungsbeschreibung; es wurde nichts von ihnen übernommen oder nachgebaut. |
+| 31 dunkle Soundeffekte, Maschinenraum (`assets/audio/dark/`, `ambience_dark.ogg`) | Eigene Synthese mit `tools/gen_audio_dark.py` |
+| 10 Musikstücke „RETROWAVE“ (`assets/audio/music/`) | Eigene Kompositionen für dieses Spiel. Noten, Arrangement und Klangerzeugung stehen in `tools/gen_music.py`, der Synthesizer in `tools/synth/synth.c`. |
 | Alle Soundeffekte und die Umgebungsschleife (`assets/audio/`) | Eigene Synthese mit `tools/gen_audio.py` und demselben Synthesizer |
 
 Die Musik entstand mit KI-Unterstützung als Programmcode und wurde vollständig synthetisch erzeugt. Es wurden keine Fremdaufnahmen und keine Musikgenerator-Dienste verwendet.

@@ -85,11 +85,14 @@ func apply_settings() -> void:
 	OS.low_processor_usage_mode = eco
 	if Sound.me: Sound.me.apply()
 	if bg.vp: bg._fit()
-	if screen is MenuScreen: Sound.music(menu_track())
+	if screen is MenuScreen or screen is SettingsScreen: Sound.music(menu_track())
+	elif screen is GameScreen and screen.run: screen._music(screen._mood)
 
 
 func menu_track() -> String:
-	return Meta.settings.menu_track if Unlocks.has("track:" + Meta.settings.menu_track) else "power_on"
+	# „memories“ steht für das alternative Hauptmenü; im Retrowave-Profil muss es freigespielt sein
+	var alt: bool = Meta.settings.menu_track == "memories" and (Meta.settings.soundtrack != "retro" or Unlocks.has("track:memories"))
+	return Sound.pick("menu2" if alt else "menu")
 
 
 func _track_title(t: String) -> void:
@@ -191,7 +194,7 @@ func go(name: String) -> void:
 		energy_goal = 0.0
 		bg.show_scene("room" if name in ["jukebox", "challenges"] else "highway")
 		if name == "jukebox":
-			if Sound.me.track == "": Sound.me._start("power_on")
+			if Sound.me.track == "": Sound.me._start(menu_track())
 		elif name != "boot": Sound.music(menu_track())
 
 

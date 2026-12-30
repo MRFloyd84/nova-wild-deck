@@ -142,11 +142,15 @@ static func rows(main: Main, rebuild: Callable) -> Control:
 			opt.call("music", "music", [0.0, 0.2, 0.4, 0.55, 0.7, 0.85, 1.0], ["0", "20", "40", "55", "70", "85", "100"])
 			opt.call("sfx", "sfx", pv, pct)
 			opt.call("ambient", "ambient", pv, pct)
+			opt.call("soundtrack", "soundtrack", Sound.PROFILES.keys(), Sound.PROFILES.values(), func(x):
+				Meta.settings.soundtrack = x
+				Sound.forget_picks())
 			opt.call("dynamic", "dynamic", tf, onoff)
 			opt.call("shuffle", "shuffle_opt", tf, onoff)
 			opt.call("repeat_track", "repeat_opt", tf, onoff)
 			opt.call("audio_filter", "audio_filter", tf, onoff)
 			opt.call("show_title", "show_title", tf, onoff)
-			if Unlocks.has("track:memories"):
-				opt.call("menu_track", "menu_track", ["power_on", "memories"], ["Power On", "Memories of 1984"])
+			var side := 0 if Meta.settings.soundtrack == "retro" else 1
+			if Meta.settings.soundtrack != "random" and (side == 1 or Unlocks.has("track:memories")):
+				opt.call("menu_track", "menu_track", ["power_on", "memories"], [Sound.ROLES.menu[side], Sound.ROLES.menu2[side]].map(func(x): return Sound.TRACKS[x].title))
 	return g

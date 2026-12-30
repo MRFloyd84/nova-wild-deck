@@ -8,7 +8,8 @@ const META_FILE := "meta.sav"
 static var settings := {"lang": "de", "music": 0.7, "sfx": 0.8, "haptics": true, "speed": 1.0, "preview": true,
 	"shake": true, "sci": false, "tutorial": false, "master": 1.0, "ambient": 0.4, "dynamic": true, "shuffle": false,
 	"repeat_track": false, "audio_filter": false, "show_title": true, "profile": "classic", "fx": {}, "bg_anim": 2, "bg_pick": "auto",
-	"fps": 60, "quality": 1, "eco": false, "boot": true, "back": "std", "menu_track": "power_on", "difficulty": "arcade", "seen_update": 0}
+	"fps": 60, "quality": 1, "eco": false, "boot": true, "back": "std", "menu_track": "power_on", "difficulty": "arcade", "seen_update": 0,
+	"soundtrack": "dark"}
 ## Erreichte Herausforderungen
 static var done := []
 static var stats := {"started": 0, "won": 0, "lost": 0, "best_hand": [0.0, 0], "best_mult": [0.0, 0], "best_sector": 0,

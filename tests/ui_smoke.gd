@@ -104,6 +104,10 @@ func _go() -> void:
 			await pause_(1.2)
 			await shot("jukebox")
 			check(Sound.me.track == "overload" and Sound.me.position().x > 0.3, "Jukebox spielt")
+			main.screen.rows["dominion"].pressed.emit()
+			await pause_(1.6)
+			await shot("jukebox_dark")
+			check(Sound.me.track == "dominion" and Sound.me.position().x > 0.1, "Jukebox spielt Dark Signal")
 		else:
 			await shot(s)
 	for p in SettingsScreen.PROFILES:

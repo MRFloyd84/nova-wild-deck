@@ -117,6 +117,8 @@ jobs:
           d="$(mktemp -d)"
           cp build/* "$d"/
           cd "$d"
+          # GitHub nimmt höchstens 100 MB je Datei an
+          split -b 45M -d nova-wild-deck.apk nova-wild-deck.apk.teil && rm nova-wild-deck.apk
           git init -q -b ci-apk
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

@@ -11,6 +11,7 @@ typedef struct {
   float a, d, s, r;                                      /* Lautstärke-Hüllkurve */
   float cut, env, fd, fs, res, key;                      /* Filter: Grundfrequenz, Hub in Oktaven, Abfall, Halt */
   float lfo, lfod, vib, vibd, drive, pw, glide, vel, pan, drift;
+  float fm, fmr, fmd;                                    /* Frequenzmodulation: Hub, Verhältnis, Abfall (0 = aus) */
 } P;
 static unsigned rs = 22222;
 static inline float rnd(void) { rs ^= rs << 13; rs ^= rs >> 17; rs ^= rs << 5; return (float)rs / 2147483648.0f - 1.0f; }
@@ -30,6 +31,7 @@ void note(float *out, long N, double t0, double dur, double f, double ffrom, con
     double pan = p->pan + x * p->spread; if (pan > 1) pan = 1; if (pan < -1) pan = -1;
     gl[i] = cos((pan + 1) * M_PI / 4); gr[i] = sin((pan + 1) * M_PI / 4); dr[i] = TAU * (0.5 + 0.5 * rnd());
   }
+  double mph = 0;
   double g = p->vel / sqrt(no), l1 = 0, l2 = 0, l3 = 0, l4 = 0, r1 = 0, r2 = 0, r3 = 0, r4 = 0, lp = TAU * (0.5 + 0.5 * rnd());
   double k = 2.0 - 1.9 * p->res, G = 0, a1 = 0, a2 = 0, a3 = 0;
   for (long i = 0; i < n; i++) {
@@ -39,14 +41,15 @@ void note(float *out, long N, double t0, double dur, double f, double ffrom, con
     double fr = f;
     if (p->glide > 0 && ffrom > 0 && t < p->glide) fr = ffrom * pow(f / ffrom, t / p->glide);
     if (p->vibd > 0) { double vd = t < 0.35 ? 0 : (t < 0.9 ? (t - 0.35) / 0.55 : 1); fr *= 1 + p->vibd * vd * sin(TAU * p->vib * t); }
-    double L = 0, R = 0;
+    double L = 0, R = 0, md = 0;
+    if (p->fm > 0) { mph += fr * p->fmr / SR; if (mph >= 1) mph -= 1; md = p->fm * (0.15 + 0.85 * exp(-t / p->fmd)) * sin(TAU * mph); }
     for (int o = 0; o < no; o++) {
       double ff = fr * det[o] * (1 + p->drift * 0.0012 * sin(TAU * 0.31 * t + dr[o])), dt = ff / SR, y;
       ph[o] += dt; if (ph[o] >= 1) ph[o] -= 1;
       if (p->wave < 0.5) y = 2 * ph[o] - 1 - blep(ph[o], dt);
       else if (p->wave < 1.5) { double w = p->pw + 0.08 * sin(TAU * 0.4 * t + dr[o]), q = ph[o] - w; if (q < 0) q += 1; y = (ph[o] < w ? 1 : -1) + blep(ph[o], dt) - blep(q, dt); }
       else if (p->wave < 2.5) y = 4 * fabs(ph[o] - 0.5) - 1;
-      else y = sin(TAU * ph[o]);
+      else y = sin(TAU * ph[o] + md);
       L += y * gl[o]; R += y * gr[o];
     }
     if (p->sub > 0) { sph += fr * 0.5 / SR; if (sph >= 1) sph -= 1; double y = sin(TAU * sph) * p->sub * sqrt(no); L += y * .707; R += y * .707; }
@@ -142,3 +145,31 @@ void limiter(float *b, long N, float ceil_) {
   for (int pass = 0; pass < 2; pass++) for (long i = 0; i < N; i++) { float t = h[i]; e += (t < e ? .03f : .0004f) * (t - e); if (pass) { float v = e; b[2 * i] *= v; b[2 * i + 1] *= v; for (int c = 0; c < 2; c++) { float x = b[2 * i + c]; if (x > ceil_) b[2 * i + c] = ceil_; if (x < -ceil_) b[2 * i + c] = -ceil_; } } }
   free(g); free(h);
 }
+
+/* Verzerrung mit vierfacher Überabtastung: nur oberhalb von hp, danach Tiefpass; der Bassgrund bleibt sauber */
+void dist(float *b, long N, float drive, float mix, float hp, float lp) {
+  float a = 1 - exp(-TAU * hp / SR), l = 1 - exp(-TAU * lp / SR), bias = .18f, off = tanhf(bias), n = 1.f / tanhf(1 + drive * .35f); float z[2] = {0}, pr[2] = {0}, y1[2] = {0}, y2[2] = {0};
+  TWICE for (int c = 0; c < 2; c++) {
+    float x = b[2 * i + c]; z[c] += a * (x - z[c]); float h = x - z[c], s = 0;
+    for (int k = 1; k <= 4; k++) { float u = pr[c] + (h - pr[c]) * k * .25f; s += tanhf(u * drive + bias) - off; }
+    pr[c] = h; s *= .25f * n / (1 + drive * .30f); y1[c] += l * (s - y1[c]); y2[c] += l * (y1[c] - y2[c]);
+    if (pass) b[2 * i + c] = z[c] + h * (1 - mix) + y2[c] * mix;
+  }
+}
+/* Resonanter Tiefpass über die ganze Schleife mit gezeichneter Grenzfrequenz (n Stützpunkte) */
+void sweep(float *b, long N, const float *cut, long n, float res) {
+  double k = 2.0 - 1.9 * res, s[2][2] = {{0}}, G = 0, a1 = 0, a2 = 0, a3 = 0;
+  TWICE {
+    if ((i & 15) == 0) { double x = (double)i * n / N; long q = (long)x; double c = cut[q] * (1 - (x - q)) + cut[(q + 1) % n] * (x - q); G = tan(M_PI * fmin(c, 18000) / SR); a1 = 1 / (1 + G * (G + k)); a2 = G * a1; a3 = G * a2; }
+    for (int c = 0; c < 2; c++) { double v3 = b[2 * i + c] - s[c][1], v1 = a1 * s[c][0] + a2 * v3, v2 = s[c][1] + a2 * s[c][0] + a3 * v3; s[c][0] = 2 * v1 - s[c][0]; s[c][1] = 2 * v2 - s[c][1]; if (pass) b[2 * i + c] = v2; }
+  }
+}
+/* Liefert den Pegelverlauf eines Begrenzers. Auf alle Ebenen angewandt bleibt deren Summe exakt die begrenzte Mischung. */
+void limgain(const float *b, long N, float ceil_, float *out) {
+  int W = 330; float *g = malloc(4 * N), *h = malloc(4 * N), e = 1;
+  for (long i = 0; i < N; i++) { float m = fmaxf(fabsf(b[2 * i]), fabsf(b[2 * i + 1])); g[i] = m > ceil_ ? ceil_ / m : 1; }
+  for (long i = 0; i < N; i++) { float m = 1; for (int k = 0; k < W; k += 2) { float v = g[(i + k) % N]; if (v < m) m = v; } h[i] = m; }
+  TWICE { float t = h[i]; e += (t < e ? .025f : .00012f) * (t - e); if (pass) out[i] = e; }
+  free(g); free(h);
+}
+void mul(float *b, long N, const float *g) { for (long i = 0; i < N; i++) { b[2 * i] *= g[i]; b[2 * i + 1] *= g[i]; } }

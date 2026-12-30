@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.4.1] – 2026-12-30 · DARK SIGNAL
+
+Reines Musik- und Klangupdate. Balancing, Spielregeln, Karten und Design sind unverändert, Spielstände bleiben erhalten.
+
+### Musik
+- Zweiter Soundtrack „DARK SIGNAL“ mit zehn eigenen Darksynth-Stücken, zusammen gut 36 Minuten. Trackliste in `docs/SOUNDTRACK.md`
+- Soundtrack-Profile unter Einstellungen > Ton: RETROWAVE, DARK SIGNAL (Standard), HYBRID, RANDOM
+- Alle Stücke in der Jukebox, nach Soundtrack gruppiert
+- „Memories of a Dead Future“ als alternatives Hauptmenü ohne Freischaltung wählbar
+
+### Dynamisches Musiksystem
+- Acht Ebenen für die neuen Rundenstücke: Subbass, Bass, Schlagzeug, Arpeggio, Lead, Dark Ambient, Industrie, Flächen
+- Letzte Hand ohne erreichtes Ziel: Schlagzeug und Melodie treten zurück, Drones und Maschinen rücken nach vorn
+- Stückwechsel auf dem nächsten halben Takt, Ebenen wechseln auf dem Taktschlag
+- Musik lädt im Hintergrund, das vorige Stück wird sofort aus dem Speicher entfernt
+
+### Effekte
+- Eigener dunkler Effektsatz mit 31 Klängen, der zu dunklen Stücken automatisch spielt. RETROWAVE behält die bisherigen Effekte
+- Lange Wertungen bekommen einen wachsenden Unterbau, übertroffene Ziele einen eigenen Schlag
+- Maschinenraum als neue Umgebung
+
+### Behoben
+- Ausklingende Effekte liefen nach dem Minimieren der App stumm weiter
+
 ## [0.4.0] – 2026-12-30 · RETROWAVE OVERDRIVE
 
 Spielstände, Statistik und laufende Durchläufe aus 0.3.0 bleiben erhalten. Ein laufender alter Durchlauf wird auf der Stufe Cassette fortgesetzt.

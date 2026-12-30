@@ -753,12 +753,45 @@ func test_herausforderungen() -> void:
 	Meta.done = []
 
 
+func test_soundtrack_profile() -> void:
+	var old: String = Meta.settings.soundtrack
+	eq(Sound.ORDER.size(), Sound.TRACKS.size(), "Jede Aufnahme steht in der Jukebox")
+	for id in Sound.TRACKS: ok(id in Sound.ORDER, "Jukebox enthält " + id)
+	for role in Sound.ROLES:
+		for v in 9:
+			Meta.settings.soundtrack = "retro"
+			ok(not Sound.TRACKS[Sound.pick(role, v)].has("dark"), "Retrowave bleibt retro: " + role)
+			Meta.settings.soundtrack = "dark"
+			ok(Sound.TRACKS[Sound.pick(role, v)].has("dark"), "Dark Signal bleibt dunkel: " + role)
+			for p in ["hybrid", "random"]:
+				Meta.settings.soundtrack = p
+				ok(Sound.TRACKS.has(Sound.pick(role, v)), p + " liefert ein Stück: " + role)
+	Meta.settings.soundtrack = "hybrid"
+	var seen := {}
+	for role in Sound.ROLES:
+		for v in 4: seen[Sound.TRACKS[Sound.pick(role, v)].has("dark")] = true
+	eq(seen.size(), 2, "Hybrid mischt beide Seiten")
+	Meta.settings.soundtrack = "dark"
+	eq(Sound.round_tracks(), ["neon_abyss", "black_circuit", "infinite"], "Rundenstücke")
+	# Alte Einstellungen kennen das Profil noch nicht: Standard bleibt DARK SIGNAL, alles andere bleibt erhalten
+	var before := Meta.settings.duplicate(true)
+	Meta._absorb({"settings": {"music": 0.4, "menu_track": "memories", "sfx": 0.6}})
+	eq(Meta.settings.soundtrack, "dark", "Standard nach dem Update")
+	eq(Meta.settings.music, 0.4, "Lautstärke übernommen")
+	Meta.settings = before
+	Meta.settings.soundtrack = old
+	for f in DirAccess.get_files_at("res://assets/audio"):
+		if f.ends_with(".wav"): ok(ResourceLoader.exists("res://assets/audio/dark/" + f), "Dunkle Fassung von " + f)
+	for f in Sound.DARK_ONLY: ok(ResourceLoader.exists("res://assets/audio/dark/%s.wav" % f), "Effekt " + f)
+	for f in ["ambience", "ambience_dark"]: ok(ResourceLoader.exists("res://assets/audio/%s.ogg" % f), f)
+
+
 func test_ressourcen_vollstaendig() -> void:
 	for id in Sound.TRACKS:
 		var d: Dictionary = Sound.TRACKS[id]
 		var n := -1.0
-		for k in (Sound.STEMS if d.has("stems") else [""]):
-			var p := "res://assets/audio/music/%s%s.ogg" % [id, "_" + k if k != "" else ""]
+		ok(d.bpm > 50 and T.t("now") != "" and d.title != "", "Angaben zu " + id)
+		for p in Sound.files(id):
 			ok(ResourceLoader.exists(p), p)
 			var l: float = load(p).get_length()
 			ok(l > 50.0, "%s ist lang genug (%.0f s)" % [p, l])

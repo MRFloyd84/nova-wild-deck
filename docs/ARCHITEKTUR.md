@@ -69,7 +69,9 @@ SplitMix64 mit sieben getrennten Strömen, unabhängig von der Godot-Version. De
 
 ## Musik
 
-Fünf Stücke bestehen aus je fünf gleich langen Ebenen in einem `AudioStreamSynchronized`. `Sound.round_state()` setzt die Zielpegel aus Punktestand, verbleibenden Händen und Boss, die Ebenen blenden weich. Busse: Master mit Begrenzer, darunter Musik, Effekte und Umgebung.
+`Sound.pick(rolle, sektor)` wählt nach dem Profil (`Meta.settings.soundtrack`) ein Stück aus `Sound.ROLES`. Rundenstücke bestehen aus fünf (Retrowave) oder acht (Dark Signal) gleich langen Ebenen in einem `AudioStreamSynchronized`. `Sound.round_state()` setzt die Zielpegel aus Punktestand, verbleibenden Händen und Boss; sie gelten ab dem nächsten Taktschlag und blenden weich.
+
+`Sound._start()` merkt ein Stück nur vor. `_try_launch()` startet es, sobald es geladen ist und das laufende Stück einen halben Takt erreicht. Neue Stücke brauchen deshalb in `TRACKS` das richtige `bpm`. Busse: Master mit Begrenzer, darunter Musik, Effekte und Umgebung.
 
 ## Hintergrund und Bildeffekte
 

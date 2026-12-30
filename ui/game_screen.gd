@@ -330,27 +330,28 @@ func sync(first := false) -> void:
 
 ## Stück und Ebenen passend zur Lage. Zufallsauswahl betrifft nur normale Runden.
 func _music(m: String) -> void:
-	var t := "highway" if run.sector <= 3 else "midnight"
-	if run.endless: t = "beyond"
+	_mood = m
+	var t := Sound.pick("endless" if run.endless else ("calm" if run.sector <= 3 else "deep"), run.sector)
 	if Meta.settings.shuffle:
-		if _pick_for != [run.sector, run.stage]:
-			_pick_for = [run.sector, run.stage]
-			_picked = ["highway", "midnight", "beyond"].pick_random()
+		if _pick_for != [run.sector, run.stage, Meta.settings.soundtrack]:
+			_pick_for = [run.sector, run.stage, Meta.settings.soundtrack]
+			_picked = Sound.round_tracks().pick_random()
 		t = _picked
-	if Meta.settings.repeat_track and Sound.me.track in ["highway", "midnight", "beyond"] and m == "calm": t = Sound.me.track
+	if Meta.settings.repeat_track and Sound.me.track in Sound.round_tracks() and m == "calm": t = Sound.me.track
 	match run.phase:
-		"won": t = "high_score"
-		"lost": t = "signal_lost"
-		"shop", "pack": t = "coin"
+		"won": t = Sound.pick("won")
+		"lost": t = Sound.pick("lost")
+		"shop", "pack": t = Sound.pick("shop", run.sector)
 		"reward": return Sound.round_state(1.0, 4, false, false, true)
 		"round":
-			if m == "boss": t = "final" if run.boss_def().get("final", false) else "overload"
+			if m == "boss": t = Sound.pick("final" if run.boss_def().get("final", false) else "boss", run.sector)
 	_layers()
 	Sound.music(t)
 
 
+var _mood := "calm"
 var _pick_for := []
-var _picked := "highway"
+var _picked := ""
 
 
 func _layers() -> void:
@@ -829,7 +830,7 @@ func _finish_score(res: Dictionary) -> void:
 	if Meta.settings.speed > 0:
 		_float(T.big(total), Vector2(size.x / 2, 316), Ui.AMBER, 60)
 		if ratio >= 0.5:
-			Sound.play("big", 1.0, clampf(ratio, 0.5, 1.0))
+			Sound.big_hit(ratio)
 			Sound.buzz(60)
 			Sound.surge(0.5)
 			main.shake(clampf(4.0 + 5.0 * log(1.0 + ratio), 4, 18))

@@ -9,10 +9,10 @@ SR = 44100
 so = os.path.join(tempfile.gettempdir(), 'nova_synth.so')
 subprocess.run(['gcc', '-O3', '-march=native', '-ffast-math', '-shared', '-fPIC', '-w', '-o', so, os.path.join(HERE, 'synth/synth.c'), '-lm'], check=True)
 C = ctypes.CDLL(so); F = ctypes.c_float; D = ctypes.c_double; Lg = ctypes.c_long; FP = ctypes.POINTER(F)
-NAMES = 'wave nosc detune spread sub noise a d s r cut env fd fs res key lfo lfod vib vibd drive pw glide vel pan drift'.split()
+NAMES = 'wave nosc detune spread sub noise a d s r cut env fd fs res key lfo lfod vib vibd drive pw glide vel pan drift fm fmr fmd'.split()
 class Par(ctypes.Structure): _fields_ = [(n, F) for n in NAMES]
 fp = lambda x: x.ctypes.data_as(FP)
-BASE = dict(wave=0, nosc=1, detune=0, spread=0, sub=0, noise=0, a=.005, d=.3, s=.6, r=.2, cut=1200, env=1, fd=.3, fs=.3, res=.2, key=.3, lfo=.2, lfod=0, vib=5.2, vibd=0, drive=0, pw=.5, glide=0, vel=1, pan=0, drift=1)
+BASE = dict(wave=0, nosc=1, detune=0, spread=0, sub=0, noise=0, a=.005, d=.3, s=.6, r=.2, cut=1200, env=1, fd=.3, fs=.3, res=.2, key=.3, lfo=.2, lfod=0, vib=5.2, vibd=0, drive=0, pw=.5, glide=0, vel=1, pan=0, drift=1, fm=0, fmr=1, fmd=.2)
 def patch(**k): return {**BASE, **k}
 PAD = patch(nosc=7, detune=16, spread=.95, a=1.1, d=2, s=.85, r=2.2, cut=620, env=1.3, fd=3, fs=.55, res=.12, lfo=.07, lfod=.55)
 PADD = patch(nosc=5, detune=11, spread=.8, sub=.25, a=.9, d=2, s=.8, r=1.8, cut=330, env=1.2, fd=2.5, fs=.4, res=.3, lfo=.11, lfod=.7)
