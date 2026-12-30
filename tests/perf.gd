@@ -62,7 +62,9 @@ func endless_long() -> void:
 		match r.phase:
 			"briefing": r.start_round()
 			"round":
-				if r.hands_left <= 2: r.target = [1.0, 0]
+				r.target = [1.0, 0]
+				r.round_target = [9.0, 9]
+				r.hands_left = 4
 				r.play(r.hand.slice(0, 5))
 				hands += 1
 			"reward": r.collect_reward()

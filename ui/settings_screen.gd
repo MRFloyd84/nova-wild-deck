@@ -44,6 +44,38 @@ func _build() -> void:
 		var i := Ui.button(T.t("backup_in"), Ui.CYAN, 20, Vector2(260, 56))
 		i.pressed.connect(_import)
 		h.add_child(i)
+		var l := Ui.button(T.t("legal"), Ui.LINE.lightened(0.3), 20, Vector2(260, 56))
+		l.pressed.connect(func(): legal(main))
+		h.add_child(l)
+
+
+## Lizenzhinweise und Datenschutz. Der MIT-Text der Engine, die Hinweise ihrer Bibliotheken und die Schriftlizenzen
+## müssen mit dem Spiel ausgeliefert werden; sie kommen aus der Engine und den Dateien im Paket.
+static func legal(m: Main) -> void:
+	var p := Ui.panel(Ui.CYAN)
+	var v := Ui.vbox(10)
+	p.add_child(v)
+	v.add_child(Ui.label(T.t("legal"), 28, Ui.CYAN, Ui.pixel))
+	var box := Ui.vbox(14)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var sc := Ui.scroll(box)
+	sc.custom_minimum_size = Vector2(minf(1080.0, m.layer.size.x - 90), minf(520, m.layer.size.y - 190))
+	v.add_child(sc)
+	var parts := [T.t("privacy"), T.t("legal_own"), "Godot Engine\n\n" + Engine.get_license_text()]
+	var libs := []
+	for c in Engine.get_copyright_info():
+		for q in c.parts: libs.append("%s: %s (%s)" % [c.name, "; ".join(q.copyright), q.license])
+	parts.append("\n".join(libs))
+	for f in ["ChakraPetch-OFL", "Audiowide-OFL", "VT323-OFL", "Yellowtail-LICENSE"]:
+		parts.append(f.get_slice("-", 0) + "\n\n" + FileAccess.get_file_as_string("res://assets/fonts/%s.txt" % f))
+	for t in parts:
+		var l := Ui.label(t, 16, Ui.BONE)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(l)
+	var b := Ui.button(T.t("close"), Ui.LINE.lightened(0.3), 22, Vector2(150, 58))
+	v.add_child(b)
+	var pop := m.popup(p)
+	b.pressed.connect(func(): m.close(pop))
 
 
 static func tabs(rebuild: Callable) -> Control:

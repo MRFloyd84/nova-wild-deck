@@ -13,7 +13,8 @@ func _init() -> void:
 		var p := w.get_slice(":", 0).split(".")
 		var o = {"decks": Content.decks, "endless": Content.endless, "balance": Content.balance, "anomalies": Content.anomalies}[p[0]]
 		for k in range(1, p.size() - 1): o = o[p[k]]
-		o[p[-1]] = float(w.get_slice(":", 1))
+		var y := w.get_slice(":", 1)
+		o[p[-1]] = float(y) if y.is_valid_float() else [y]
 	Expert.without = OS.get_environment("OHNE").split(",", false)
 	if "evo" in Expert.without: Content.evolution_from = {}
 	Expert.classic = OS.has_environment("KLASSISCH")

@@ -110,6 +110,11 @@ func _go() -> void:
 				await pause_(0.2)
 				await shot("einstellungen_" + t)
 			SettingsScreen.tab = "play"
+			SettingsScreen.legal(main)
+			await pause_(0.4)
+			check(main.popups[-1].find_children("*", "Label", true, false).any(func(l): return l.text.contains("SIL OPEN FONT LICENSE")), "Lizenztexte im Paket")
+			await shot("lizenzen")
+			main.close_all()
 		elif s == "jukebox":
 			main.screen.rows["overload"].pressed.emit()
 			await pause_(1.2)
