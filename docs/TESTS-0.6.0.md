@@ -12,7 +12,8 @@ Durchgeführt am 30. und 31.12.2026.
 | Simulationen mit der echten Spiellogik | Über 28.000 Durchläufe, siehe `docs/BALANCING.md` |
 | Rechenzeit und Speicher | Siehe `docs/LEISTUNG-0.6.0.md` |
 | Drei Durchläufe aus 0.5.1 geladen und je 40 Schritte gespielt | Zustand danach gleich wie in 0.5.1 |
-| APK | @APK |
+| Bau auf GitHub mit denselben Regel- und Oberflächentests | Erfolgreich |
+| APK | Signatur gültig, gleicher Schlüssel wie bisher, Versionscode 600, Paket-ID unverändert, einzige Berechtigung Vibration |
 
 ## Was die neuen Prüfungen abdecken
 
