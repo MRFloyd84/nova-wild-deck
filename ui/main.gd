@@ -249,6 +249,23 @@ func popup(content: Control, closable := true, on_close := Callable()) -> Contro
 	return h
 
 
+## Teilfenster: nur außerhalb der freien Bereiche abgedunkelt und gesperrt.
+func dock(content: Control, holes: Array, on_close := Callable(), bright := []) -> Control:
+	var h := DockShade.new()
+	h.bright = bright
+	h.size = layer.size
+	h.holes = holes
+	h.set_meta("closable", true)
+	h.set_meta("on_close", on_close)
+	h.out.connect(func(): if popups.has(h): close(h))
+	h.add_child(content)
+	layer.add_child(h)
+	popups.append(h)
+	h.modulate.a = 0.0
+	create_tween().tween_property(h, "modulate:a", 1.0, 0.12)
+	return h
+
+
 func close(h: Control) -> void:
 	if not popups.has(h):
 		return

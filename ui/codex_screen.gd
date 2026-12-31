@@ -5,6 +5,8 @@ var main: Main
 var tab := "help"
 var filter := -1
 var query := ""
+## Anomalie, deren Partner in der Sammlung leuchten
+var focus := ""
 const TABS := ["help", "hand_table", "anomalies", "resonances", "consumables", "materials", "bosses", "fusions", "evolved", "cursed", "legends", "synergies", "systems", "events", "secrets", "records"]
 var body: Control
 var tabs: GridContainer
@@ -195,6 +197,23 @@ func _special() -> void:
 
 
 func _grid(kind: String, ids: Array) -> void:
+	var rel := {}
+	if kind == "anomaly" and focus != "" and Meta.settings.syn > 0:
+		for id in ids:
+			var l := Interplay.pair(focus, id).filter(func(r): return r.key != "ghost" and r.key != "slot-" and (r.s > 0 or Meta.settings.syn_neg))
+			for r in l: r["st"] = "can" if r.c.is_empty() else "if"
+			if id != focus and not l.is_empty(): rel[id] = l
+		var h := Ui.hbox(12)
+		var t := Ui.rich(T.t("syn_codex") % ["[b]%s[/b]" % T.n(Content.anomalies[focus]), rel.size()], 18)
+		t.size_flags_horizontal = SIZE_EXPAND_FILL
+		t.size_flags_vertical = SIZE_SHRINK_CENTER
+		h.add_child(t)
+		var x := Ui.button(T.t("syn_off"), Ui.LINE.lightened(0.3), 16, Vector2(190, 42))
+		x.pressed.connect(func():
+			focus = ""
+			_show())
+		h.add_child(x)
+		body.add_child(h)
 	var g := HFlowContainer.new()
 	g.add_theme_constant_override("h_separation", 14)
 	g.add_theme_constant_override("v_separation", 14)
@@ -210,6 +229,20 @@ func _grid(kind: String, ids: Array) -> void:
 		b.add_child(i)
 		b.pressed.connect(func():
 			Sound.play("select")
-			Screens.item_popup(main, kind, id))
+			if rel.has(id): _why(id, rel[id])
+			elif kind != "anomaly" or Meta.settings.syn <= 0: Screens.item_popup(main, kind, id)
+			else: Screens.item_popup(main, kind, id, [[T.t("syn_links"), SynText.color("green"), func():
+				focus = id
+				_show()]]))
+		if rel.has(id): SynMark.put(i, Interplay.lead(rel[id]), Interplay.way(rel[id]) if Dock.full() else "", true)
+		if id == focus and kind == "anomaly": i.picked = true
 		g.add_child(b)
 	body.add_child(Ui.scroll(g))
+
+
+func _why(id: String, l: Array) -> void:
+	var o := []
+	for r in l.slice(0, 5): o.append("%s%s" % [SynText.line(r, {"id": focus}, {"id": id}), "\n[color=#a294c8]%s[/color]" % SynText.conditions(r.c) if not r.c.is_empty() else ""])
+	Screens.item_popup(main, "anomaly", id, [[T.t("syn_links"), SynText.color("green"), func():
+		focus = id
+		_show()]], null, {}, Ui.rich("[color=#6dff9e]%s + %s:[/color]\n%s" % [T.n(Content.anomalies[focus]), T.n(Content.anomalies[id]), "\n".join(o)], 19, 540))

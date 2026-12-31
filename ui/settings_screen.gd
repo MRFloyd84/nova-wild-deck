@@ -80,7 +80,7 @@ static func legal(m: Main) -> void:
 
 static func tabs(rebuild: Callable) -> Control:
 	var h := Ui.hbox(8)
-	for k in ["play", "assist", "image", "effects", "audio"]:
+	for k in ["play", "assist", "syn", "image", "effects", "audio"]:
 		var b := Ui.button(T.t("tab_" + k), Ui.AMBER if tab == k else Ui.LINE.lightened(0.3), 20, Vector2(120, 52))
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		b.pressed.connect(func():
@@ -165,6 +165,15 @@ static func rows(main: Main, rebuild: Callable) -> Control:
 				main.toast(T.t("hints_done")), func(): return 0)
 			opt.call("big_help", "big_help", tf, onoff)
 			opt.call("reduced", "reduced", tf, onoff)
+		"syn":
+			opt.call("syn", "syn", [0, 1, 2], [T.t("as_off"), T.t("as_soft"), T.t("as_full")])
+			opt.call("syn_power", "syn_power", [0.5, 1.0, 1.6], [T.t("weak"), T.t("mid"), T.t("strong")])
+			opt.call("syn_pulse", "syn_pulse", tf, onoff)
+			opt.call("syn_static", "syn_static", tf, onoff)
+			opt.call("syn_neg", "syn_neg", tf, onoff)
+			opt.call("syn_move", "syn_move", tf, onoff)
+			opt.call("syn_count", "syn_count", tf, onoff)
+			opt.call("syn_fuse", "syn_fuse", tf, onoff)
 		"image":
 			var ids := ["auto"] + Backdrop.SCENES.filter(func(x): return Unlocks.has_bg(x))
 			opt.call("bg_pick", "bg_pick", ids, ids.map(func(x): return T.t("bg_" + x)))

@@ -150,108 +150,25 @@ static func badge(a: Dictionary, note: String) -> String:
 
 # ---------------------------------------------------------------- Synergien
 
-static func _ranks(cond: Array) -> Array:
-	for c in cond:
-		match c[0]:
-			"rank", "rank_in": return c.slice(1)
-			"face": return [11, 12, 13]
-	return []
-
-
-static func _find(d: Dictionary, f: Callable) -> bool:
-	return d.get("fx", []).any(f)
-
-
-static func _has(f: Dictionary, name: String) -> bool:
-	return f.get("if", []).any(func(c): return c[0] == name)
-
-
-static func _counts(d: Dictionary, name: String) -> bool:
-	return _find(d, func(f): return f.v is Array and f.v.size() > 2 and f.v[2] == name)
-
-
-## Begründung, warum zwei Anomalien zusammenpassen, oder "". Folgt allein aus ihren Regeldaten.
+## Begründung, warum zwei Anomalien zusammenpassen, oder "". Resonanzen stehen eigens im Zustand.
 static func why(a: String, b: String) -> String:
-	var de := T.de()
-	for q in [[a, b], [b, a]]:
-		var x: Dictionary = Content.anomalies[q[0]]
-		var y: Dictionary = Content.anomalies[q[1]]
-		var nx := T.n(x)
-		var ny := T.n(y)
-		var kills := _find(x, func(f): return f["do"] in ["destroy_card", "destroy_played", "destroy_last"])
-		if kills and (_counts(y, "destroyed") or _find(y, func(f): return f.on == "card_destroyed") or _counts(y, "deck_missing")):
-			return ("%s zerstört Karten, das stärkt %s." if de else "%s destroys cards, which strengthens %s.") % [nx, ny]
-		if _find(x, func(f): return f["do"] == "random_material") and _find(y, func(f): return _has(f, "material") or _has(f, "modified")):
-			return ("%s gibt Karten Material, das %s belohnt." if de else "%s gives cards materials that %s rewards.") % [nx, ny]
-		if x.has("amp") and y.get("retro", false) and _find(y, func(f): return f.on in ["card", "hand", "held"] and f["do"] in ["points", "mult", "xmult", "coin"]):
-			return ("%s verstärkt %s, wenn beide nebeneinander liegen." if de else "%s boosts %s if they sit next to each other.") % [nx, ny]
-		if _counts(y, "resonances") and Resonance.between(q[0], q[1]) != "" and q[0] != q[1]:
-			return ("Nebeneinander entsteht eine Resonanz, die %s stärkt." if de else "Side by side they form a resonance that strengthens %s.") % ny
-		if x.get("passive", {}).get("resonance_twice", 0) > 0 and Resonance.between(q[0], q[1]) != "":
-			return ("Nebeneinander entsteht eine Resonanz, die %s verdoppelt." if de else "Side by side they form a resonance that %s doubles.") % nx
-		if x.get("passive", {}).get("discards", 0) > 0 and _counts(y, "discards_left"):
-			return ("Zusätzliche Abwürfe stärken %s." if de else "Extra discards strengthen %s.") % ny
-		if x.get("passive", {}).get("luck", 0) > 0 and _find(y, func(f): return _has(f, "chance") and f["do"] != "self_destroy"):
-			return ("%s verdoppelt die Chance von %s." if de else "%s doubles the odds of %s.") % [nx, ny]
-		if _counts(y, "money") and _find(x, func(f): return f["do"] == "money"):
-			return ("%s bringt Lumen, die %s stärken." if de else "%s earns lumen that strengthen %s.") % [nx, ny]
-		if _counts(y, "deck_extra") and _find(x, func(f): return f["do"] == "copy_played"):
-			return ("Kopien von %s stärken %s." if de else "Copies made by %s strengthen %s.") % [nx, ny]
-		for f in x.fx:
-			if f.on != "retrigger": continue
-			var rx := _ranks(f.get("if", []))
-			for g in y.fx:
-				if g.on != "card" or not g["do"] in ["points", "mult", "xmult"]: continue
-				var ry := _ranks(g.get("if", []))
-				if not rx.is_empty() and not ry.is_empty() and rx.any(func(v): return v in ry):
-					return ("%s löst Karten erneut aus, die %s belohnt." if de else "%s retriggers cards that %s rewards.") % [nx, ny]
-				if rx.is_empty() != ry.is_empty() or (rx.is_empty() and ry.is_empty()):
-					return ("Erneut ausgelöste Karten lösen auch %s erneut aus." if de else "Retriggered cards trigger %s again as well.") % ny
-	var da: Dictionary = Content.anomalies[a]
-	var db: Dictionary = Content.anomalies[b]
-	if a == b: return ""
-	for f in da.fx:
-		for g in db.fx:
-			for c in f.get("if", []):
-				for e in g.get("if", []):
-					if c[0] == "contains" and c == e: return ("Beide belohnen dieselbe Kombination: %s." if de else "Both reward the same hand type: %s.") % T.n(Content.hand[c[1]])
-					if c[0] == "suit" and c == e: return ("Beide belohnen dieselbe Farbe: %s." if de else "Both reward the same suit: %s.") % T.suit(c[1])
-					if c[0] == "last_hand" and c == e and f.on == "hand" and g.on == "hand": return "Beide wirken in der letzten Hand." if de else "Both work on the final hand."
-					if c[0] == "first_hand" and c == e and f.on == "hand" and g.on == "hand": return "Beide wirken in der ersten Hand." if de else "Both work on the first hand."
-	if _counts(da, "destroyed") and _counts(db, "destroyed"): return "Beide profitieren von zerstörten Karten." if de else "Both benefit from destroyed cards."
+	for r in Interplay.pair(a, b):
+		if r.s > 0 and r.key != "ghost": return SynText.line(r, {"id": a}, {"id": b})
 	return ""
 
 
 ## Höchstens zwei Hinweise zu Anomalien, die der Spieler bereits besitzt.
 static func synergies(run: RunState, id: String, uid := -1) -> Array:
 	var o := []
-	var own: Array = run.anomalies.filter(func(a): return a.uid != uid and a.id != id)
-	if own.is_empty(): return o
-	var me := Fusion.base(id)
-	if run.era >= 5:
-		for s in Content.synergies:
-			# Geheime Synergien nur nennen, wenn sie schon entdeckt sind
-			if not Synergy.is_known(run, s.id) or not me in s.need: continue
-			for a in own:
-				if Fusion.base(a.id) in s.need and Fusion.base(a.id) != me: o.append([a.id, "%s: %s" % [T.n(s), T.desc(s)]])
-	for a in own:
-		var w := why(id, a.id)
-		if w != "" and not o.any(func(x): return x[0] == a.id): o.append([a.id, w])
-	if run.era >= 5:
-		for a in own:
-			var r := Fusion.recipe(id, a.id)
-			if not r.is_empty():
-				o = o.filter(func(x): return x[0] != a.id)
-				o.push_front([a.id, "In der Werkstatt zu einer Fusion verschmelzbar." if T.de() else "Can be fused in the workshop."])
-	if o.is_empty():
-		# Bereits aktive Resonanzen stehen schon im Zustandskasten
-		var pos := range(run.anomalies.size()).filter(func(i): return run.anomalies[i].uid == uid)
-		for a in own:
-			var r := Resonance.between(id, a.id)
-			if r != "" and (pos.is_empty() or absi(run.anomalies.find(a) - pos[0]) != 1):
-				o.append([a.id, ("Nebeneinander entsteht die Resonanz %s." if T.de() else "Side by side they form the resonance %s.") % T.n(Content.resonance[r])])
-				break
-	return o.slice(0, 2).map(func(x): return "%s[color=#c9a2ff]%s %s:[/color] %s" % [T.sym("link"), T.t("synergy"), T.n(Content.anomalies[x[0]]), x[1]])
+	var rel := Interplay.scan(run, id, uid)
+	for u in rel:
+		var b: Dictionary = run.anomalies[run.anomaly_index(u)]
+		for r in rel[u]:
+			# Bereits aktive Resonanzen stehen schon im Zustandskasten
+			if r.s < 0 or r.key == "ghost" or (r.k == "reso" and r.st == "on"): continue
+			o.append([{"fusion": 0, "secret": 1}.get(r.key, 9 if r.k == "reso" else (3 if r.k == "shared" else 2)), b.id, SynText.line(r, {"id": id}, b) if r.k != "reso" else ("Nebeneinander entsteht die Resonanz %s." if T.de() else "Side by side they form the resonance %s.") % T.n(Content.resonance[r.args[0]])])
+	o.sort_custom(func(p, q): return p[0] < q[0])
+	return o.slice(0, 2).map(func(x): return "%s[color=#c9a2ff]%s %s:[/color] %s" % [T.sym("link"), T.t("synergy"), T.n(Content.anomalies[x[1]]), x[2]])
 
 
 # ---------------------------------------------------------------- Beispiel

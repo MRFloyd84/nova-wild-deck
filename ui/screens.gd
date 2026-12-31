@@ -36,39 +36,7 @@ static func item_popup(main: Main, kind: String, id: String, buttons := [], run:
 	var fs := 23 if Meta.settings.big_help else 21
 	v.custom_minimum_size.x = w
 	h.add_child(v)
-	v.add_child(Ui.label(T.n(d), 30, Ui.BONE, Ui.bold))
-	var sub := ItemView.subtitle(kind, id)
-	if kind == "anomaly": sub += "   " + "  ".join(d.cls.map(func(k): return "[color=#%s]%s[/color]" % [Color(Content.shop.classes[k].color).lightened(0.2).to_html(false), T.n(Content.shop.classes[k])]))
-	if kind == "boss" and d.get("endless", false): sub = "[color=#ff8a96]%s %d+[/color]" % [T.t("sector"), d.min]
-	if d.get("retro", false): sub += "   [color=#ff8fc0]Retro[/color]"
-	if sub != "": v.add_child(Ui.rich("[color=#%s]%s[/color]" % [col.to_html(false), sub], 17, w))
-	var luck := run.passive("luck") if run else 0
-	v.add_child(Ui.rich(T.icons(T.boss_desc(d, run) if kind == "boss" else T.desc(d, luck)), fs, w))
-	if d.get("bad") is Array: v.add_child(Ui.rich("%s[color=#ff5a6e]%s:[/color] %s" % [T.sym("bad"), T.t("drawback"), T.bad(d, luck)], fs - 1, w))
-	if kind == "anomaly":
-		var tr := CardInfo.trigger(d)
-		if tr != "": v.add_child(Ui.rich("[color=#a294c8]%s: %s[/color]" % [T.t("trigger"), tr], 17, w))
-	if inst.is_empty() or run == null:
-		if d.has("steps"): v.add_child(Ui.rich("\n".join(d.steps.map(func(s): return T.icons(T.rich("<g>%s</> %s" % [("Ab %d Masse:" if T.de() else "From %d mass:") % s[0], T.fill(s[1 if T.de() else 2], d)]), 15))), 17, w))
-		if d.has("stages"): v.add_child(Ui.rich("\n".join(d.stages.map(func(s): return T.rich("<g>%s</> %s" % [("Ab %d Schritten:" if T.de() else "From %d steps:") % s.n, s["de" if T.de() else "en"]]))), 17, w))
-	if not inst.is_empty() and run:
-		var st := CardInfo.state(run, inst)
-		if not st.is_empty():
-			var bx := PanelContainer.new()
-			bx.add_theme_stylebox_override("panel", Ui.box(Color(0.03, 0.015, 0.07), Ui.LINE.darkened(0.2), 1, 6, 8))
-			bx.add_child(Ui.rich("\n".join(st), 18, w - 20))
-			v.add_child(bx)
-	if kind == "anomaly":
-		var ev := T.evo_line(inst if not inst.is_empty() else {"id": id})
-		if ev != "" and (run == null or run.era >= 5): v.add_child(Ui.rich(ev, 17, w))
-		for e in Content.evolutions:
-			if e.id == id and run == null: v.add_child(Ui.rich("[color=#5cf5c0]%s[/color]  %s" % [T.n(Content.anomalies[e.base]), T.rich(T.n(e))], 17, w))
-		for f in Content.fusions:
-			if f.id == id and run == null: v.add_child(Ui.rich("[color=#c9a2ff]%s + %s[/color]\n[color=#ff5a5e]%s:[/color] %s" % [T.n(Content.anomalies[f.a]), T.n(Content.anomalies[f.b]), T.t("drawback"), T.n(f)], 17, w))
-		if run:
-			for y in CardInfo.synergies(run, id, inst.get("uid", -1)): v.add_child(Ui.rich(y, 17, w))
-	var tip := T.advice(d) if Meta.settings.tips else ""
-	if tip != "": v.add_child(Ui.rich("%s[color=#fff3b0]%s:[/color] [color=#cfc4ea]%s[/color]" % [T.sym("tip"), T.t("tip"), tip], 17, w))
+	item_body(v, kind, id, run, inst, w, fs)
 	# Rechenbeispiel erst auf Wunsch
 	if kind == "anomaly":
 		var sample := CardInfo.example(id)
@@ -107,6 +75,45 @@ static func item_popup(main: Main, kind: String, id: String, buttons := [], run:
 	return pop
 
 
+## Name, Werte, Zustand und Tipp eines Inhalts. short: ohne Synergiezeilen, die übernimmt der Assistent daneben.
+static func item_body(v: Control, kind: String, id: String, run: RunState, inst: Dictionary, w: float, fs: int, short := false) -> void:
+	var d := ItemView.data(kind, id)
+	var col := ItemView.color(kind, id)
+	v.add_child(Ui.label(T.n(d), 26 if short else 30, Ui.BONE, Ui.bold))
+	var sub := ItemView.subtitle(kind, id)
+	if kind == "anomaly": sub += "   " + "  ".join(d.cls.map(func(k): return "[color=#%s]%s[/color]" % [Color(Content.shop.classes[k].color).lightened(0.2).to_html(false), T.n(Content.shop.classes[k])]))
+	if kind == "boss" and d.get("endless", false): sub = "[color=#ff8a96]%s %d+[/color]" % [T.t("sector"), d.min]
+	if d.get("retro", false): sub += "   [color=#ff8fc0]Retro[/color]"
+	if sub != "": v.add_child(Ui.rich("[color=#%s]%s[/color]" % [col.to_html(false), sub], 17, w))
+	var luck := run.passive("luck") if run else 0
+	v.add_child(Ui.rich(T.icons(T.boss_desc(d, run) if kind == "boss" else T.desc(d, luck)), fs, w))
+	if d.get("bad") is Array: v.add_child(Ui.rich("%s[color=#ff5a6e]%s:[/color] %s" % [T.sym("bad"), T.t("drawback"), T.bad(d, luck)], fs - 1, w))
+	if kind == "anomaly":
+		var tr := CardInfo.trigger(d)
+		if tr != "": v.add_child(Ui.rich("[color=#a294c8]%s: %s[/color]" % [T.t("trigger"), tr], 17, w))
+	if inst.is_empty() or run == null:
+		if d.has("steps"): v.add_child(Ui.rich("\n".join(d.steps.map(func(s): return T.icons(T.rich("<g>%s</> %s" % [("Ab %d Masse:" if T.de() else "From %d mass:") % s[0], T.fill(s[1 if T.de() else 2], d)]), 15))), 17, w))
+		if d.has("stages"): v.add_child(Ui.rich("\n".join(d.stages.map(func(s): return T.rich("<g>%s</> %s" % [("Ab %d Schritten:" if T.de() else "From %d steps:") % s.n, s["de" if T.de() else "en"]]))), 17, w))
+	if not inst.is_empty() and run:
+		var st := CardInfo.state(run, inst)
+		if not st.is_empty():
+			var bx := PanelContainer.new()
+			bx.add_theme_stylebox_override("panel", Ui.box(Color(0.03, 0.015, 0.07), Ui.LINE.darkened(0.2), 1, 6, 8))
+			bx.add_child(Ui.rich("\n".join(st), 18, maxf(0.0, w - 20)))
+			v.add_child(bx)
+	if kind == "anomaly":
+		var ev := T.evo_line(inst if not inst.is_empty() else {"id": id})
+		if ev != "" and (run == null or run.era >= 5): v.add_child(Ui.rich(ev, 17, w))
+		for e in Content.evolutions:
+			if e.id == id and run == null: v.add_child(Ui.rich("[color=#5cf5c0]%s[/color]  %s" % [T.n(Content.anomalies[e.base]), T.rich(T.n(e))], 17, w))
+		for f in Content.fusions:
+			if f.id == id and run == null: v.add_child(Ui.rich("[color=#c9a2ff]%s + %s[/color]\n[color=#ff5a5e]%s:[/color] %s" % [T.n(Content.anomalies[f.a]), T.n(Content.anomalies[f.b]), T.t("drawback"), T.n(f)], 17, w))
+		if run and not short:
+			for y in CardInfo.synergies(run, id, inst.get("uid", -1)).slice(0, 1 if d.has("steps") else 2): v.add_child(Ui.rich(y, 17, w))
+	var tip := T.advice(d) if Meta.settings.tips else ""
+	if tip != "": v.add_child(Ui.rich("%s[color=#fff3b0]%s:[/color] [color=#cfc4ea]%s[/color]" % [T.sym("tip"), T.t("tip"), tip], 17, w))
+
+
 static func card_popup(main: Main, c: Dictionary, debuffed := false, next := []) -> void:
 	var p := Ui.panel(Ui.LINE.lightened(0.3))
 	var h := Ui.hbox(24)
@@ -134,6 +141,9 @@ static func card_popup(main: Main, c: Dictionary, debuffed := false, next := [])
 			v.add_child(Ui.rich("[b]%s[/b]\n%s%s" % [T.n(d), T.icons(T.desc(d)), extra], 20, 440))
 	if c.bonus > 0:
 		v.add_child(Ui.rich(T.rich("%s: <p>+%d</>" % [T.t("bonus"), c.bonus]), 20, 440))
+	if main.run and Meta.settings.syn > 0 and c.get("id", -1) >= 0 and main.run.cards.has(c.id) and main.screen is GameScreen:
+		var on := Interplay.for_card(main.run, c)
+		if not on.is_empty(): v.add_child(Ui.rich("[color=#6dff9e]%s:[/color] %s" % [T.t("syn_react"), ", ".join(on.map(func(a): return T.n(Content.anomalies[a.id])))], 19, 440))
 	if not next.is_empty():
 		v.add_child(Ui.rich("[color=#2fe6ff]%s[/color]" % (T.t("becomes") % [T.suit(next[0][1]), T.rank(next[0][0])]), 20, 440))
 	if debuffed:

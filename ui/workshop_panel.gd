@@ -108,6 +108,7 @@ func _fuse(l: Control) -> void:
 		var n := Fusion.inherited(o.recipe, o.a, o.b)
 		if n > 0.0: s += "\n" + T.rich("<c>%s: +%s</>" % [T.t("ws_keep"), T.num(n)])
 		s += "\n[color=#ff5a6e]%s:[/color] %s %s" % [T.t("drawback"), T.n(o.recipe), T.t("ws_reso") % [before.size() - before.count(""), _after(o)]]
+		if Meta.settings.syn > 0: s += "\n[color=#6dff9e]%s[/color]" % fuse_effect(run, o)
 		var t := Ui.rich(s, 18)
 		t.size_flags_horizontal = SIZE_EXPAND_FILL
 		h.add_child(t)
@@ -121,6 +122,20 @@ func _fuse(l: Control) -> void:
 				main.toast("%s: %s" % [T.t("ws_made"), T.n(d)])
 			_done(r, "rare")))
 		h.add_child(b)
+
+
+## Mit welchen übrigen Anomalien die neue zusammenwirkt und welche Partner die Zutaten hatten. Resonanzen stehen eigens da.
+static func fuse_effect(r: RunState, o: Dictionary) -> String:
+	var rest: Array = r.anomalies.filter(func(a): return a.uid != o.a.uid and a.uid != o.b.uid)
+	var with := func(id: String) -> Array:
+		return rest.filter(func(a): return Interplay.pair(id, a.id).any(func(q): return q.s > 0 and q.key != "ghost")).map(func(a): return a.uid)
+	var before: Array = with.call(o.a.id) + with.call(o.b.id)
+	var after: Array = with.call(o.recipe.id)
+	var names := func(l: Array) -> String:
+		return T.t("syn_none") if l.is_empty() else ", ".join(l.map(func(u): return T.n(Content.anomalies[r.anomalies[r.anomaly_index(u)].id])))
+	var lost := []
+	for u in before: if not u in after and not u in lost: lost.append(u)
+	return T.t("syn_fuse_eff") % [names.call(after.filter(func(u): return not u in before)), names.call(lost)]
 
 
 ## Resonanzen, die nach der Fusion übrig blieben.
@@ -173,6 +188,7 @@ func _row(l: Control, live: Callable, tap: Callable) -> void:
 		var c := CardView.make(run.cards[id])
 		c.mouse_filter = MOUSE_FILTER_IGNORE
 		c.dim = not live.call(run.cards[id])
+		if Meta.settings.syn > 0 and not c.dim: SynMark.target(c, true, true)
 		b.add_child(c)
 		b.disabled = c.dim
 		b.pressed.connect(func(): tap.call(id))
@@ -202,7 +218,12 @@ func _parts(l: Control) -> void:
 		var h := Ui.hbox(16)
 		l.add_child(h)
 		h.add_child(Ui.icon({"material": "card_", "trait": "trait_", "seal": "seal_"}[o.kind] + o.id, Vector2(58, 58)))
-		var t := Ui.rich("[b]%s[/b]\n%s" % [T.n(d), T.desc(d)], 19)
+		var gain := ""
+		if Meta.settings.syn > 0:
+			var rel := Interplay.scan_offer(run, o.kind, o.id)
+			var who: Array = rel.keys().filter(func(u): return rel[u].any(func(q): return q.s > 0)).map(func(u): return T.n(Content.anomalies[run.anomalies[run.anomaly_index(u)].id]))
+			if not who.is_empty(): gain = "\n[color=#6dff9e]%s[/color]" % (T.t("syn_part") % ", ".join(who))
+		var t := Ui.rich("[b]%s[/b]\n%s%s" % [T.n(d), T.desc(d), gain], 19)
 		t.size_flags_horizontal = SIZE_EXPAND_FILL
 		h.add_child(t)
 		var b := Ui.button(T.t("sold") if o.sold else "%s  -%d" % [T.t("ws_pickpart"), o.price], GREEN if part != i else Ui.AMBER, 19, Vector2(210, 58))
@@ -213,7 +234,8 @@ func _parts(l: Control) -> void:
 		h.add_child(b)
 	if part >= 0:
 		l.add_child(_line(T.t("ws_where")))
-		_row(l, func(_c): return true, func(id):
+		var pick: Dictionary = run.workshop.offers[part]
+		_row(l, func(c): return Interplay.changes(c, pick.kind, pick.id), func(id):
 			var i := part
 			part = -1
 			_done(Workshop.install(run, i, id), "rare"))

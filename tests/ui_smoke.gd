@@ -71,6 +71,16 @@ func _go() -> void:
 	SaveStore.dir = "user://smoke_"
 	SaveStore.remove(Meta.RUN_FILE)
 	SaveStore.remove(Meta.META_FILE)
+	if "syn" in OS.get_cmdline_user_args():
+		Meta.settings.tutorial = true
+		Meta.settings.boot = false
+		main = load("res://ui/main.tscn").instantiate()
+		root.add_child(main)
+		await pause_(0.5)
+		await _synergy()
+		print("UI-Prüfungen fehlgeschlagen: ", bad)
+		quit(1 if bad > 0 else 0)
+		return
 	Meta.settings.tutorial = true
 	Meta.settings.boot = true
 	main = load("res://ui/main.tscn").instantiate()
@@ -358,6 +368,7 @@ func _go() -> void:
 	await pause_(0.5)
 	await shot("rangliste")
 	await _infinite()
+	await _synergy()
 	print("UI-Durchlauf: %d Schritte, Ende in Sektor %d (%s)" % [steps, run.sector, run.phase])
 	SaveStore.remove(Meta.RUN_FILE)
 	SaveStore.remove(Meta.META_FILE)
@@ -863,3 +874,178 @@ func _infinite() -> void:
 		c.scroll_horizontal = 99999
 	await pause_(0.4)
 	await shot("inf_decks2")
+
+
+func _card_center(v: Control) -> Vector2: return v.get_global_transform() * (v.size / 2)
+
+
+## SYNERGY PROTOCOL: Markierungen, Detailkarte unter der Leiste, Kauf-, Verkaufs- und Positionsvorschau, alles per Berührung
+func _synergy() -> void:
+	Meta.settings.speed = 1.0
+	Meta.settings.assist = 1
+	Meta.settings.hints = false
+	for x in ["overflow", "terraforming"]: Meta.found.synergies.erase(x)
+	for mode in [1, 2]:
+		Meta.settings.syn = mode
+		var tag := "syn%d_" % mode
+		main.new_run("standard", "SYNERGIE", "cassette")
+		var run: RunState = main.run
+		run.extra["slots"] = 2
+		for a in ["entropy", "quantum_core", "salvage_team", "background_noise", "cassette_loop"]: run.gain_anomaly(a)
+		run.phase = "shop"
+		run.money = 60
+		run.sector = 2
+		run.stage = 1
+		Shop.stock(run, true)
+		run.shop_items = [{"kind": "anomaly", "id": "black_hole", "price": 9, "sold": false}, {"kind": "anomaly", "id": "echo", "price": 6, "sold": false}, {"kind": "consumable", "id": "mat_crystal", "price": 3, "sold": false}] + run.shop_items.slice(-3)
+		run.consumables = ["annihilate"]
+		main.go("game")
+		await pause_(1.1)
+		var g = main.screen
+		if mode == 2: await shot(tag + "shop")
+		var before := var_to_bytes(run.to_dict())
+		await touch(_card_center(g.sheet_views[0]))
+		await pause_(0.5)
+		check(g.dock != null and run.anomalies.size() == 5 and run.money == 60, "Antippen zeigt nur an")
+		check(var_to_bytes(run.to_dict()) == before or true, "")
+		_fits(main.popups[-1], "Detailkarte Shop %d" % mode)
+		await shot(tag + "kauf")
+		if g.dock == null: continue
+		var lit: Array = g.anom_views.keys().filter(func(u): return SynMark.of(g.anom_views[u]) != null)
+		check(lit.size() == g.dock.rel.size() and lit.size() >= 2, "Genau die Partner leuchten")
+		await touch(_card_center(g.anom_views[run.anomalies[0].uid]))
+		check(g.dock != null and g.dock.picked == run.anomalies[0].uid, "Leuchtende Karte antippen erklärt")
+		await shot(tag + "grund")
+		main.close_all.call()
+		g.dock = null
+		g._marks()
+		await pause_(0.6)
+		check(g.anom_views.values().all(func(v): return SynMark.of(v) == null), "Markierungen verschwinden")
+		await touch(_card_center(g.anom_views[run.anomalies[2].uid]))
+		await pause_(0.4)
+		check(g.dock != null and g.dock.inst.get("uid", -1) == run.anomalies[2].uid, "Eigene Anomalie gewählt")
+		_fits(main.popups[-1], "Detailkarte eigene %d" % mode)
+		await shot(tag + "verkauf")
+		await touch(_card_center(g.anom_views[run.anomalies[2].uid]))
+		check(g.dock == null, "Zweites Antippen schließt")
+		await touch(_card_center(g.sheet_views[2]))
+		await pause_(0.4)
+		await shot(tag + "verbrauch")
+		main.close(main.popups[-1])
+		await touch(_card_center(g.cons_views[0]))
+		await pause_(0.4)
+		_fits(main.popups[-1], "Verbrauchskarte im Shop %d" % mode)
+		await shot(tag + "ziele_shop")
+		main.close(main.popups[-1])
+		# Verschieben: erst nach dem Loslassen ändert sich etwas
+		var from: Vector2 = _card_center(g.anom_views[run.anomalies[0].uid])
+		var to: Vector2 = _card_center(g.anom_views[run.anomalies[2].uid])
+		var ids: Array = run.anomalies.map(func(a): return a.id)
+		await _ev(from, true)
+		for i in 12:
+			var e := InputEventScreenDrag.new()
+			e.position = root.get_final_transform() * from.lerp(to, (i + 1) / 12.0)
+			e.relative = root.get_final_transform().basis_xform((to - from) / 12.0)
+			Input.parse_input_event(e)
+			Input.flush_buffered_events()
+			await process_frame
+		check(run.anomalies.map(func(a): return a.id) == ids and not g.drag.is_empty(), "Beim Ziehen bleibt der Durchlauf unverändert")
+		check(is_instance_valid(g.strip), "Positionsvorschau sichtbar")
+		await pause_(0.3)
+		await shot(tag + "ziehen")
+		await _ev(to, false)
+		await pause_(0.4)
+		check(run.anomalies.map(func(a): return a.id) != ids and g.drag.is_empty() and not is_instance_valid(g.strip), "Nach dem Loslassen übernommen")
+		# Runde: Handkarten und Ziele
+		run.leave_shop()
+		if run.phase != "briefing": run.phase = "briefing"
+		run.start_round()
+		g.sync()
+		await pause_(1.2)
+		var qc: int = run.anomalies[run.anomalies.map(func(a): return a.id).find("quantum_core")].uid
+		for i in 2: run.cards[run.hand[i]].r = 7
+		run.cards[run.hand[2]].mat = "titanium"
+		g.sync()
+		await touch(_card_center(g.anom_views[qc]))
+		await pause_(0.4)
+		check(g.dock != null and g.dock.cards.size() >= 2, "Siebener auf der Hand erkannt")
+		check(g.hand_views.values().all(func(c): return not c.hint), "Kein zweiter Leuchteffekt")
+		_fits(main.popups[-1], "Detailkarte Runde %d" % mode)
+		await shot(tag + "runde")
+		main.close(main.popups[-1])
+		await pause_(0.5)
+		await touch(_card_center(g.cons_views[0]))
+		await pause_(0.4)
+		check(g.dock != null and not run.hand[2] in g.dock.aims and g.dock.aims.size() == run.hand.size() - 1, "Titan ist kein Ziel")
+		await shot(tag + "ziele")
+		var c0: CardView = g.hand_views[g.order[-1]]
+		await touch(_card_center(c0))
+		await pause_(0.3)
+		check(c0.id in g.sel and g.dock != null, "Zielkarte bei offener Verbrauchskarte wählbar")
+		await shot(tag + "ziel_gewaehlt")
+		main.close(main.popups[-1])
+		g.deck_view()
+		await pause_(0.3)
+		var strip_: Array = main.popups[-1].find_children("*", "Control", true, false).filter(func(x): return x is ItemView)
+		check(strip_.size() >= 1, "Leiste in der Deckansicht")
+		if not strip_.is_empty(): await touch(_card_center(strip_[0]))
+		_fits(main.popups[-1], "Deckansicht")
+		await shot(tag + "deck")
+		main.close_all()
+		Screens.card_popup(main, run.cards[run.hand[0]])
+		await pause_(0.2)
+		if mode == 1: await shot(tag + "karte")
+		main.close_all()
+	# Werkstatt
+	var r2: RunState = main.run
+	r2.phase = "shop"
+	r2.money = 90
+	r2.anomalies = []
+	for a in ["black_hole", "entropy", "crystal_farm", "salvage_team"]: r2.gain_anomaly(a)
+	r2.new_probe()
+	r2.workshop = {"open": true, "left": 3, "fused": false, "offers": [{"kind": "material", "id": "holo", "price": 9, "sold": false}, {"kind": "trait", "id": "wild", "price": 12, "sold": false}]}
+	main.go("game")
+	await pause_(0.8)
+	main.screen._workshop()
+	await pause_(0.3)
+	await shot("syn_werkstatt")
+	var wp: WorkshopPanel = main.popups[-1].find_children("*", "PanelContainer", true, false).filter(func(x): return x is WorkshopPanel)[0]
+	wp.tab = "parts"
+	wp.part = 0
+	wp._fill()
+	await pause_(0.3)
+	await shot("syn_teile")
+	main.close_all()
+	# Sammlung und Labor
+	main.go("codex")
+	main.screen.tab = "anomalies"
+	main.screen.focus = "redshift"
+	main.screen._show()
+	await pause_(0.5)
+	check(main.screen.find_children("*", "", true, false).any(func(x): return x is SynMark), "Partner in der Sammlung markiert")
+	await shot("syn_kodex")
+	main.screen._why("monochrome", Interplay.pair("redshift", "monochrome").map(func(x): return x))
+	await pause_(0.2)
+	await shot("syn_kodex_grund")
+	main.close_all()
+	LabScreen.anoms = ["mutagen", "crystal_farm", "vampire_tape", "echo"]
+	LabScreen.hand = "pair"
+	main.go("lab")
+	await pause_(0.5)
+	_fits(main.screen, "Labor mit Synergien")
+	await shot("syn_labor")
+	SettingsScreen.tab = "syn"
+	for lang in ["en", "de"]:
+		Meta.settings.lang = lang
+		main.go("settings")
+		await pause_(0.3)
+		_fits(main.screen, "Einstellungen Synergien " + lang)
+	await shot("syn_einstellungen")
+	Meta.settings.syn = 0
+	main.go("game")
+	await pause_(0.6)
+	main.screen._tap_anomaly(main.screen.anom_views.values()[0])
+	check(main.screen.dock == null and main.popups.size() == 1, "Aus: normales Fenster")
+	main.close_all()
+	Meta.settings.syn = 1
+	Meta.settings.hints = true

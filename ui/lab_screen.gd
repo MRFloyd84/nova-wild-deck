@@ -175,6 +175,11 @@ func _slots() -> void:
 		slots.add_child(o)
 	var side := Ui.vbox(4)
 	slots.add_child(side)
+	if Meta.settings.syn > 0 and not anoms.is_empty():
+		var rel := _rel()
+		for i in anoms.size():
+			var u: int = run.anomalies[i].uid
+			if rel.has(u): SynMark.put(slots.get_child(i).get_child(0), Interplay.lead(rel[u]), Interplay.way(rel[u]) if Dock.full() else "", true)
 	if anoms.size() < SLOTS:
 		var ab := Ui.button("+ " + T.t("lab_add"), Ui.CYAN, 16, Vector2(150, 40))
 		ab.pressed.connect(_pick)
@@ -204,6 +209,10 @@ func _slots() -> void:
 		side.add_child(rm)
 
 
+func _rel() -> Dictionary:
+	return Dock.wanted(Interplay.scan(run, anoms[picked], run.anomalies[picked].uid))
+
+
 func _info() -> void:
 	if anoms.is_empty():
 		info.text = "[color=#a294c8]%s[/color]" % T.t("lab_empty")
@@ -212,6 +221,9 @@ func _info() -> void:
 	var d: Dictionary = Content.anomalies[a.id]
 	var st := CardInfo.state(run, a)
 	info.text = "[b]%s[/b]  %s%s" % [T.n(d), T.icons(T.full(d), 15), "\n[color=#a294c8]%s[/color]" % "   ".join(st) if not st.is_empty() else ""]
+	if Meta.settings.syn <= 0: return
+	var rel := _rel()
+	for b in run.anomalies: if rel.has(b.uid): info.text += "\n[b]%s:[/b] %s" % [T.n(Content.anomalies[b.id]), SynText.full(Interplay.lead(rel[b.uid]), a, b).replace("\n", "  ")]
 
 
 func _pick() -> void:

@@ -2364,3 +2364,259 @@ func test_effektlisten() -> void:
 		for id in l:
 			for fx in l[id].fx:
 				if fx.on in Scoring.STEADY: ok(not fx["do"] in ["self_destroy", "curse"], id + " ändert die Reihe nicht während der Wertung")
+
+
+# ------------------------------------------------------------ SYNERGY PROTOCOL (0.6.1)
+
+func own(l: Array, phase := "shop") -> RunState:
+	var r := RunState.create("standard", "SYN", "cassette")
+	r.extra["slots"] = 8
+	for id in l: r.gain_anomaly(id)
+	if phase == "round": r.start_round()
+	else: r.phase = phase
+	r.sector = 2
+	return r
+
+
+## Beziehung mit diesem Schlüssel zwischen Platz i und j, sonst {}
+func rel(r: RunState, i: int, j: int, key: String) -> Dictionary:
+	for q in Interplay.between(r, r.anomalies[i], r.anomalies[j]): if q.key == key: return q
+	return {}
+
+
+func test_wechselwirkungen() -> void:
+	# Verstärkung, Richtung, Lage
+	var r := own(["analog_signal", "synthesizer", "recycler", "economy_flame", "turbo_button"])
+	eq([rel(r, 0, 1, "amp").st, rel(r, 0, 1, "amp").from, rel(r, 1, 0, "amp").from, rel(r, 0, 1, "amp").args], ["on", 0, 1, [50]], "Analog Signal verstärkt den Nachbarn")
+	eq(rel(r, 0, 4, "amp").st, "can", "Nicht benachbart: nur möglich")
+	eq(rel(r, 2, 3, "discards+").st, "on", "Abwürfe stärken Sparflamme")
+	eq(rel(r, 0, 2, "amp"), {}, "Ohne Retro keine Verstärkung")
+	# Gegenseitig
+	r = own(["black_sun", "blood_circuit", "broken_clock"])
+	ok(rel(r, 0, 1, "sun").from == 0 and rel(r, 0, 1, "cursed+").from == 1 and rel(r, 0, 1, "sun").mutual, "Schwarze Sonne und Fluch verstärken sich gegenseitig")
+	eq(Interplay.way(Interplay.between(r, r.anomalies[0], r.anomalies[1])), "both", "Beide Richtungen")
+	ok(rel(r, 0, 2, "sun").is_empty() and not rel(r, 0, 2, "cursed+").is_empty(), "Broken Clock hat keinen verstärkbaren Vorteil, zählt aber mit")
+	# Zerstörung, gemeinsame Bedingungen, Wirtschaft, Wiederholung
+	r = own(["black_hole", "salvage_team", "entropy", "dyson_sphere", "freight_contract"])
+	eq([rel(r, 0, 1, "destroy+").st, rel(r, 0, 1, "destroy+").k], ["if", "kill"], "Zerstörung bedingt")
+	eq(rel(r, 1, 2, "sh_destroyed").st, "if", "Beide zählen zerstörte Karten")
+	eq(rel(r, 4, 3, "money+").k, "econ", "Lumen für die Dyson-Sphäre")
+	eq(rel(r, 0, 2, "fusion").st, "can", "Fusion braucht die Werkstatt")
+	r.workshop = {"open": true, "left": 3, "fused": false, "offers": []}
+	eq(rel(r, 0, 2, "fusion").st, "on", "Offene Werkstatt")
+	eq(rel(r, 0, 2, "evo_destroy").k, "evo", "Entwicklung der Entropie")
+	r.anomalies[2]["evo"] = 12.0
+	ok(rel(r, 0, 2, "evo_destroy").is_empty(), "Fertige Entwicklung wird nicht mehr genannt")
+	r = own(["solar_wind", "protocol_chief", "eight_bit", "cosmic_eye", "redshift"])
+	ok(not rel(r, 0, 1, "again").is_empty() and rel(r, 0, 2, "again").is_empty() and not rel(r, 3, 2, "again").is_empty(), "Wiederholung nur bei passenden Karten")
+	eq(rel(r, 3, 4, "again").c, [["suit", 1]], "Bedingung aus den Regeln")
+	r = own(["binary_star", "twin_pulsar", "three_body", "monochrome", "redshift", "blood_moon"])
+	eq([rel(r, 0, 1, "sh_hand").c, rel(r, 0, 2, "sh_hand").c], [[["contains", "pair"]], [["contains", "three"]]], "Ein Drilling enthält ein Paar")
+	ok(rel(r, 0, 3, "sh_hand").is_empty() and not rel(r, 3, 4, "sh_flush").is_empty() and rel(r, 4, 5, "sh_card").c == [["suit", 1]], "Flush und Farbe")
+	# Kopien
+	r = own(["doppelganger", "echo", "ghost_core", "recycler", "ghost_machine"])
+	eq([rel(r, 0, 1, "copy").st, rel(r, 0, 1, "copy").from], ["on", 1], "Doppelgänger kopiert rechts")
+	eq(rel(r, 1, 2, "alt").st, "on", "Ghost Core neben Echo")
+	ok(rel(r, 0, 2, "copy").is_empty() and rel(r, 2, 3, "alt").is_empty(), "Kopierer und reine Dauerwirkungen sind nicht kopierbar")
+	eq(rel(r, 1, 4, "ghost").st, "if", "Geist erst nach dem Verkauf")
+	# Konflikte
+	r = own(["dead_channel", "protocol_chief", "lower_deck", "probability_field", "unstable_core", "schroedinger", "vampire_tape", "crystal_farm", "tax_haven", "economy_flame", "vacuum_chamber", "parity_check"])
+	eq(rel(r, 0, 1, "bad_high").s, -1, "Dead Channel gegen Bildkarten")
+	ok(rel(r, 0, 2, "bad_high").is_empty(), "nicht gegen niedrige")
+	eq([rel(r, 3, 4, "luck-").s, rel(r, 3, 5, "luck+").s], [-1, 1], "Glück verdoppelt auch das Zerfallsrisiko")
+	eq([rel(r, 6, 7, "strip-").s, rel(r, 8, 9, "discards-").s, rel(r, 0, 10, "slot-").s, rel(r, 11, 1, "bad_parity").s], [-1, -1, -1, -1], "Weitere Konflikte")
+	# Dieselbe Karte zweimal zu zerstören bringt nichts
+	r = own(["shredder", "collapsar", "scrap_reactor"])
+	ok(rel(r, 0, 1, "destroy+").is_empty() and rel(r, 0, 2, "destroy+").is_empty(), "Kein doppelter Abriss")
+	# Lagestörung nur, wo sie liegt
+	r = own(["dead_frequency", "background_noise", "regolith"])
+	eq(rel(r, 0, 1, "bad_mute").st, "on", "Rechte Nachbarin abgeschaltet")
+	ok(rel(r, 0, 2, "bad_mute").is_empty(), "Übernächste nicht")
+	eq([rel(r, 1, 2, "reso").st, rel(r, 1, 2, "reso").why], ["no", "mute"], "Resonanz blockiert")
+
+
+func test_resonanz_zustand() -> void:
+	var r := own(["background_noise", "regolith", "echo", "symbiosis"])
+	eq([rel(r, 0, 1, "reso").st, rel(r, 0, 2, "reso").st], ["on", "can"], "Aktiv und möglich")
+	eq(rel(r, 1, 3, "reso_count").st, "can", "Symbiose zählt Resonanzen")
+	var s := Interplay.scan(r, "night_side")
+	ok(not s.has(r.anomalies[1].uid) or not s[r.anomalies[1].uid].any(func(q): return q.key == "reso"), "Keine erfundene Resonanz")
+	s = Interplay.scan(r, "pocket_universe")
+	var hit: Array = s.get(r.anomalies[2].uid, []).filter(func(q): return q.key == "reso")
+	eq([hit[0].st, hit[0].now], ["can", false], "Angebot läge nicht daneben")
+	r.anomalies.resize(3)
+	s = Interplay.scan(r, "pocket_universe")
+	ok(s[r.anomalies[2].uid].filter(func(q): return q.key == "reso")[0].now, "Nach dem Kauf direkt daneben")
+	ok(s.values().all(func(l): return l.all(func(q): return q.st != "on")), "Ein Angebot ist nie aktiv")
+	# Boss und Systemanomalie
+	r = boss_run("reflection", ["background_noise", "regolith", "doppelganger", "echo"])
+	r.bosses.rules = {"no_reso": 1, "reflect": 0.03}
+	eq([rel(r, 0, 1, "reso").st, rel(r, 0, 1, "reso").why, rel(r, 2, 3, "copy").st], ["no", "boss", "no"], "Boss blockiert Resonanz und Kopie")
+	r = endless_run(9, ["interference"], ["background_noise", "regolith", "background_noise"])
+	eq([rel(r, 0, 1, "reso").st, rel(r, 1, 2, "reso").why], ["on", "system"], "Zweite Verbindung durch Systemanomalie tot")
+	r = own(["regolith", "masterplan", "background_noise"], "round")
+	ok(rel(r, 0, 2, "reso").st == "on" and rel(r, 0, 2, "reso").via, "Über den Bauplan aktiv")
+	r = own(["protocol_chief", "solar_wind"], "round")
+	r.stage = 2
+	r.bosses = {"id": "blind", "suit": 0, "hand": "", "uid": -1, "group": "even", "rules": {"debuff_face": 1}}
+	eq([rel(r, 1, 0, "again").st, Interplay.context(r, "protocol_chief").any(func(q): return q[1] == "boss_face")], ["no", true], "Boss wertet keine Bildkarten")
+
+
+func test_geheimes_bleibt_geheim() -> void:
+	var was := Synergy.known
+	Synergy.known = []
+	var r := own(["turbo_button"])
+	for l in ["de", "en"]:
+		Meta.settings.lang = l
+		for s in Content.synergies:
+			var q := own([s.need[0]])
+			var t := JSON.stringify(Interplay.scan(q, s.need[1]))
+			ok(not s.id in t or s.id in Content.anomalies, "%s wird nicht verraten" % s.id)
+			for u in Interplay.scan(q, s.need[1]).values(): for x in u: ok(x.key != "secret", "Kein Hinweis auf " + s.id)
+	Meta.settings.lang = "de"
+	Synergy.known = ["night_drive"]
+	var found: Array = Interplay.scan(r, "midnight_driver").values()
+	ok(found.size() == 1 and found[0].any(func(q): return q.key == "secret" and "Night Drive" in SynText.line(q, {"id": "midnight_driver"}, r.anomalies[0])), "Entdeckte wird genannt")
+	Synergy.known = was
+
+
+func test_positionsvorschau() -> void:
+	var r := own(["regolith", "background_noise", "doppelganger", "echo", "analog_signal", "synthesizer"])
+	var was := var_to_bytes(r.to_dict())
+	var d := Interplay.diff(r, Interplay.moved(r, 1, 5))
+	eq(var_to_bytes(r.to_dict()), was, "Vorschau ändert nichts")
+	ok(d.lose.any(func(q): return q.k == "reso" and q.id == "fusion"), "Fusion ginge verloren")
+	d = Interplay.diff(r, Interplay.moved(r, 3, 0))
+	ok(d.lose.any(func(q): return q.k == "copy" and q.of == "echo") and d.gain.any(func(q): return q.k == "copy" and q.of == "analog_signal"), "Doppelgänger kopierte danach Analog Signal")
+	d = Interplay.diff(r, Interplay.moved(r, 5, 0))
+	ok(d.lose.any(func(q): return q.k == "amp" and q.id == "synthesizer"), "Verstärkung ginge verloren")
+	# Die Vorhersage stimmt mit dem echten Verschieben überein
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = 61
+	var ids: Array = Content.anomalies.keys()
+	for i in 300:
+		var l := []
+		for k in 3 + i % 6: l.append(ids[rnd.randi() % ids.size()])
+		var q := own(l, "round" if i % 2 else "shop")
+		var from := rnd.randi() % q.anomalies.size()
+		var to := rnd.randi() % q.anomalies.size()
+		var seen := Interplay.layout(q, Interplay.moved(q, from, to))
+		q.move_anomaly(from, to)
+		eq(Interplay.layout(q, q.anomalies), seen, "Vorhersage %d" % i)
+		var li := Resonance.links(q)
+		for k in li.size(): eq(seen.values().any(func(x): return x.k == "reso" and x.i == k and not x.has("via")), li[k] != "" and not Interplay.muted(q.anomalies, k) and not Interplay.muted(q.anomalies, k + 1), "Verbindung %d/%d" % [i, k])
+
+
+func test_verkaufsvorschau() -> void:
+	var r := own(["regolith", "background_noise", "echo"])
+	var s := Interplay.sale(r, r.anomalies[1].uid)
+	eq(s.lose.map(func(q): return q.id), ["fusion", "clocking"], "Zwei Resonanzen gehen verloren")
+	ok("2 aktive Resonanzen" in SynText.sale(r, r.anomalies[1].uid), "Hinweis")
+	r = own(["black_hole", "entropy"])
+	ok("Fusion" in SynText.sale(r, r.anomalies[0].uid), "Hinweis auf Fusion")
+	eq(SynText.sale(own(["recycler"]), 0), "", "Ohne Verlust kein Hinweis")
+
+
+func test_ziele_und_angebote() -> void:
+	var r := own(["entropy", "crystal_farm", "stardust", "redshift", "binary_star", "vacuum_chamber", "economy_flame", "protocol_chief"], "round")
+	var h: Array = r.hand
+	r.cards[h[0]].mat = "titanium"
+	r.cards[h[1]].mat = "gold"
+	r.cards[h[2]].s = 1
+	for i in range(3, h.size()): r.cards[h[i]].s = 0
+	ok(not h[0] in Interplay.targets(r, "annihilate") and h[1] in Interplay.targets(r, "annihilate"), "Titan ist unzerstörbar")
+	ok(not h[1] in Interplay.targets(r, "mat_gold") and h[0] in Interplay.targets(r, "mat_gold"), "Schon Gold")
+	ok(not h[2] in Interplay.targets(r, "suit_1") and h[3] in Interplay.targets(r, "suit_1"), "Schon Herz")
+	r.hidden = [h[4]]
+	ok(not h[4] in Interplay.targets(r, "suit_1"), "Verdeckte Karten verraten nichts")
+	r.hidden = []
+	# Jedes markierte Ziel ist erlaubt und ändert wirklich etwas
+	for id in Content.consumables:
+		var c: Dictionary = Content.consumables[id]
+		if int(c.get("targets", 0)) == 0:
+			eq(Interplay.targets(r, id), [], id + " braucht kein Ziel")
+			continue
+		for t in Interplay.targets(r, id):
+			var q := r.clone()
+			q.consumables = [id]
+			var was := var_to_bytes([q.cards.get(t), q.cards.size()])
+			ok(Items.use(q, 0, [t]).ok and var_to_bytes([q.cards.get(t), q.cards.size()]) != was, "%s wirkt auf Karte %d" % [id, t])
+	var keys := func(kind: String, id: String, i: int) -> Array: return Interplay.scan_offer(r, kind, id).get(r.anomalies[i].uid, []).map(func(q): return q.key)
+	eq([keys.call("consumable", "annihilate", 0), keys.call("consumable", "mat_gold", 1), keys.call("consumable", "seal_time", 1), keys.call("consumable", "seal_time", 2)], [["destroy+"], ["material+"], [], ["material+"]], "Siegel ist kein Material")
+	eq([keys.call("consumable", "suit_1", 3), keys.call("consumable", "suit_0", 3), keys.call("consumable", "evo_three", 4), keys.call("consumable", "evo_flush", 4)], [["suit"], [], ["level"], []], "Farbe und Stufe")
+	eq([keys.call("module", "slot", 5), keys.call("module", "discard", 6), keys.call("consumable", "trait_wild", 7)], [["slot+"], ["discards+"], ["wild_rank"]], "Module und Eigenschaften")
+	# Spielkarten
+	r.cards[h[5]].r = 12
+	r.cards[h[6]].r = 4
+	ok(h[5] in Interplay.matching(r, "protocol_chief", h) and not h[6] in Interplay.matching(r, "protocol_chief", h), "Bildkarten auf der Hand")
+	eq([Interplay.matching(r, "background_noise", h), Interplay.matching(own([]), "quantum_core", own([]).cards.keys()).size()], [[], 4], "Wirkung auf alles markiert nichts, vier Siebener im Deck")
+
+
+## Nichts davon verändert den Durchlauf, die Statistik oder den Zufall. Alle Texte sind vollständig.
+func test_assistent_ohne_folgen() -> void:
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = 616
+	var ids: Array = Content.anomalies.keys()
+	var stats := var_to_bytes([Meta.stats, Meta.found, Meta.done, Meta.hints])
+	var n := 0
+	for i in 150:
+		var l := []
+		for k in 2 + i % 9: l.append(ids[rnd.randi() % ids.size()])
+		var r := own(l, ["round", "shop"][i % 2])
+		if i % 3 == 0:
+			r.endless = true
+			r.sector = 9 + i % 25
+			r._setup_sector()
+		var was := var_to_bytes(r.to_dict())
+		for lang in ["de", "en"]:
+			Meta.settings.lang = lang
+			for a in r.anomalies:
+				var s := Interplay.scan(r, a.id, a.uid)
+				for u in s:
+					for q in s[u]:
+						n += 1
+						var t := SynText.full(q, a, r.anomalies[r.anomaly_index(u)])
+						ok(SynText.line(q, a, r.anomalies[r.anomaly_index(u)]) != "" and not "{" in t and (q.st != "if" or ":" in t), "Text vollständig: %s %s" % [q.key, t])
+				SynText.sale(r, a.uid)
+				for q in Interplay.context(r, a.id): ok(not "{" in SynText.context(q), "Umfeld")
+			for c in Content.consumables: Interplay.scan_offer(r, "consumable", c)
+			var x: String = ids[rnd.randi() % ids.size()]
+			for u in Interplay.scan(r, x).values(): for q in u: ok(q.st != "on", "Angebot nie aktiv: " + q.key)
+		eq(var_to_bytes(r.to_dict()), was, "Durchlauf unverändert %d" % i)
+	Meta.settings.lang = "de"
+	eq(var_to_bytes([Meta.stats, Meta.found, Meta.done, Meta.hints]), stats, "Fortschritt unverändert")
+	ok(n > 3000, "Viele Beziehungen geprüft: %d" % n)
+	# Symmetrisch: b sieht dieselbe Beziehung andersherum
+	for i in 400:
+		var a: String = ids[rnd.randi() % ids.size()]
+		var b: String = ids[rnd.randi() % ids.size()]
+		if a == b: continue
+		var f := func(q): return [q.key, q.s, [1, 0, 2][q.from]]
+		var p := Interplay.pair(a, b).map(f)
+		var o := Interplay.pair(b, a).map(func(q): return [q.key, q.s, q.from])
+		ok(p.size() == o.size() and p.all(func(q): return q in o), "%s und %s gleich aus beiden Richtungen" % [a, b])
+	# Tempo: zwölf Anomalien, 160 Karten
+	var big := own(ids.slice(20, 28))
+	big.extra["slots"] = 20
+	for id in ids.slice(60, 64): big.gain_anomaly(id)
+	while big.cards.size() < 160: big.add_card(2 + big.cards.size() % 13, big.cards.size() % 4)
+	var t0 := Time.get_ticks_usec()
+	for i in 50: Interplay.scan(big, big.anomalies[i % 12].id, big.anomalies[i % 12].uid)
+	var t1 := Time.get_ticks_usec()
+	for i in 50: Interplay.diff(big, Interplay.moved(big, i % 12, (i * 5) % 12))
+	var t2 := Time.get_ticks_usec()
+	for i in 50: Interplay.matching(big, "protocol_chief", big.cards.keys())
+	print("     12 Anomalien: Auswahl %.2f ms, Verschieben %.2f ms, 160 Karten %.2f ms" % [(t1 - t0) / 5e4, (t2 - t1) / 5e4, (Time.get_ticks_usec() - t2) / 5e4])
+	ok(t1 - t0 < 1000000, "Auswahl schnell genug")
+
+
+func test_einstellungen_synergie() -> void:
+	var was := Meta.settings.duplicate(true)
+	eq([Meta.settings.syn, Meta.settings.syn_neg, Meta.settings.syn_pulse], [1, true, true], "Dezent ist Standard")
+	Meta._absorb({"settings": {"syn": 2, "syn_power": 1.6, "syn_neg": false}})
+	eq([Meta.settings.syn, Meta.settings.syn_power, Meta.settings.syn_neg], [2, 1.6, false], "Wird geladen")
+	var r := own(["tax_haven", "economy_flame"])
+	eq(Dock.wanted(Interplay.scan(r, "tax_haven", r.anomalies[0].uid)).values().any(func(l): return l.any(func(q): return q.s < 0)), false, "Konflikte ausgeblendet")
+	Meta.settings = was
+	Meta._absorb({"settings": {"lang": "de"}})
+	eq(Meta.settings.syn, 1, "Alter Fortschritt ohne diese Werte bekommt den Standard")

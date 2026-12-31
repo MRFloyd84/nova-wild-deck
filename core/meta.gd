@@ -12,7 +12,9 @@ static var settings := {"lang": "de", "music": 0.7, "sfx": 0.8, "haptics": true,
 	"soundtrack": "dark",
 	# Poker-Assistent: 0 aus, 1 dezent, 2 erweitert, -1 noch nicht gefragt
 	"assist": 1, "hint_power": 1.0, "hint_pulse": true, "hint_mark": false, "hint_color": "violet", "hint_symbol": true, "reduced": false, "big_help": false, "initials": "AAA",
-	"tips": true, "hints": true, "analysis": true}
+	"tips": true, "hints": true, "analysis": true,
+	# Synergie-Assistent: 0 aus, 1 dezent, 2 erweitert
+	"syn": 1, "syn_power": 1.0, "syn_pulse": true, "syn_static": false, "syn_neg": true, "syn_move": true, "syn_count": true, "syn_fuse": true}
 ## Erreichte Herausforderungen
 static var done := []
 static var stats := {"started": 0, "won": 0, "lost": 0, "best_hand": [0.0, 0], "best_mult": [0.0, 0], "best_sector": 0,

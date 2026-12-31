@@ -297,8 +297,9 @@ func _place_hand() -> void:
 
 
 func _place_rail() -> void:
-	var n := run.anomalies.size()
-	for a in run.anomalies:
+	var line := rail_order()
+	var n := line.size()
+	for a in line:
 		if not anom_views.has(a.uid): return
 	var cw := 100.0
 	var cons := maxf(1, run.stat("cons_slots"))
@@ -306,7 +307,7 @@ func _place_rail() -> void:
 	var room := size.x - cgap * cons - 40
 	var gap := minf(cw + 36, (room - cw) / maxf(1, maxi(n, run.slots()) - 1))
 	for i in n:
-		var v: ItemView = anom_views[run.anomalies[i].uid]
+		var v: ItemView = anom_views[line[i].uid]
 		v.home = Vector2(i * gap - 10, -14)
 		v.home_scale = 0.83
 	for i in link_views.size():
@@ -662,6 +663,7 @@ func _ask_tip() -> void:
 		variant = 0
 		_clear_tip(false)
 	else: _show_tip()
+	if dock: _marks()
 
 
 func _clear_tip(all := true) -> void:
@@ -687,7 +689,7 @@ func _show_tip() -> void:
 		asst_panel.show_state(run, asst, hs, tip, variant, l.size(), best.get("hand", ""))
 	else:
 		asst_panel.visible = false
-	for id in hand_views: hand_views[id].hint = id in tip.get("ids", []) and not tip.get("blocked", false)
+	for id in hand_views: hand_views[id].hint = dock == null and id in tip.get("ids", []) and not tip.get("blocked", false)
 	l_tip.add_theme_font_size_override("font_size", 25 if Meta.settings.big_help else 20)
 	if not tip.is_empty(): l_tip.text = "" if full else "%s: %s" % [T.t("as_tip"), T.n(Content.hand[tip.hand])]
 	elif sel.is_empty() and not asst.by_hand.is_empty() and not full: l_tip.text = T.t("as_zero")
@@ -730,6 +732,14 @@ func _tap_card(v: CardView) -> void:
 	v.selected = v.id in sel
 	_place_hand()
 	_readout()
+	# Zielwahl bei offener Verbrauchskarte: Knopf und Hinweis mitziehen
+	if dock and dock.kind == "consumable" and is_instance_valid(_open_cons):
+		var c := _open_cons
+		main.close(dock.pop)
+		_tap_consumable(c)
+
+
+var _open_cons: ItemView
 
 
 func _drag_card(v: CardView, pos: Vector2) -> void:
@@ -1179,13 +1189,18 @@ func _tap_anomaly(v: ItemView) -> void:
 	if busy:
 		skip = true
 		return
-	var a: Dictionary = run.anomalies[run.anomaly_index(v.uid)]
 	Sound.play("select")
-	Screens.item_popup(main, "anomaly", a.id, [["%s  +%d" % [T.t("sell"), run.sell_value(a)] if run.can_sell(a) else T.t("bound"), Ui.CORAL, func():
+	if dock:
+		if dock.explain(v.uid): return _marks()
+		var same: bool = dock.inst.get("uid", -1) == v.uid
+		main.close(dock.pop)
+		if same: return
+	var a: Dictionary = run.anomalies[run.anomaly_index(v.uid)]
+	details("anomaly", a.id, [["%s  +%d" % [T.t("sell"), run.sell_value(a)] if run.can_sell(a) else T.t("bound"), Ui.CORAL, func():
 		var r := Shop.sell_anomaly(run, v.uid)
 		if r.ok:
 			Sound.play("sell")
-			_commit(), run.can_sell(a)]], run, a)
+			_commit(), run.can_sell(a)]], a)
 
 
 func _tap_link(l: LinkView) -> void:
@@ -1201,19 +1216,112 @@ func _tap_link(l: LinkView) -> void:
 
 func _drag_anomaly(v: ItemView, pos: Vector2) -> void:
 	if busy: return
+	if dock: main.close(dock.pop)
 	var i := run.anomaly_index(v.uid)
 	var j := clampi(roundi((pos.x + 10) / float(rail.get_meta("gap"))), 0, run.anomalies.size() - 1)
-	if i != j and i >= 0:
-		run.move_anomaly(i, j)
-		Sound.play("click", 1.3, 0.5)
-		_sync_rail()
+	if i < 0 or drag == [i, j]: return
+	if drag.is_empty() and i == j: return
+	drag = [i, j]
+	Sound.play("click", 1.3, 0.5)
+	_place_rail()
+	_drag_preview()
+
+
+## Beim Ziehen gezeigte Reihenfolge. Der Durchlauf selbst ändert sich erst beim Loslassen.
+var drag := []
+var strip: PanelContainer
+
+
+func rail_order() -> Array:
+	return run.anomalies if drag.is_empty() else Interplay.moved(run, drag[0], drag[1])
+
+
+## Zeigt, welche Verbindungen an der neuen Stelle entstünden oder verloren gingen.
+func _drag_preview() -> void:
+	if is_instance_valid(strip): strip.queue_free()
+	strip = null
+	var line := rail_order()
+	var show_: bool = Meta.settings.syn > 0 and Meta.settings.syn_move
+	var now := {}
+	var lay := Interplay.layout(run, line)
+	for k in lay: if lay[k].k == "reso" and not lay[k].has("via"): now[lay[k].i] = lay[k].id
+	var old := Resonance.links(run)
+	var d := Interplay.diff(run, line)
+	for i in link_views.size():
+		link_views[i].reso = now.get(i, "")
+		link_views[i].mark = ""
+		if show_ and now.has(i) and d.gain.any(func(q): return q.k == "reso" and q.i == i): link_views[i].mark = "new"
+		elif show_ and not now.has(i) and old[i] != "": link_views[i].mark = "lost"
+		link_views[i].queue_redraw()
+	if not show_ or drag[0] == drag[1]: return
+	var o: Array = d.gain.map(func(q): return SynText.change(q, true)) + d.lose.map(func(q): return SynText.change(q, false))
+	strip = Ui.panel(Ui.LINE, Color(0.05, 0.02, 0.11, 0.96), 10)
+	strip.mouse_filter = MOUSE_FILTER_IGNORE
+	strip.add_child(Ui.rich("[center]%s[/center]" % ("   ".join(o) if not o.is_empty() else "[color=#a294c8]%s[/color]" % T.t("syn_same")), 19, minf(860.0, size.x - 60)))
+	fx.add_child(strip)
+	strip.reset_size()
+	strip.position = Vector2((size.x - strip.size.x) / 2, 224)
 
 
 func _drop_anomaly(_v: ItemView) -> void:
-	if busy: return
-	main.save_run()
+	var d := drag
+	drag = []
+	if is_instance_valid(strip): strip.queue_free()
+	strip = null
+	for l in link_views: l.mark = ""
+	if not busy and not d.is_empty() and d[0] != d[1]:
+		run.move_anomaly(d[0], d[1])
+		main.save_run()
 	_sync_rail()
-	_readout()
+	if not busy: _readout()
+
+
+# ---------------------------------------------------------------- Synergie-Assistent
+
+var dock: Dock
+
+
+## Öffnet Details. Mit Synergie-Assistent unter der Leiste, sonst wie bisher als Fenster.
+func details(kind: String, id: String, buttons: Array, inst := {}, extra: Control = null) -> void:
+	if Meta.settings.syn <= 0 or not kind in ["anomaly", "consumable", "module"]:
+		Screens.item_popup(main, kind, id, buttons, run, inst, extra)
+		return
+	if dock: main.close(dock.pop)
+	dock = Dock.open(self, kind, id, buttons, inst, extra)
+	_marks()
+
+
+## Setzt alle Markierungen passend zur offenen Detailkarte. Solange sie offen ist, ruht die Empfehlung des
+## Poker-Assistenten: je Karte leuchtet immer nur ein Hinweis.
+func _marks() -> void:
+	var a: Dictionary = dock.rel if dock else {}
+	for u in anom_views:
+		var v: ItemView = anom_views[u]
+		var on: bool = dock != null and dock.inst.get("uid", -1) == u
+		if v.picked != on:
+			v.picked = on
+			v.queue_redraw()
+		if a.has(u): SynMark.put(v, Interplay.lead(a[u]), Interplay.way(a[u]) if Dock.full() else "")
+		else: SynMark.clear(v)
+		var m := SynMark.of(v)
+		if m: 
+			m.lit = dock != null and dock.picked == u
+			m.queue_redraw()
+	for id in hand_views:
+		var c: CardView = hand_views[id]
+		if dock and id in dock.aims: SynMark.target(c, true)
+		elif dock and id in dock.cards: SynMark.put(c, {"k": "boost", "s": 1, "st": "if"})
+		else: SynMark.clear(c)
+		if dock: c.hint = false
+	if dock and dock.lines: dock.lines.queue_redraw()
+
+
+func unfocus(d: Dock) -> void:
+	if dock != d: return
+	dock = null
+	if not is_inside_tree(): return
+	_marks()
+	if not busy and run.phase == "round": _readout()
 
 
 func _tap_consumable(v: ItemView) -> void:
@@ -1228,6 +1336,8 @@ func _tap_consumable(v: ItemView) -> void:
 	var buttons := []
 	var extra: Control = null
 	var picks := sel.duplicate() if run.phase == "round" else []
+	var good := Interplay.targets(run, v.id) if Meta.settings.syn > 0 else []
+	_open_cons = v
 	if run.phase in ["round", "shop"]:
 		if n > 0:
 			var box := Ui.vbox(8)
@@ -1252,6 +1362,7 @@ func _tap_consumable(v: ItemView) -> void:
 						x.home.y = -30 if x.selected else -20
 						Sound.play("select"))
 					c.held.connect(func(x): Screens.card_popup(main, x.card))
+					if run.probe[k] in good: SynMark.target(c, true, true)
 					row.add_child(c)
 		var live := n == 0 or run.phase == "shop" or Items.can_use(run, i, picks) == ""
 		buttons.append([T.t("use"), Ui.MINT, func(): _use(i, picks), live])
@@ -1259,7 +1370,7 @@ func _tap_consumable(v: ItemView) -> void:
 		if Shop.sell_consumable(run, i).ok:
 			Sound.play("sell")
 			_commit()])
-	Screens.item_popup(main, "consumable", v.id, buttons, run, {}, extra)
+	details("consumable", v.id, buttons, {}, extra)
 
 
 func _use(i: int, picks: Array) -> void:
@@ -1361,8 +1472,13 @@ func deck_view() -> void:
 	var p := Ui.panel()
 	var v := Ui.vbox(10)
 	p.add_child(v)
-	v.add_child(Ui.label(T.t("drawn") % [run.draw.size(), run.cards.size()], 24, Ui.BONE, Ui.bold))
 	var w := minf(1120.0, size.x - 80)
+	var views := {}
+	var head := Ui.hbox(14)
+	v.add_child(head)
+	head.add_child(Ui.label(T.t("drawn") % [run.draw.size(), run.cards.size()], 24, Ui.BONE, Ui.bold))
+	var own: Array = run.anomalies.filter(func(a): return Interplay.picky(a.id)) if Meta.settings.syn > 0 else []
+	if not own.is_empty(): _deck_filter(head, own, views)
 	var area := Control.new()
 	var y := 0.0
 	for s in 4:
@@ -1373,15 +1489,48 @@ func deck_view() -> void:
 			var c := CardView.make(run.cards[ids[k]])
 			c.pivot_offset = Vector2.ZERO
 			c.home = Vector2(k * gap, y)
-			c.home_scale = 0.66
+			c.home_scale = 0.66 if own.is_empty() else 0.62
+			views[ids[k]] = c
 			c.dim = run.phase == "round" and not ids[k] in run.draw
 			c.snap()
 			c.tapped.connect(func(x): Screens.card_popup(main, x.card))
 			area.add_child(c)
-		y += 122
+		y += 122 if own.is_empty() else 114
 	area.custom_minimum_size = Vector2(w, y)
 	v.add_child(area)
 	main.popup(p)
+
+
+## Kleine Leiste über der Deckübersicht: Anomalie antippen, passende Karten leuchten.
+func _deck_filter(head: Control, own: Array, views: Dictionary) -> void:
+	var note := Ui.rich("[color=#a294c8]%s[/color]" % T.t("syn_deck"), 18)
+	note.size_flags_horizontal = SIZE_EXPAND_FILL
+	note.size_flags_vertical = SIZE_SHRINK_CENTER
+	var on := [-1]
+	var minis := []
+	for a in own:
+		var o := Control.new()
+		o.custom_minimum_size = ItemView.SIZE * 0.42
+		var i := ItemView.make("anomaly", a.id)
+		i.pivot_offset = Vector2.ZERO
+		i.home_scale = 0.42
+		i.snap()
+		minis.append(i)
+		var tap := func(_v):
+			on[0] = -1 if on[0] == a.uid else a.uid
+			var hit: Array = Interplay.matching(run, a.id, run.cards.keys()) if on[0] >= 0 else []
+			for id in views:
+				if id in hit: SynMark.put(views[id], {"k": "boost", "s": 1, "st": "on"})
+				else: SynMark.clear(views[id])
+			for m in minis:
+				m.picked = m == i and on[0] >= 0
+				m.queue_redraw()
+			note.text = "[color=#a294c8]%s[/color]" % T.t("syn_deck") if on[0] < 0 else "[b]%s[/b]  %s" % [T.n(Content.anomalies[a.id]), SynText.context([1, "reach", [hit.size(), run.cards.size()]])]
+			Sound.play("select")
+		i.tapped.connect(tap)
+		o.add_child(i)
+		head.add_child(o)
+	head.add_child(note)
 
 
 # ---------------------------------------------------------------- Blatt am unteren Rand: Lagebericht, Belohnung, Shop, Kapsel, Ende
@@ -1699,7 +1848,7 @@ func _offer(it: Dictionary, i: int) -> Control:
 			var extra: Control = null
 			if Shop.can_buy(run, i) == "slots" and (it.kind == "anomaly" or it.id == "blackbox"):
 				extra = Ui.label(T.t("slots_full"), 18, Ui.CORAL)
-			Screens.item_popup(main, it.kind, it.id, [["%s  -%d" % [T.t("open") if it.kind == "pack" else T.t("buy"), it.price], Ui.AMBER, func():
+			details(it.kind, it.id, [["%s  -%d" % [T.t("open") if it.kind == "pack" else T.t("buy"), it.price], Ui.AMBER, func():
 				var r := Shop.buy(run, i)
 				if not r.ok:
 					main.error(r.err)
@@ -1711,9 +1860,16 @@ func _offer(it: Dictionary, i: int) -> Control:
 					else: main.toast(T.t("contract_ok"))
 					if it.id == "blackbox": Sound.play("error" if got == "empty" else "rare")
 				if it.kind == "anomaly" and Content.anomalies[it.id].r >= 3: Sound.play("rare")
-				_commit(), run.money >= it.price]], run, {}, extra)
+				_commit(), run.money >= it.price]], {}, extra)
 		iv.tapped.connect(open)
 		iv.held.connect(open)
+	if not it.sold and Dock.full() and Meta.settings.syn_count and it.kind in ["anomaly", "consumable", "module"]:
+		var n := Interplay.partners(Dock.wanted(Interplay.scan(run, it.id) if it.kind == "anomaly" else Interplay.scan_offer(run, it.kind, it.id)))
+		if n > 0:
+			var b := Ui.label("+%d" % n, 17, SynText.color("green"), Ui.bold)
+			Ui.outline(b)
+			b.position = Vector2(130 * k - 34, 2)
+			w.add_child(b)
 	sheet_views.append(iv)
 	return w
 
@@ -1817,7 +1973,7 @@ func _sheet_pack(animate: bool) -> void:
 			if o.kind == "card":
 				_card_offer(o.card, take)
 			else:
-				Screens.item_popup(main, o.kind, o.id, [[T.t("take"), Ui.AMBER, take]], run)
+				details(o.kind, o.id, [[T.t("take"), Ui.AMBER, take]])
 		x.tapped.connect(pick)
 		x.held.connect(pick)
 		area.add_child(x)

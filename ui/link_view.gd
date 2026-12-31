@@ -6,6 +6,8 @@ signal tapped(view)
 
 var reso := ""
 var index := 0
+## Beim Verschieben: "new" entsteht, "lost" geht verloren
+var mark := ""
 var flash := 0.0
 var _t := 0.0
 
@@ -19,6 +21,10 @@ func _process(dt: float) -> void:
 
 func _draw() -> void:
 	var c := size / 2
+	if mark == "lost":
+		draw_line(Vector2(0, c.y), Vector2(size.x, c.y), Color("ff4a5c"), 4)
+		SynMark.symbol(self, "bad", c, Color("ff4a5c"), 14.0)
+		return
 	if reso == "":
 		draw_line(Vector2(0, c.y), Vector2(size.x, c.y), Color(Ui.LINE, 0.6), 2)
 		return
@@ -35,6 +41,7 @@ func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0)]), a)
 	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r)]), b)
 	draw_polyline(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0), c + Vector2(0, -r)]), Color.WHITE, 2)
+	if mark == "new": draw_arc(c, 22, 0, TAU, 28, Color("2fe6ff"), 4)
 
 
 func _gui_input(e: InputEvent) -> void:
