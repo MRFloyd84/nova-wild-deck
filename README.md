@@ -2,7 +2,7 @@
 
 Strategisches Poker-Roguelike für Android, gebaut mit Godot 4.8 und GDScript. Offline, ohne Werbung, ohne Käufe.
 
-**Stand: 0.5.1 „Training Protocol“.** Zwölf Trainingsmodule, Anomalie-Labor, Wertungsanalyse und Poker-Assistent, acht Schwierigkeitsstufen, acht Sektoren mit Shop, 79 Anomalien plus 14 Fusionen, 16 Entwicklungen und 13 verfluchte, 12 Resonanzen, 17 geheime Synergien, 24 Bosse plus 5 geheime, 22 Ereignisse, 10 Startdecks, 48 Verbrauchskarten, 14 Herausforderungen, lokale Rangliste und Endlosmodus.
+**Stand: 0.6.0 „Infinite Signal“.** Endlosmodus mit fünf Phasen, zehn legendäre Anomalien, zwölf Trainingsmodule, Anomalie-Labor, Wertungsanalyse und Poker-Assistent, acht Schwierigkeitsstufen, acht Sektoren mit Shop, 79 Anomalien plus 14 Fusionen, 16 Entwicklungen und 13 verfluchte, 12 Resonanzen, 23 Synergien, 24 Bosse plus 5 geheime und 5 im Endlosmodus, 22 Ereignisse, 13 Startdecks, 48 Verbrauchskarten, freischaltbare Herausforderungen, lokale Rangliste und Endlosmodus.
 
 ## Spielen
 
@@ -21,8 +21,9 @@ APK auf das Android-Gerät laden (ARM64, ab Android 7) und die Installation aus 
 | Oberfläche automatisch durchspielen | `godot --headless --path . -s tests/ui_smoke.gd` |
 | Audiotest in Echtzeit | `godot --headless --path . -s tests/audio_check.gd` (rund vier Minuten) |
 | Balancing einer Stufe | `godot --headless --path . -s sim/difficulty.gd -- arcade 200 0 out.json`, danach `python3 sim/auswertung.py out.json` |
-| Balancing aller Stufen | Anzahl in `sim/anzahl.txt` setzen und auf den Branch `simulation` pushen |
-| Grafik, Schrift, Klang neu erzeugen | `python3 tools/gen_art.py`, `gen_art_050.py`, `gen_symbols.py`, `gen_font.py`, `gen_audio.py`, `gen_music.py`, `gen_dark.py`, `gen_audio_dark.py` (brauchen einen C-Compiler und ffmpeg) |
+| Balancing aller Stufen | Läufe in `sim/plan.txt` eintragen und auf den Branch `simulation` pushen |
+| Rechenzeit und Speicher | `godot --headless --path . -s tests/perf.gd` |
+| Grafik, Schrift, Klang neu erzeugen | `python3 tools/gen_art.py`, `gen_art_050.py`, `gen_art_060.py`, `gen_symbols.py`, `gen_font.py`, `gen_audio.py`, `gen_music.py`, `gen_dark.py`, `gen_audio_dark.py`, `gen_audio_060.py` (brauchen einen C-Compiler und ffmpeg) |
 
 ## APK bauen
 
@@ -51,7 +52,7 @@ Sind beide gesetzt, signiert der Workflow damit und legt bei jeder neuen Version
 
 ## Weiteres
 
-[Architektur](docs/ARCHITEKTUR.md) · [Balancing](docs/BALANCING.md) · [Poker-Assistent](docs/ASSISTENT.md) · [Tests 0.5.1](docs/TESTS-0.5.1.md) · [Neue Inhalte 0.5.0](docs/NEU-0.5.0.md) · [Changelog](CHANGELOG.md) · [Fahrplan](docs/FAHRPLAN.md)
+[Architektur](docs/ARCHITEKTUR.md) · [Balancing](docs/BALANCING.md) · [Poker-Assistent](docs/ASSISTENT.md) · [Neue Inhalte 0.6.0](docs/NEU-0.6.0.md) · [Tests 0.6.0](docs/TESTS-0.6.0.md) · [Leistung](docs/LEISTUNG-0.6.0.md) · [Spielstände](docs/SPIELSTAENDE-0.6.0.md) · [Bestandsanalyse](docs/ANALYSE-0.6.0.md) · [Neue Inhalte 0.5.0](docs/NEU-0.5.0.md) · [Changelog](CHANGELOG.md) · [Fahrplan](docs/FAHRPLAN.md)
 
 ## Lizenzen
 

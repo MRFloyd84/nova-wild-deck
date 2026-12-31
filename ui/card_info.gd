@@ -17,7 +17,7 @@ static func trigger(d: Dictionary) -> String:
 		if f["do"] in ["clear_mem", "store_points"] or (f["do"] == "grow" and f.v is int and f.v == 0): continue
 		var s := T.pick(TRIGGERS[f.on]) if TRIGGERS.has(f.on) else ""
 		if s != "" and not s in o: o.append(s)
-	if not d.get("passive", {}).is_empty() or d.has("amp") or d.has("dead_high") or d.get("copy", false): o.append("Solange im Besitz" if T.de() else "While you own it")
+	if not d.get("passive", {}).is_empty() or d.has("amp") or d.has("dead_high") or d.get("copy", false) or d.get("alt", false) or d.has("mute") or d.has("bridge") or d.has("recall") or d.has("sun"): o.append("Solange im Besitz" if T.de() else "While you own it")
 	return "  ·  ".join(o)
 
 
@@ -31,11 +31,29 @@ static func state(run: RunState, a: Dictionary) -> Array:
 	var rnd := run.phase == "round"
 	if run.is_disabled(a):
 		var boss: bool = a.uid == run.stasis_uid or (run.has_rule("sys_failure") and a.uid == run.bosses.get("uid", -1))
-		add.call(T.sym("off") + T.rich("<o>%s</>" % (("Durch den Boss abgeschaltet" if de else "Switched off by the boss") if boss else ("In dieser Hand durch Black Cassette ausgefallen" if de else "Switched off this hand by Black Cassette"))))
+		add.call(T.sym("off") + T.rich("<o>%s</>" % (("Durch den Boss abgeschaltet" if de else "Switched off by the boss") if boss else _off_reason(run, a) if _off_reason(run, a) != "" else ("In dieser Hand durch Black Cassette ausgefallen" if de else "Switched off this hand by Black Cassette"))))
 	add.call(T.current(run, a))
 	if d.get("copy", false):
 		var s := Scoring._source(run, run.anomaly_index(a.uid))
 		add.call("[color=#5cf5c0]%s: %s[/color]" % [T.t("copy_ok"), T.n(Content.anomalies[s.id])] if not s.is_empty() else "[color=#ff5a6e]%s[/color]" % T.t("copy_no"))
+	if d.get("alt", false):
+		if rnd:
+			var s := Scoring._source(run, run.anomaly_index(a.uid))
+			add.call("[color=#5cf5c0]%s: %s[/color]" % ["Nächste Hand" if de else "Next hand", T.n(Content.anomalies[s.id])] if not s.is_empty() else "[color=#ff5a6e]%s[/color]" % ("In der nächsten Hand steht dort keine kopierbare Anomalie" if de else "No anomaly to copy there on the next hand"))
+	if d.has("steps"): o.append_array(_steps(d, a))
+	if d.has("stages"):
+		add.call(("Schritte: %d von 16" if de else "Steps: %d of 16") % int(a.n))
+		for s in d.stages:
+			add.call(("<g>%s  %s</>" if a.n >= s.n else "<o>%s  %s</>") % [("Ab %d Schritten:" if de else "From %d steps:") % s.n, s["de" if de else "en"]])
+		for k in o.size(): o[k] = T.rich(o[k])
+	if d.has("learns"):
+		var kn: Array = a.get("known", []).map(func(h): return T.n(Content.hand[h]))
+		add.call(("Gelernt (%d): %s" if de else "Learned (%d): %s") % [kn.size(), ", ".join(kn) if not kn.is_empty() else T.t("none_yet")])
+		if not run.recent.is_empty(): add.call(("Gerade gesperrt: %s" if de else "Currently blocked: %s") % ", ".join(_uniq(run.recent.slice(-2)).map(func(h): return T.n(Content.hand[h]))))
+	if d.has("charge"): add.call(("<g>Bereit</>" if de else "<g>Ready</>") if a.n <= 0.0 else ("<o>Lädt: noch %d Rundensiege</>" if de else "<o>Charging: %d more round wins</>") % int(a.n))
+	if d.id == "chrono_break": add.call(("Echos: %d von 2" if de else "Echoes: %d of 2") % int(minf(a.n, 2)))
+	if d.has("recall") and rnd: add.call(("Im Speicher: %s" if de else "In memory: %s") % (", ".join(_uniq(run.round_types).map(func(h): return T.n(Content.hand[h]))) if not run.round_types.is_empty() else T.t("none_yet")))
+	for k in o.size(): o[k] = T.rich(o[k])
 	if d.has("ghost"):
 		var g: Array = a.get("ghosts", []).map(func(x): return T.n(Content.anomalies[x.id]))
 		add.call("[color=#5cf5c0]%s: %s[/color]" % [T.t("ghosts"), ", ".join(g) if not g.is_empty() else T.t("none_yet")])
@@ -44,6 +62,9 @@ static func state(run: RunState, a: Dictionary) -> Array:
 			match f.v[2]:
 				"destroyed": add.call(("Zerstörte Karten: %d" if de else "Destroyed cards: %d") % run.destroyed)
 				"resonances": add.call(("Aktive Resonanzen: %d" if de else "Active resonances: %d") % int(Scoring.counter(run, "resonances", a)))
+				"offline": if rnd: add.call(("Abgeschaltete Anomalien: %d" if de else "Switched-off anomalies: %d") % int(Scoring.counter(run, "offline", a)))
+				"cursed": add.call(("Aktive verfluchte Anomalien: %d" if de else "Active cursed anomalies: %d") % int(Scoring.counter(run, "cursed", a)))
+				"reso_kinds": add.call(("Verschiedene Resonanzen: %d" if de else "Different resonances: %d") % int(Scoring.counter(run, "reso_kinds", a)))
 				"unique_hands": add.call(("Verschiedene Kombinationen: %d" if de else "Different hand types: %d") % int(Scoring.counter(run, "unique_hands", a)))
 				"deck_extra", "deck_missing": add.call(("Deck: %d Karten, Start: %d" if de else "Deck: %d cards, start: %d") % [run.cards.size(), run.start_size])
 				"mem": if rnd: add.call(T.rich(("Gespeichert: <p>%s Punkte</>" if de else "Stored: <p>%s points</>") % T.num(a.get("mem", 0.0))))
@@ -74,14 +95,57 @@ static func state(run: RunState, a: Dictionary) -> Array:
 				add.call(("Noch %d Zahlungen offen" if de else "%d payments left") % c.left)
 				break
 	var amp: float = Scoring._amps(run).get(a.uid, 1.0)
+	var bo: Array = Scoring._boosts(run).get(a.uid, [1.0, 1.0])
+	if bo[0] != 1.0 and not d.get("alt", false): add.call(T.rich(("<%s>Durch die Systemanomalie: %+d %%</>" if de else "<%s>System anomaly: %+d%%</>") % ["g" if bo[0] > 1.0 else "b", roundi((bo[0] - 1.0) * 100)]))
+	if bo[1] != 1.0: add.call(T.rich(("<g>Schwarze Sonne: Vorteile %+d %%</>" if de else "<g>Black Sun: benefits %+d%%</>") % roundi((bo[1] - 1.0) * 100)))
 	if amp > 1.0: add.call(T.rich(("<g>Durch Analog Signal um %d %% verstärkt</>" if de else "<g>Boosted %d%% by Analog Signal</>") % roundi((amp - 1.0) * 100)))
 	var li := Resonance.links(run)
 	var i := run.anomaly_index(a.uid)
 	var act := []
 	for k in [i - 1, i]:
 		if k >= 0 and k < li.size() and li[k] != "": act.append(T.n(Content.resonance[li[k]]))
+	for q in Resonance.bridges(run):
+		if absi(q.i - i) <= 1: act.append(T.n(Content.resonance[q.id]) + (" (Brücke)" if de else " (bridge)"))
 	if run.anomalies.size() > 1: add.call(T.sym("link") + (("Resonanz aktiv: " if de else "Resonance active: ") + ", ".join(act) if not act.is_empty() else ("Resonanz: keine" if de else "Resonance: none")))
 	return o
+
+
+static func _uniq(l: Array) -> Array:
+	var o := []
+	for x in l: if not x in o: o.append(x)
+	return o
+
+
+## Grund einer Abschaltung, die nicht vom Boss kommt.
+static func _off_reason(run: RunState, a: Dictionary) -> String:
+	var de := T.de()
+	if a.uid == run.over_uid: return "Signal Overload: in dieser Hand ausgefallen" if de else "Signal Overload: down this hand"
+	if run.sys.has("cls") and run.sys.cls in Content.anomalies[a.id].cls: return "Blackout: Klasse abgeschaltet" if de else "Blackout: class switched off"
+	var i := run.anomaly_index(a.uid)
+	if i > 0 and Content.anomalies[run.anomalies[i - 1].id].get("mute", false): return "Von der Toten Frequenz abgeschaltet" if de else "Switched off by Dead Frequency"
+	return ""
+
+
+## Entwicklungsstufen des Kollapsars; die aktuelle ist hervorgehoben.
+static func _steps(d: Dictionary, a: Dictionary) -> Array:
+	var o := [("Masse: %d von 12" if T.de() else "Mass: %d of 12") % int(minf(a.n, 12))]
+	for i in d.steps.size():
+		var s: Array = d.steps[i]
+		var last: bool = i == d.steps.size() - 1
+		var on: bool = a.n >= s[0] and (last or i == 1 or a.n < d.steps[i + 1][0])
+		o.append(("<g>%s</> %s" if on else "<o>%s</> %s") % [("Ab %d:" if T.de() else "From %d:") % s[0], T.fill(s[1 if T.de() else 2], d)])
+	return o.map(func(x): return T.rich(x))
+
+
+## Kurzanzeige auf der Karte für Legendäre ohne einfachen Zahlenwert.
+static func badge(a: Dictionary, note: String) -> String:
+	var d: Dictionary = Content.anomalies[a.id]
+	if d.has("series"):
+		for s in d.stages: if a.n < s.n: return "%d/%d" % [int(a.n), s.n]
+		return note
+	if d.id == "chrono_break": return "%d/2" % int(minf(a.n, 2))
+	if d.has("charge"): return "OK" if a.n <= 0.0 else "-%d" % int(a.n)
+	return note
 
 
 # ---------------------------------------------------------------- Synergien

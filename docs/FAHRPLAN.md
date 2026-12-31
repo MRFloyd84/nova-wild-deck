@@ -10,11 +10,11 @@
 
 ## Noch offen aus dem Gesamtkonzept
 
-| Bereich | Ziel | Stand 0.5.1 |
+| Bereich | Ziel | Stand 0.6.0 |
 |---|---|---|
-| Anomalien | 150 | 122 (79 im Shop, 43 besondere) |
-| Bosse | 40 | 29 |
-| Startdecks | 20 | 10 |
+| Anomalien | 150 | 132 (79 im Shop, 53 besondere) |
+| Bosse | 40 | 34 |
+| Startdecks | 20 | 13 |
 | Verbrauchskarten | 60 | 48 |
 | Schwierigkeitsgrade | 8 | 8 |
 | Modi | 7 | Klassisch, Endlos, Seed |

@@ -102,7 +102,7 @@ func _update() -> void:
 
 func layout() -> void:
 	var n := views.size()
-	var gap := minf(140, (size.x - 130) / (n - 1))
+	var gap := minf(140, (size.x - 124) / (n - 1))
 	for i in n:
 		views[i].home = Vector2((size.x - gap * (n - 1)) / 2 + i * gap - 60, 18)
 		views[i].z_index = 2 if views[i].picked else 0

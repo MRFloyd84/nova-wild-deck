@@ -15,7 +15,7 @@ w, l = C.Counter(), C.Counter()
 for r in R:
     w.update(r['beat'])
     if not r['won'] and r['stage'] == 2: l[r['boss']] += 1
-print('Boss-Niederlagen:', ', '.join(f'{k} {pct(l[k], w[k]+l[k])}' for k in sorted(set(w) | set(l), key=lambda k: -l[k]/(w[k]+l[k]))))
+print('Boss-Niederlagen (nur bis Sektor 8):', ', '.join(f'{k} {pct(l[k], w[k]+l[k])}' for k in sorted(set(w) | set(l), key=lambda k: -l[k]/(w[k]+l[k]))))
 c = C.defaultdict(list)
 for r in R:
     for x in r['log']: c[x[0]].append(x)

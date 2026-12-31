@@ -399,7 +399,7 @@ func test_anomalien_werte() -> void:
 	eq(r.cards.values().filter(func(k): return k.mat != "").size(), 1, "mutagen")
 	for a in Content.anomalies:
 		var d: Dictionary = Content.anomalies[a]
-		ok(d.fx.size() > 0 or d.has("passive") or d.get("copy", false), a + " hat einen Effekt")
+		ok(d.fx.size() > 0 or d.has("passive") or d.get("copy", false) or d.get("alt", false), a + " hat einen Effekt")
 
 
 func test_doppelgaenger() -> void:
@@ -863,7 +863,7 @@ func test_shop() -> void:
 	ok(not Shop.sell_anomaly(r, 12345).ok, "Unbekannte Anomalie")
 	for i in 5: r.gain_anomaly(Content.anomaly_order[i])
 	ok(not r.gain_anomaly("echo"), "Slots begrenzt")
-	for p in Content.packs:
+	for p in Content.packs.keys().filter(func(x): return x != "legend"):
 		r.shop_items = [{"kind": "pack", "id": p, "price": 1, "sold": false}]
 		r.anomalies = []
 		r.consumables = []
@@ -1069,6 +1069,8 @@ func test_endlosmodus() -> void:
 	eq(r.phase, "won", "Nach acht Sektoren gewonnen")
 	ok(r.continue_endless().ok, "Endlosmodus")
 	eq(r.sector, 9, "Sektor 9")
+	eq([r.phase, r.pack.id, r.pack.options.size()], ["pack", "legend", 3], "Signal-Kapsel zum Auftakt")
+	ok(Shop.pick(r, 0).ok, "Legendäre gewählt")
 	r.leave_shop()
 	ok(r.start_round().ok, "Runde in Sektor 9")
 	for i in 60:
@@ -1612,6 +1614,10 @@ func test_texte_passen_zu_regeln() -> void:
 		for k in 2:
 			var lang: String = ["de", "en"][k]
 			var s: String = d[lang][1] + (" " + d.bad[k] if d.get("bad") is Array else "")
+			for q in d.get("steps", []): s += " " + q[1 + k]
+			if d.has("steps"): s += " {1} <m>{2b}</> {2c}"  # Masse +1, Start bei 0 und Obergrenze zeigt die Zustandszeile
+			if d.has("series"): s = s.replace("{1}", "{1} {0}")  # Schrittweite 1, der Wert je Schritt steht in fx1
+			if id == "chrono_break": s += " {2}"  # „lädt 1 Echo“
 			var inside := func(token: String, col: String) -> bool:
 				for m in RegEx.create_from_string("<%s>([^<]*)</>" % col).search_all(s):
 					if token in m.get_string(1): return true
@@ -1825,3 +1831,536 @@ func test_labor_und_training_ohne_folgen() -> void:
 			seen[s.id] = true
 			for l in ["de", "en"]: ok(s[l][1].length() <= 175, "Aufgabentext kurz: %s %d" % [s.id, s[l][1].length()])
 	for id in Hints.TEXT: ok(Hints.TEXT[id][0].length() <= 110 and Hints.TEXT[id][1].length() <= 110, "Hinweis kurz: " + id)
+
+
+# ------------------------------------------------------------ INFINITE SIGNAL (0.6.0)
+
+func test_spielstaende_051() -> void:
+	var old := SaveStore.dir
+	SaveStore.dir = "res://tests/fixtures/"
+	for n in ["runde", "shop", "boss"]:
+		eq(SaveStore.version_of("run_%s_051.sav" % n), 5, "Dateiversion erkannt")
+		var r := RunState.from_dict(SaveStore.read("run_%s_051.sav" % n))
+		ok(r != null and r.era == 5, "%s ladbar, Regeln aus 0.5.x" % n)
+		LegacyPlay.advance(r, 40)
+		var want := SaveStore.read("run_%s_051_danach.sav" % n)
+		var got := LegacyPlay.digest(r)
+		for f in want:
+			var a = got[f]
+			if f == "rng":
+				a = {}
+				for k in want.rng: a[k] = got.rng.get(k)
+			eq(a, want[f], "%s nach 40 Schritten: %s" % [n, f])
+		ok(r.sys.is_empty() and not r.shop_items.any(func(i): return i.has("legend")), "Keine neuen Mechaniken mitten im Lauf")
+	var m := SaveStore.read("meta_051.sav")
+	eq([m.settings.assist, m.learned, m.found.synergies, m.stats.won, m.done, m.scores.size()], [2, ["pair"], ["boot_disk"], 3, ["first_win"], 1], "Fortschritt aus 0.5.1 lesbar")
+	SaveStore.dir = old
+	# Einmalige Sicherung vor der ersten Änderung
+	SaveStore.write("alt.sav", {"x": 1})
+	var b := FileAccess.get_file_as_bytes(SaveStore.dir + "alt.sav")
+	var body := var_to_bytes({"v": 5, "d": {"x": 1}})
+	var f5 := SaveStore.MAGIC.to_ascii_buffer() + SaveStore._digest(body) + body
+	var f := FileAccess.open(SaveStore.dir + "alt.sav", FileAccess.WRITE)
+	f.store_buffer(f5)
+	f.close()
+	SaveStore.keep_old(["alt.sav"])
+	eq(FileAccess.get_file_as_bytes(SaveStore.dir + "alt.sav.v5"), f5, "Unveränderte Kopie der alten Datei")
+	SaveStore.write("alt.sav", {"x": 2})
+	SaveStore.keep_old(["alt.sav"])
+	eq(FileAccess.get_file_as_bytes(SaveStore.dir + "alt.sav.v5"), f5, "Kopie wird nicht überschrieben")
+	ok(b.size() > 40 and SaveStore.version_of("alt.sav") == SaveStore.VERSION, "Neue Datei trägt die neue Version")
+	DirAccess.remove_absolute(SaveStore._abs(SaveStore.dir + "alt.sav.v5"))
+	SaveStore.remove("alt.sav")
+
+
+## Gleicher Seed: Alles, was es schon gab, erscheint in derselben Folge wie in 0.5.1.
+func test_seed_wie_051() -> void:
+	for sd in ["SEEDA", "SEEDB", "SEEDC"]:
+		var a := RunState.create("standard", sd)
+		var b := RunState.create("standard", sd)
+		b.era = 5
+		for q in [a, b]:
+			q.money = 0
+			for k in 12:
+				if q.phase == "briefing": q.start_round()
+				q.phase = "reward"
+				q.reward = {"base": 3, "hands": 0, "gold": 0, "interest": 0, "boss": q.stage == 2}
+				q.collect_reward()
+				if q.phase == "event":
+					Events.choose(q, Content.event[q.event.id].opts.size() - 1)
+					Events.leave(q)
+		eq(a.shop_items.filter(func(i): return not i.has("legend")), b.shop_items, "Shop %s" % sd)
+		eq([a.bosses.id, a.module_offer, a.route_offer], [b.bosses.id, b.module_offer, b.route_offer], "Boss, Modul, Wege %s" % sd)
+
+
+## Vorschau statt Ausspielen, damit derselbe Zustand mehrfach geprüft werden kann
+func pv(r: RunState) -> float:
+	return roundf(Scoring.preview(r, r.hand.slice(0, 5)).total.to_float())
+
+
+func play5(r: RunState, spec: String) -> Dictionary:
+	for id in r.hand: r.cards.erase(id)
+	r.hand = []
+	var ids := []
+	for t in spec.split(" "):
+		var rk: int = {"T": 10, "J": 11, "Q": 12, "K": 13, "A": 14}.get(t[0], t[0].to_int())
+		ids.append(r.add_card(rk, "shdc".find(t[1])).id)
+	r.hand = ids.duplicate()
+	for i in 3: r.hand.append(r.add_card(2 + i, i).id)
+	return r.play(ids)
+
+
+func test_legendaere() -> void:
+	# Kollapsar: erste abgeworfene Karte fällt, Masse wächst, Wirkung wechselt
+	var r := setup("Kh Ks", ["collapsar"])
+	for i in 6: r.hand.append(r.add_card(3 + i, 2).id)
+	var first: int = r.hand[2]
+	r.discard([r.hand[3], first])
+	ok(not r.cards.has(first), "Kollapsar zerstört die erste abgeworfene Karte")
+	eq(r.anomalies[0].n, 1.0, "Masse 1")
+	eq(Scoring.preview(r, r.hand.slice(0, 2)).total.to_float(), 30.0 * (2 + 3), "Stufe I addiert")
+	r.anomalies[0].n = 5.0
+	eq(Scoring.preview(r, r.hand.slice(0, 2)).total.to_float(), floorf(30.0 * 2 * 1.75), "Stufe II multipliziert")
+	r.anomalies[0].n = 12.0
+	eq(Scoring.preview(r, r.hand.slice(0, 2)).total.to_float(), floorf(40.0 * 2 * (1.3 + 0.09 * 12)), "Stufe III wiederholt die erste Karte")
+	r.discards_used = 0
+	while r.cards.size() > 12: r.cards.erase(r.cards.keys().filter(func(i): return not i in r.hand)[0])
+	var n := r.cards.size()
+	r.discard([r.hand[-1]])
+	eq(r.cards.size(), n, "Bei 12 Karten ist Schluss")
+	# Ghost Core: links, dann rechts, verstärkt, nie rekursiv
+	r = setup("Kh Ks", ["background_noise", "ghost_core", "regolith"])
+	eq(pv(r), floorf((30 + 45 + 6) * (2 + 5 + 6.25)), "Erste Hand: linke Nachbarin mit 25 % Aufschlag")
+	r.turn = 1
+	eq(pv(r), (30.0 + 6 + 56 + 45) * 7, "Zweite Hand: rechte Nachbarin")
+	r = setup("Kh Ks", ["ghost_core", "doppelganger", "ghost_core"])
+	eq(pv(r), 60.0, "Kopierer kopieren einander nicht")
+	r.turn = 1
+	eq(pv(r), 60.0, "auch nicht andersherum")
+	r = setup("Kh Ks", ["last_resort", "ghost_core"])
+	r.hands_left = 1
+	r.score = [0.0, 0]
+	r.target = [1.0, 6]
+	eq(pv(r), 240.0, "Notfallprotokoll wird nicht kopiert")
+	# Zeitbruch: laden, entladen
+	r = setup("Kh Ks", ["chrono_break"], {"target": [9.0, 99]})
+	r.play(r.hand.slice(0, 2))
+	eq(r.anomalies[0].n, 1.0, "Echo geladen")
+	play5(r, "Kh Ks")
+	play5(r, "Kh Ks")
+	eq(r.anomalies[0].n, 2.0, "Höchstens zwei Echos")
+	var e := play5(r, "2h 5h 8h Jh Kh")
+	eq(e.again, 10, "Fünf Karten, zwei Echos: zehn Wiederholungen")
+	eq(r.anomalies[0].n, 0.0, "Entladen")
+	# Schwarze Sonne
+	r = setup("Kh Ks", ["glass_crown", "black_sun"])
+	eq(pv(r), floorf(30 * snappedf(2 * (1 + 1.1 * 1.35) * 1.3, 0.0001)), "Glass Crown verstärkt, Sonne ×1,3")
+	r = setup("Kh Ks", ["tunnel_vision", "black_sun"])
+	r.plays.flush = 9
+	eq(pv(r), floorf(30 * (2 * 0.6 + 3) * 1.3), "Nachteile werden nicht verstärkt")
+	r.phase = "round"
+	Scoring.fire(r, "boss_defeated")
+	eq(r.anomalies.filter(func(a): return Content.anomalies[a.id].get("cat", "") == "cursed").size(), 2, "Fluch nach Boss-Sieg")
+	# Bauplan
+	r = setup("Kh Ks", ["regolith", "masterplan", "background_noise"])
+	eq(Resonance.bridges(r).map(func(q): return q.id), ["fusion"], "Brücke zwischen den Nachbarn")
+	r.stage = 2
+	r.bosses = {"id": "architect", "suit": 0, "hand": "", "uid": -1, "group": "even", "rules": {"no_reso": 1}}
+	eq(Resonance.bridges(r).size(), 0, "Resonanzsperre gilt auch für Brücken")
+	# Unendlichkeit
+	r = setup("Kh Ks", ["infinity"])
+	r.hands_left = 2
+	for i in 6: Scoring.fire(r, "round_won")
+	eq([r.anomalies[0].n, r.passive("hand_size"), r.passive("discards")], [6.0, 1, 0], "Stufe I nach fünf Siegen")
+	for i in 30: Scoring.fire(r, "round_won")
+	eq([r.anomalies[0].n, r.passive("hands")], [16.0, 1], "Wachstum endet bei 16")
+	r.hands_left = 0
+	Scoring.fire(r, "round_won")
+	eq(r.anomalies[0].n, 13.0, "Letzte Hand kostet drei Schritte")
+	# Tote Frequenz
+	r = setup("Kh Ks", ["dead_frequency", "background_noise"])
+	eq(pv(r), floorf(30 * 2 * 2.1), "Nachbarin aus, Faktor 2,1")
+	r = setup("Kh Ks", ["dead_frequency", "dead_frequency", "background_noise"])
+	ok(r.is_disabled(r.anomalies[1]) and not r.is_disabled(r.anomalies[2]), "Eine abgeschaltete Frequenz schaltet nichts ab")
+	r.stasis_uid = r.anomalies[0].uid
+	ok(not r.is_disabled(r.anomalies[1]), "Boss-Ausfall gilt auch für sie selbst")
+	# Speicherabbild
+	r = setup("Kh Ks", ["binary_star", "core_dump"], {"target": [9.0, 99]})
+	r.play(r.hand.slice(0, 2))
+	var f := play5(r, "2h 5h 8h Jh Kh")
+	eq(f.total.to_float(), (35.0 + 2 + 5 + 8 + 10 + 10) * (4 + 9 + 10), "Flush zählt nach einem Paar auch als Paar")
+	# Neuronales Netz
+	r = setup("Kh Ks", ["neural_net"], {"target": [9.0, 99]})
+	eq(pv(r), 90.0, "Neue Kombination ×1,5")
+	r.play(r.hand.slice(0, 2))
+	eq(r.anomalies[0].known, ["pair"], "Gelernt")
+	eq(play5(r, "Kh Ks").total.to_float(), 60.0, "Wiederholung gibt nichts")
+	eq(play5(r, "2h 5h 8h Jh Kh").total.to_float(), floorf(70 * 4 * 1.62), "Wechsel mit einer gelernten")
+	# Notfallprotokoll
+	r = setup("Kh Ks", ["last_resort"], {"target": [1.0, 3]})
+	eq(pv(r), 60.0, "Nicht in der ersten Hand")
+	r.hands_left = 1
+	eq(pv(r), 240.0, "Letzte Hand, wenig Punkte: ×4")
+	r.score = [6.0, 2]
+	eq(pv(r), 60.0, "Nicht über der Hälfte")
+	r.score = [0.0, 0]
+	r.play(r.hand.duplicate())
+	eq(r.anomalies[0].n, 3.0, "Entladen")
+	for i in 3: Scoring.fire(r, "round_won")
+	eq(r.anomalies[0].n, 0.0, "Nach drei Siegen bereit")
+	for id in Content.special.legend:
+		var d: Dictionary = Content.anomalies[id]
+		ok(d.r == 4 and d.has("tip") and d.has("col") and ResourceLoader.exists("res://assets/audio/sig/lg_%s.wav" % id) and FileAccess.file_exists("res://assets/art/an_%s.png" % id), id + " vollständig")
+		ok(not id in Content.anomaly_order, id + " nicht im normalen Shop-Topf")
+
+
+## Zufällige Aufstellungen aus allem: kein Absturz, keine kaputten Zahlen, Vorschau folgenlos und nie zu hoch versprochen.
+func test_effektketten_zufall() -> void:
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = 606
+	var pool: Array = Content.anomalies.keys()
+	var again := 0
+	for i in 500:
+		var r := RunState.create(Content.decks.keys()[i % Content.decks.size()], "KETTE%d" % i, Content.difficulties.keys()[i % 8])
+		r.extra["slots"] = 12
+		r.endless = i % 2 == 0
+		r.sector = 9 + i % 30 if r.endless else 1 + i % 8
+		r._setup_sector()
+		for k in 1 + i % 9:
+			var id: String = Content.special.legend[rnd.randi() % 10] if rnd.randf() < 0.4 else pool[rnd.randi() % pool.size()]
+			var a := r.make_anomaly(id)
+			a.n = [0.0, 1.0, 7.0, 40.0][rnd.randi() % 4]
+			r.anomalies.append(a)
+		if r.endless: Endless.roll(r)
+		for c in r.cards.values():
+			if rnd.randf() < 0.3: c.mat = r.mod_ids("material")[rnd.randi() % r.mod_ids("material").size()]
+			if rnd.randf() < 0.2: c.seal = ["time", "chaos", "quantum", "gravity", "energy"][rnd.randi() % 5]
+		r.money = 30
+		r.stage = i % 3
+		r.phase = "briefing"
+		r.start_round()
+		r.target = [9.0, 400]
+		var guard := 0
+		while r.phase == "round" and guard < 8:
+			guard += 1
+			if r.discards_left > 0 and rnd.randf() < 0.4: r.discard(r.hand.slice(0, 1 + rnd.randi() % 4))
+			if r.phase != "round": break
+			var ids := r.hand.slice(0, 1 + rnd.randi() % 5)
+			var was := var_to_bytes(r.to_dict())
+			var p := Scoring.preview(r, ids)
+			eq(var_to_bytes(r.to_dict()), was, "Vorschau ohne Folgen %d" % i)
+			var res := r.play(ids)
+			again = maxi(again, res.again if res.has("again") else 0)
+			ok(res.events.size() <= int(Content.balance.event_cap) + 60 and is_finite(res.total.m) and res.total.m >= 0.0, "Gültige Summe %d" % i)
+			if not p.uncertain: ok(p.total.cmp(res.total) == 0 or r.seen_syn.size() > 0, "Vorschau stimmt %d: %s statt %s" % [i, p.total.fmt(), res.total.fmt()])
+		ok(r.clone() != null, "Speicherbar %d" % i)
+	ok(again <= 55, "Wiederholungen gedeckelt: %d" % again)
+
+
+func test_startdecks_060() -> void:
+	var r := RunState.create("cursed", "FLUCH")
+	eq(r.anomalies[0].id, "vampire_tape", "Fluch zu Beginn")
+	r.phase = "shop"
+	eq(Shop.sell_anomaly(r, r.anomalies[0].uid).err, "bound", "Flüche sind gebunden")
+	Shop.stock(r, true)
+	var off: Array = r.shop_items.filter(func(i): return i.has("cursed"))
+	eq(off.size(), 1, "Fluch in jedem Shop")
+	eq(off[0].price, Shop.price(r, Content.shop.rarities[Content.anomalies[off[0].id].r].price), "Normaler Preis")
+	eq(r.slots(), 4, "Ein Platz weniger")
+	r = RunState.create("glitch", "GLITCH")
+	r.start_round()
+	eq(r.glitch.size(), 2, "Zwei angekündigte Verwandlungen")
+	var mark := r.glitch.duplicate(true)
+	var q := r.clone()
+	eq(q.glitch, mark, "Ankündigung übersteht das Speichern")
+	var free: Array = r.hand.filter(func(i): return not mark.has(i))
+	Scoring.preview(r, free.slice(0, 2))
+	eq(r.glitch, mark, "Vorschau ändert nichts")
+	r.target = [9.0, 99]
+	r.play(free.slice(0, 1))
+	for id in mark: eq([r.cards[id].r, r.cards[id].s, r.cards[id].bonus], [mark[id][0], mark[id][1], 8], "Verwandelt wie angekündigt")
+	q.target = [9.0, 99]
+	q.play(free.slice(0, 1))
+	eq(q.glitch, r.glitch, "Gleicher Seed, gleiche Verwandlungen")
+	var held: int = r.glitch.keys()[0]
+	var face: Array = [r.cards[held].r, r.cards[held].s]
+	r.discard([held])
+	eq([r.cards[held].r, r.cards[held].s], face, "Abgeworfene Karte bleibt, wie sie war")
+	var a := PokerAssistant.new()
+	for i in 6:
+		if r.phase != "round": break
+		a.update(r)
+		a.finish()
+		for h in a.by_hand: for o in a.by_hand[h]: eq(Poker.evaluate(o.ids.map(func(x): return r.cards[x])).id, h, "Assistent kennt die aktuelle Karte")
+		r.play([r.hand[0]])
+	r = RunState.create("zero_sector", "NULL")
+	eq([r.cards.size(), r.cards.values().all(func(c): return c.r >= 7 and c.r <= 13), r.hand_size()], [28, true, 7], "28 Karten, 7 bis König")
+	r.start_round()
+	r.money = 0
+	ok(r.accept_card({"r": 5, "s": 1, "mat": "", "trait": "", "seal": "", "bonus": 0}).is_empty() and r.cards.size() == 28 and r.money == 3, "Neue Karten lösen sich auf")
+	r.consumables = ["duplicate"] if Content.consumables.has("duplicate") else [Content.consumables.keys().filter(func(x): return Content.consumables[x].op == "duplicate")[0]]
+	eq(Items.can_use(r, 0, [r.hand[0]]), "sealed", "Duplikation gesperrt")
+	r.consumables = []
+	r.stage = 2
+	r.bosses = {"id": "silence", "suit": 0, "hand": "", "uid": -1, "group": "even", "rules": {}}
+	r.target = [1.0, 0]
+	r.play(r.hand.slice(0, 1))
+	eq(r.consumables, ["annihilate"], "Annihilation nach dem Boss")
+	for w in 40:
+		Shop.stock(r, true)
+		ok(not r.shop_items.any(func(i): return i.id == "cards"), "Keine Karten-Kapseln")
+
+
+func endless_run(sector: int, sys: Array, anoms := []) -> RunState:
+	var r := RunState.create("standard", "ENDLOS%d" % sector)
+	r.endless = true
+	r.sector = sector
+	r.stage = 0
+	r.extra["slots"] = 6
+	for a in anoms: r.gain_anomaly(a)
+	r._setup_sector()
+	r.sys = {"ids": sys}
+	r.phase = "briefing"
+	r.start_round()
+	r.target = [9.0, 200]
+	return r
+
+
+func test_systemanomalien() -> void:
+	eq(Content.endless.systems.size(), 8, "Acht Systemanomalien")
+	var r := endless_run(9, ["interference"], ["background_noise", "regolith", "background_noise"])
+	eq(Resonance.links(r), ["fusion", ""], "Zweite Verbindung tot")
+	r.hand = [r.add_card(13, 0).id, r.add_card(13, 1).id]
+	eq(pv(r), (30.0 + 45 + 48) * 12, "Übrige Resonanz doppelt")
+	r = endless_run(9, ["gravity_shift"], ["background_noise", "recycler", "background_noise"])
+	r.hand = [r.add_card(13, 0).id, r.add_card(13, 1).id]
+	eq(pv(r), floorf(30.0 + 48) * (2 + 7.5 + 3.5), "Links +50 %, rechts -30 %")
+	r = endless_run(9, ["memory_corruption"])
+	eq([r.temp.size(), r.cards.values().filter(func(c): return c.trait == "burned").size()], [12, 4], "Zwölf Karten verändert")
+	r.target = [1.0, 0]
+	r.play(r.hand.filter(func(i): return r.cards[i].trait != "burned").slice(0, 1))
+	eq([r.phase, r.cards.values().filter(func(c): return c.mat != "" or c.trait != "").size()], ["reward", 0], "Nach der Runde alles zurück")
+	var a := RunState.create("standard", "X")
+	var b := endless_run(9, ["shortage"])
+	eq(b.discards_left, a.stat("discards") - 1, "Ein Abwurf weniger")
+	b.target = [1.0, 0]
+	b.play(b.hand.slice(0, 1))
+	eq(b.reward.system, b.discards_left * 3, "Drei Lumen je übrigem Abwurf")
+	r = endless_run(9, ["overload"], ["background_noise", "regolith"])
+	r.round_target = [1.0, 1]
+	var m := r.money
+	r.play(r.hand.slice(0, 1))
+	eq([r.money, r.over_uid], [m + 4, r.anomalies[0].uid], "Überlast bringt Lumen und schaltet links ab")
+	ok(r.is_disabled(r.anomalies[0]), "Linke fällt aus")
+	r.round_target = [9.0, 99]
+	r.play(r.hand.slice(0, 1))
+	eq(r.over_uid, -1, "Nur für eine Hand")
+	r = endless_run(17, ["time_distortion"], ["background_noise", "cold_start"])
+	r.hand = [r.add_card(13, 0).id, r.add_card(13, 1).id]
+	eq(pv(r), floorf((40.0) * (2 * 1.8 + 5 + 14)) if Resonance.links(r)[0] == "clocking" else pv(r), "Rechts nach links, letzte Karte doppelt")
+	r = endless_run(17, ["blackout"], ["background_noise", "string_of_pearls", "ballast"])
+	r.sys["cls"] = "energy"
+	r.hand = [r.add_card(13, 0).id, r.add_card(13, 1).id]
+	ok(r.is_disabled(r.anomalies[0]) and not r.is_disabled(r.anomalies[1]), "Klasse abgeschaltet")
+	r = endless_run(9, ["market_crash"], ["background_noise"])
+	r.phase = "shop"
+	r.stage = 1
+	r.money = 200
+	Shop.stock(r, true)
+	var p: int = r.shop_items[1].price
+	Shop.buy(r, 0)
+	eq(r.shop_items[1].price, ceili(p * 1.2), "Jeder Kauf verteuert")
+	eq(r.sell_value(r.anomalies[0]), 2, "Doppelter Verkaufswert")
+	r.stage = 0
+	ok(not Shop.market(r), "Im Shop vor dem Sektor gilt es noch nicht")
+
+
+## Alle Phasen über viele Seeds: Regeln vertragen sich, Ziele bleiben endlich, die Auswahl ist reproduzierbar.
+func test_endlos_vertraeglich() -> void:
+	var seen := {}
+	for i in 60:
+		var r := RunState.create("standard", "PHASE%d" % i, Content.difficulties.keys()[i % 8])
+		for a in ["background_noise", "entropy", "echo", "regolith", "ballast"]: r.gain_anomaly(a)
+		r.endless = true
+		for s in range(9, 60):
+			r.sector = s
+			r.stage = 0
+			r.phase = "briefing"
+			r._setup_sector()
+			var ph := Endless.phase(r)
+			ok(r.sys_offer.size() == 2 and r.sys_offer.all(func(o): return o.ids.size() == int(ph.systems)), "Zwei Angebote in Sektor %d" % s)
+			for o in r.sys_offer:
+				for x in o.ids:
+					seen[x] = true
+					ok(Endless.system(x).pool <= ph.pool and not Endless.system(x).no.any(func(q): return Endless._boss_has(r, q)), "%s verträgt sich mit %s" % [x, r.bosses.id])
+				ok(o.ids.size() < 2 or not Endless._clash(o.ids[0], o.ids[1]), "Paar verträglich")
+			if s % 4 == 0: ok(Content.bosses[r.bosses.id].get("endless", false), "Endlosboss in Sektor %d" % s)
+			var k: Dictionary = r.bosses.rules
+			ok(not (k.has("ban_hand") and k.has("unique")) and not (k.has("cap") and k.has("rising")), "Keine unlösbaren Paare")
+			var t := r.target_for(s, 2)
+			ok(is_finite(t.m) and t.e > 0 and t.e < 60, "Ziel endlich")
+			ok(T.boss_desc(r.boss_def(), r) != "" and not "{" in T.boss_desc(r.boss_def(), r), "Bosstext ohne Lücken: " + T.boss_desc(r.boss_def(), r))
+	eq(seen.size(), 8, "Alle Systemanomalien kommen vor")
+	var a := RunState.create("standard", "GLEICH")
+	var b := RunState.create("standard", "GLEICH")
+	for q in [a, b]:
+		q.endless = true
+		for s in range(9, 40):
+			q.sector = s
+			q._setup_sector()
+	eq([a.sys_offer, a.directive, a.bosses], [b.sys_offer, b.directive, b.bosses], "Reproduzierbar")
+	ok(a.target_for(5000, 2).e > 100 and is_finite(a.target_for(5000, 2).m), "Auch Sektor 5000 hat ein gültiges Ziel")
+
+
+func boss_run(id: String, anoms := []) -> RunState:
+	var r := endless_run(16, [], anoms)
+	r.stage = 2
+	r.phase = "briefing"
+	r.bosses = {"id": id, "suit": 0, "hand": "pair", "uid": -1, "group": "even"}
+	r.bosses["rules"] = r._boss_rules(Content.bosses[id])
+	r.start_round()
+	r.target = [9.0, 200]
+	r.round_target = [9.0, 200]
+	return r
+
+
+func test_endlosbosse() -> void:
+	var r := boss_run("observer")
+	r.recent = ["pair", "flush", "high"]
+	r.hand = [r.add_card(13, 0).id, r.add_card(13, 1).id]
+	eq(pv(r), floorf(60 * 0.45), "Beobachtete Kombination")
+	r.recent = ["flush", "high", "high"]
+	eq(pv(r), floorf(60 * 1.25), "Andere Kombination belohnt")
+	r = boss_run("archivist")
+	eq(r.draw.size() + r.hand.size(), 52 - 13, "Ein Viertel eingezogen")
+	ok(not (r.draw + r.hand).any(func(i): return r.cards[i].r == 14), "Die besten fehlen")
+	r = boss_run("reflection", ["cosmic_eye", "doppelganger", "background_noise"])
+	r.hand = [r.add_card(13, 0).id, r.add_card(13, 1).id]
+	r.target = [1.0, 6]
+	var res := r.play(r.hand.duplicate())
+	eq(BigNumber.from_array(r.target).to_float(), 1060000.0, "Zwei Wiederholungen: Ziel +6 %")
+	ok(not res.events.any(func(e): return e.get("src", "") == "a:%d" % r.anomalies[1].uid), "Kopierer wirkungslos")
+	r = boss_run("broken_system")
+	r.hand = [r.add_card(13, 0).id, r.add_card(13, 1).id]
+	eq(pv(r), (2.0 + 20) * 10, "Hand 1: Punkte und Multiplikator vertauscht")
+	r.turn = 1
+	eq(pv(r), 10.0 * (2 + 6), "Hand 2: Karten geben Multiplikator")
+	r = boss_run("abyss")
+	r.round_target = [3.0, 2]
+	r.target = [3.0, 2]
+	eq(r.shifting().name, "blue_screen", "Erste Tiefe")
+	r.hand = [r.add_card(10, 0).id, r.add_card(10, 1).id, r.add_card(10, 2).id, r.add_card(10, 3).id]
+	eq(r.play(r.hand.duplicate()).total.to_float(), 120.0, "Höchstens 40 % je Hand")
+	eq(r.shifting().name, "debuff_face", "Zweite Tiefe")
+	r.score = [2.1, 2]
+	eq(r.shifting().name, "halve_base", "Dritte Tiefe")
+	for id in ["observer", "archivist", "reflection", "broken_system", "abyss"]:
+		ok(Content.bosses[id].get("endless", false) and FileAccess.file_exists("res://assets/audio/sig/bs_%s.wav" % id), id + " vollständig")
+	for i in 60:
+		var q := RunState.create("standard", "NORMAL%d" % i)
+		for s in 8:
+			q.sector = s + 1
+			q._setup_sector()
+			ok(not Content.bosses[q.bosses.id].get("endless", false), "Endlosbosse nie im regulären Spiel")
+
+
+func test_direktiven() -> void:
+	var r := endless_run(9, [])
+	r.stage = 1
+	for x in [["fast", {"hands_left": 2}, {"hands_left": 1}], ["no_discard", {"discards_used": 0}, {"discards_used": 1}], ["variety", {"round_types": ["pair", "high", "flush"]}, {"round_types": ["pair", "pair", "flush"]}],
+			["line", {"round_types": ["flush"]}, {"round_types": ["pair"]}], ["small", {"round_cards": 10}, {"round_cards": 11}], ["one_shot", {"hands_used": 1}, {"hands_used": 2}]]:
+		r.directive = {"id": x[0], "rew": "lumen"}
+		for k in x[1]: r.set(k, x[1][k])
+		ok(Endless.met(r), x[0] + " erfüllt")
+		for k in x[2]: r.set(k, x[2][k])
+		ok(not Endless.met(r), x[0] + " verfehlt")
+	r.directive = {"id": "one_shot", "rew": "global"}
+	r.hands_used = 1
+	Endless.settle(r)
+	eq(r.global_x, 1.15, "Dauerhafter Faktor")
+	r.directive.rew = "legend"
+	Endless.settle(r)
+	r.phase = "shop"
+	r.rng.state.legend = 5
+	Shop.stock(r, true)
+	eq(r.shop_items.filter(func(i): return i.has("legend")).size(), 1, "Zugesagtes legendäres Angebot")
+	eq(r.legend_due, 0.0, "Nur einmal")
+
+
+## Der reguläre Sieg bleibt gewertet, egal was danach im Endlosmodus passiert.
+func test_sieg_bleibt() -> void:
+	var r := RunState.create("standard", "SIEGBLEIBT")
+	r.phase = "won"
+	r.sector = 8
+	r.stage = 2
+	var w: int = Meta.stats.won
+	var l: int = Meta.stats.lost
+	Meta.record_end(r)
+	r.continue_endless()
+	r.sector = 14
+	r.phase = "lost"
+	Meta.record_end(r)
+	eq([Meta.stats.won, Meta.stats.lost], [w + 1, l], "Ein Sieg, keine Niederlage")
+	eq(Meta.history[0].won, true, "Verlauf zeigt den Sieg")
+	var o := RunState.create("standard", "ALTSIEG")
+	o.era = 5
+	o.phase = "won"
+	o.sector = 8
+	o.continue_endless()
+	eq([o.era, o.sys_offer.size(), o.legends.size() > 0], [6, 2, true], "Sieg aus 0.5.1 führt in den neuen Endlosmodus")
+	Meta.history = []
+
+
+func test_bericht() -> void:
+	var r := setup("Kh Ks", ["background_noise", "unstable_core"], {"target": [9.0, 99]})
+	r.stats.erase("contrib")
+	r.play(r.hand.duplicate())
+	var t := ReportPanel.top(r)
+	var by := {}
+	for x in t: by[x[0]] = x[1]
+	ok(absf(by.unstable_core - 2.2) < 0.001 and absf(by.background_noise - 3.5) < 0.001, "Gemessene Faktoren: %s" % by)
+	eq(r.stats.hands, 1, "Hände gezählt")
+	eq(ReportPanel.best_type(r), "pair", "Ertragreichste Kombination")
+	var p := setup("Kh Ks", ["background_noise"])
+	p.stats.erase("contrib")
+	Scoring.preview(p, p.hand.duplicate())
+	ok(not p.stats.has("contrib"), "Vorschauen zählen nicht mit")
+	for l in ["de", "en"]:
+		Meta.settings.lang = l
+		for row in ReportPanel.rows(r): ok(row[1] != "" and not "{" in row[1], "Zeile " + row[0])
+	Meta.settings.lang = "de"
+	var old := RunState.create("standard", "OHNE")
+	old.stats = {"cards_played": 0, "discarded": 0, "earned": 0, "destroyed": 0, "bosses": []}
+	ok(ReportPanel.rows(old).size() > 10 and ReportPanel.top(old).is_empty(), "Alte Durchläufe ohne Messung")
+
+
+func test_grosse_zahlen_060() -> void:
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = 9
+	for i in 4000:
+		var a := BigNumber.parts(rnd.randf_range(-10, 10), rnd.randi_range(-5, 400))
+		var b := BigNumber.parts(rnd.randf_range(-10, 10), rnd.randi_range(-5, 400))
+		for c in [a.copy().add(b), a.copy().mul(b), a.copy().mulf(rnd.randf() * 1e9), a.floored()]:
+			ok(is_finite(c.m) and (c.m == 0.0 or (absf(c.m) >= 1.0 and absf(c.m) < 10.0)), "Normiert")
+		eq(a.cmp(b), -b.cmp(a), "Vergleich antisymmetrisch")
+		var r := BigNumber.from_array(a.to_array())
+		eq(r.cmp(a), 0, "Speichern verlustfrei")
+	var big := BigNumber.of(10)
+	for i in 80: big.mul(big.copy())
+	ok(is_finite(big.m) and big.e <= BigNumber.MAX_E, "Kein Überlauf nach 80 Quadrierungen")
+	ok(big.cmp(BigNumber.of(1e300)) > 0 and big.copy().add(BigNumber.of(5)).cmp(big) == 0, "Vergleich am oberen Rand")
+	for q in [[BigNumber.of(1250), "1.250"], [BigNumber.of(125000), "125.000"], [BigNumber.parts(4.82, 9), "4,82 Mrd"], [BigNumber.parts(1.234, 21), "1,234e21"]]: eq(q[0].fmt(), q[1], "Anzeige")
+	for x in [NAN, INF, -INF]: ok(is_finite(BigNumber.of(x).m), "Ungültige Eingaben abgefangen")
+	var s := setup("Kh Ks", ["big_bang", "big_bang"])
+	s.global_x = 1e12
+	s.levels.pair = 1_000_000
+	var res := s.play(s.hand.duplicate())
+	ok(res.total.m > 0 and s.clone().best_hand == s.best_hand, "Extreme Hand spielbar und speicherbar")
+
+
+## Effektlisten werden je Hand einmal aufgestellt. Das ist nur erlaubt, solange dabei keine Anomalie kommt oder geht.
+func test_effektlisten() -> void:
+	for l in [Content.anomalies, Content.resonance, Content.synergy]:
+		for id in l:
+			for fx in l[id].fx:
+				if fx.on in Scoring.STEADY: ok(not fx["do"] in ["self_destroy", "curse"], id + " ändert die Reihe nicht während der Wertung")

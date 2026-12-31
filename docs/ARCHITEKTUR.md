@@ -38,6 +38,8 @@ Deshalb kann eine abgebrochene Animation weder Karten verlieren noch Belohnungen
 | Fusion, Entwicklung, Werkstatt | `game/fusion.gd`, `game/evolution.gd`, `game/workshop.gd` |
 | Ereignisse, Wege, Synergien, geheime Bosse | `game/events.gd`, `game/routes.gd`, `game/synergy.gd`, `game/secret_boss.gd` |
 | Rangliste | `core/scores.gd` |
+| Endlosmodus | `game/endless.gd`, Anzeige in `ui/endless_panel.gd` |
+| Durchlaufbericht, Meldungen | `ui/report_panel.gd`, `ui/signal_banner.gd` |
 | Detailansicht, Beispiele, Synergien | `ui/card_info.gd`, `game/sandbox.gd` |
 | Wertungsanalyse | `game/analysis.gd`, Anzeige in `ui/analysis_panel.gd` |
 | Training, Labor, Hinweise | `ui/training.gd` und `ui/learn_screen.gd`, `ui/lab_screen.gd`, `ui/hints.gd` |
@@ -61,6 +63,33 @@ Eine Anomalie besteht nur aus Daten:
 
 Die feste Reihenfolge steht im Kopf von `game/scoring.gd`. Effekte lösen nie neue Effekte derselben Art aus, Wiederholungen sind je Karte auf 12 begrenzt, Ereignislisten auf 4000 Einträge.
 
+### Wertungsreihenfolge
+
+1. Kombination und Stufe, Boss-Einfluss auf die Grundwerte
+2. `before`: Wachstum vor der Wertung
+3. Je gewerteter Karte, gegebenenfalls mehrfach: Kartenwert, Material, Eigenschaft, Siegel, dann `card` je Anomalie von links nach rechts. Nach jeder Anomalie folgt die Brücke des Bauplans, falls sie dort sitzt, dann die Resonanz zum rechten Nachbarn, zuletzt die Synergien
+4. `held`: Karten, die auf der Hand bleiben
+5. `hand`: Anomalien, Resonanzen, Synergien
+6. Boss-Faktor, Fluchdeck, dauerhafter Faktor, dann Punkte × Multiplikator, zuletzt die Deckelung durch The Abyss
+7. `after`: Entwicklungen, Zerstörung, Kopien, Wachstum
+
+Time Distortion und die Spiegelregel kehren Schritt 3 und 5 um.
+
+### Verstärker und Kopien
+
+- `Scoring._boosts` sammelt Ghost Core, Schwarze Sonne, Gravity Shift und Blackout einmal je Hand. Bei Faktoren wird nur der Teil über ×1 verstärkt
+- Schwarze Sonne verstärkt nur Vorteile, die übrigen auch Nachteile
+- Kopien reichen eine Ebene tief: Kopierer übernehmen nie andere Kopierer. `NO_COPY` nennt Wirkungen, die Bestand oder Wachstum ändern und nie kopiert werden
+- `Scoring._plan` stellt die Effektliste je Auslöser einmal pro Hand auf. Erlaubt nur für `STEADY`-Auslöser, bei denen keine Anomalie kommen oder gehen kann
+
+### Quellen im Ereignisprotokoll
+
+`a:<uid>` Anomalie · `r:<Verbindung>` Resonanz · `b:<uid>` Brücke · `s:<Name>` Synergie · `boss` · `deck` Fluchdeck · `global` dauerhafter Faktor · leer: Karte. `_book` summiert daraus die gemessenen Beiträge für den Durchlaufbericht.
+
+## Endlosmodus
+
+`game/endless.gd` und `data/endless.json`. `roll()` legt beim Betreten eines Sektors zwei Angebote, die Zusatzregeln des Bosses und die Direktive fest. Unverträgliche Paare stehen als Daten daneben (`no`, `clash`, `extra_no`). Der Zielzuwachs je Sektor `k` nach Sektor 8 ist `growth·k + accel·k²` in Zehnerpotenzen.
+
 ## Beschreibungen
 
 Texte stehen neben den Regeln in `data/*.json` und enthalten keine eigenen Zahlen der Effekte, sondern Platzhalter, die `T.fill` aus denselben Daten füllt, mit denen `Scoring` rechnet.
@@ -82,7 +111,7 @@ Training, Labor und Beispiele laufen auf eigenen `RunState`-Objekten aus `Sandbo
 
 ## Zufall
 
-SplitMix64 mit zehn getrennten Strömen (neu seit 0.5.0: `event`, `route`, `workshop`), unabhängig von der Godot-Version. Der Zustand jedes Stroms wird mitgespeichert.
+SplitMix64 mit dreizehn getrennten Strömen (0.5.0: `event`, `route`, `workshop`; 0.6.0: `legend`, `glitch`, `endless`), unabhängig von der Godot-Version. Der Zustand jedes Stroms wird mitgespeichert.
 
 ## Speichern
 
@@ -90,7 +119,7 @@ SplitMix64 mit zehn getrennten Strömen (neu seit 0.5.0: `event`, `route`, `work
 
 ### Alte Durchläufe
 
-`RunState.era` steht bei neuen Durchläufen auf 5. Ein Durchlauf aus einer früheren Version lädt mit 0 und behält bis zu seinem Ende die alten Regeln: keine Ereignisse, Wege, Synergien, Entwicklungen, Werkstatt oder verfluchten Angebote. Der Poker-Assistent wirkt auch dort. `tests/fixtures/*_041.sav` sind echte Spielstände aus 0.4.1 samt dem Ergebnis von 40 weiteren Schritten in 0.4.1; der Test verlangt exakt dasselbe Ergebnis.
+`RunState.era` steht bei neuen Durchläufen auf 6. Ein Durchlauf aus 0.5.x lädt mit 5 und kennt keine Legendären, neuen Synergien und keinen neuen Endlosmodus; erst „Endlosmodus“ nach einem Sieg hebt ihn auf 6. Ein Durchlauf aus einer früheren Version lädt mit 0 und behält bis zu seinem Ende die alten Regeln: keine Ereignisse, Wege, Synergien, Entwicklungen, Werkstatt oder verfluchten Angebote. Der Poker-Assistent wirkt auch dort. `tests/fixtures/*_041.sav` sind echte Spielstände aus 0.4.1 samt dem Ergebnis von 40 weiteren Schritten in 0.4.1; der Test verlangt exakt dasselbe Ergebnis.
 
 ## Neue Anomalien
 

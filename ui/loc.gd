@@ -121,6 +121,22 @@ const S := {
 	"cat_fused": ["Fusion", "Fusion"],
 	"cat_evolved": ["Entwickelt", "Evolved"],
 	"cat_cursed": ["Verflucht", "Cursed"],
+	"cat_legend": ["Infinite Collection", "Infinite Collection"],
+	"legends": ["Legendäre", "Legendaries"], "systems": ["Endlosmodus", "Endless mode"],
+	"report": ["Bericht", "Report"], "phase": ["Phase", "Phase"], "directive": ["Direktive", "Directive"], "directive_ok": ["Direktive erfüllt", "Directive complete"],
+	"rew_system": ["Übrige Abwürfe", "Discards left"], "bound": ["Gebunden", "Bound"], "err_bound": ["Verfluchte Anomalien sind an dieses Deck gebunden", "Cursed anomalies are bound to this deck"],
+	"err_sealed": ["Dieses Deck nimmt keine neuen Karten auf", "This deck accepts no new cards"], "discharged": ["Entladen", "Discharged"], "capped": ["Höchstens %d %%", "%d%% at most"],
+	"sig_phase": ["INFINITE PHASE REACHED", "INFINITE PHASE REACHED"], "sig_legend": ["LEGENDARY SIGNAL DETECTED", "LEGENDARY SIGNAL DETECTED"], "sig_record": ["NEW PERSONAL RECORD", "NEW PERSONAL RECORD"],
+	"legal": ["Lizenzen und Datenschutz", "Licenses and privacy"],
+	"privacy": ["Datenschutz\n\nDas Spiel sammelt keine Daten, enthält keine Werbung und braucht kein Internet. Spielstand und Statistik liegen nur auf deinem Gerät. Ist die Android-Sicherung eingeschaltet, kann dein Gerät sie zusätzlich in deinem Google-Konto sichern. Einzige Berechtigung: Vibration.", "Privacy\n\nThe game collects no data, contains no ads and needs no internet. Your progress is stored on your device only. If Android backup is on, your device may also save it to your Google account. Only permission: vibration."],
+	"legal_own": ["Spiel, Grafik, Musik und Klang: eigene Werke für NOVA – Wild Deck.", "Game, art, music and sound: original works for NOVA – Wild Deck."],
+	"sig_limit": ["SYSTEM LIMIT EXCEEDED", "SYSTEM LIMIT EXCEEDED"], "sig_reso": ["RESONANCE ESTABLISHED", "RESONANCE ESTABLISHED"],
+	"choose_system": ["Wähle die Systemanomalie dieses Sektors", "Choose this sector's system anomaly"], "active_system": ["Aktiv in diesem Sektor", "Active this sector"], "counter": ["Gegenmittel", "Counter"],
+	"dissolves": ["Löst sich in 3 Lumen auf", "Dissolves into 3 lumen"], "becomes": ["Wird nach deiner nächsten Aktion zu %s %s", "Becomes %s %s after your next action"],
+	"rp_top": ["Stärkste Anomalien", "Strongest anomalies"], "rp_none": ["Noch keine Wertung gemessen.", "Nothing measured yet."], "rp_line": ["hat den Zwischenstand im Schnitt <x>×%s</> verstärkt. Hände: %d", "raised the running score by <x>×%s</> on average. Hands: %d"],
+	"rp_how": ["Gemessen in der tatsächlichen Reihenfolge jeder Hand. Was eine Karte bei anderen auslöst, ist nicht enthalten.", "Measured in the actual order of each hand. What a card enables in others is not included."],
+	"rp_mix": ["Wechselwirkungen, nicht einzeln zurechenbar", "Interactions, not attributable to one card"], "rp_again": ["Karten %d-mal erneut ausgelöst", "Cards triggered again %d times"],
+	"rp_type": ["Ertragreichste Kombination", "Best-scoring hand type"], "rp_hands": ["Gespielte Hände", "Hands played"],
 	"syn_title": ["SECRET RESONANCE DETECTED", "SECRET RESONANCE DETECTED"],
 	"fusions": ["Fusionen", "Fusions"],
 	"evolved": ["Entwicklungen", "Evolutions"],
@@ -292,6 +308,8 @@ static func fill(s: String, d: Dictionary, luck := 0) -> String:
 	s = s.replace("{hd}", str(p.get("discards", 0))).replace("{hh}", str(p.get("hands", 0))).replace("{hs}", str(p.get("hand_size", 0))).replace("{hsa}", str(absi(p.get("hand_size", 0))))
 	s = s.replace("{interest}", str(p.get("interest_cap", 0))).replace("{boss_target}", str(p.get("boss_target", 0))).replace("{price}", str(p.get("price", 0))).replace("{upkeep}", str(d.get("own_upkeep", 0)))
 	for k in d.get("debt", {}): s = s.replace("{debt_%s}" % k, str(d.debt[k]))
+	if d.has("curse_x"): s = s.replace("{curse}", num(d.curse_x))
+	if d.has("glitch_points"): s = s.replace("{gp}", str(d.glitch_points))
 	for k in ["pay", "due", "money"]:
 		if d.has(k): s = s.replace("{%s}" % k, str(d[k]))
 	if d.get("mods", {}).has("interest_cap"):
@@ -315,14 +333,16 @@ static func boss_desc(b: Dictionary, run: RunState) -> String:
 	var out := []
 	for k in rules:
 		var v = rules[k]
-		if v is Array and v.size() == 3: v = v[0]
+		if v is Array and v.size() == 3 and not v[0] is Array: v = v[0]
 		if (v is int or v is float) and v == 0: continue
 		var s: String = Content.rules[k]["de" if de_ else "en"]
-		if k == "rotate":
-			var at: int = run.turn % v.size() if run and run.phase == "round" and run.bosses.get("id", "") == b.id else 0
+		if k in ["rotate", "depth"]:
+			var live: bool = run != null and run.phase == "round" and run.bosses.get("id", "") == b.id
+			var at: int = 0 if not live else (run.turn % v.size() if k == "rotate" else run.depth())
 			for i in 2:
+				if k == "depth" and at + i >= v.size(): break
 				var q: Array = v[(at + i) % v.size()]
-				s += " [color=#ffd84d]%s:[/color] %s" % [["Jetzt", "Danach"][i] if de_ else ["Now", "Next"][i], Content.rules[q[0]]["de" if de_ else "en"].replace("{p}", str(roundi(float(q[1]) * 100.0)))]
+				s += " [color=#ffd84d]%s:[/color] %s" % [["Jetzt", "Danach"][i] if de_ else ["Now", "Next"][i], Content.rules[q[0]]["de" if de_ else "en"].replace("{p}", str(roundi(float(q[1]) * 100.0))).replace("{v}", num(float(q[1])))]
 			out.append(s)
 			continue
 		if v is Array: s = s.replace("{a}", num(v[0])).replace("{b}", num(v[1]))
@@ -357,9 +377,9 @@ static func classes(d: Dictionary) -> String:
 ## Aktuelle Grundwerte einer Kombination mit Stufe und Boss-Einfluss: [Punkte, Mult]
 static func base_values(run: RunState, hand: String) -> Array:
 	var h: Dictionary = Content.hand[hand]
+	if run and run.phase == "round": return Scoring.base_of(run, hand).map(func(x): return big(x, 2))
 	var l: int = run.levels[hand] - 1 if run else 0
-	var half: float = run.rule("halve_base") if run and run.phase == "round" and run.has_rule("halve_base") else 1.0
-	return [num(ceilf((h.p + l * h.up[0]) * half)), num(maxf(1.0, (h.m + l * h.up[1]) * half))]
+	return [num(h.p + l * h.up[0]), num(h.m + l * h.up[1])]
 
 
 ## Entwicklungsweg einer Anomalie, mit Fortschritt der übergebenen Instanz.
@@ -395,10 +415,11 @@ static func diff_rules(d: Dictionary) -> String:
 static func reward(r: String) -> String:
 	var p := r.split(":")
 	match p[0]:
+		"legend": return ("Legendäre Anomalie " if de() else "Legendary anomaly ") + n(Content.anomalies[p[1]])
 		"deck": return ("Startdeck " if de() else "Deck ") + n(Content.decks[p[1]])
 		"bg": return ("Hintergrund wählbar: " if de() else "Background: ") + t("bg_" + p[1])
 		"track": return ("Musikstück " if de() else "Track ") + Sound.TRACKS[p[1]].title
-	var b := {"sunset": ["Sonnenuntergang", "Sunset"], "circuit": ["Platine", "Circuit"], "pixel": ["Pixelflotte", "Pixel Fleet"], "tape": ["Mixtape", "Mixtape"], "holo": ["Hologramm", "Hologram"], "failure": ["Systemfehler", "System Failure"], "grid": ["Tunnel", "Tunnel"], "signal": ["Frequenz", "Frequency"]}
+	var b := {"sunset": ["Sonnenuntergang", "Sunset"], "circuit": ["Platine", "Circuit"], "pixel": ["Pixelflotte", "Pixel Fleet"], "tape": ["Mixtape", "Mixtape"], "holo": ["Hologramm", "Hologram"], "failure": ["Systemfehler", "System Failure"], "grid": ["Tunnel", "Tunnel"], "signal": ["Frequenz", "Frequency"], "cursed": ["Siegel", "Sigil"], "glitch": ["Störung", "Glitch"], "zero": ["Nullsektor", "Zero Sector"], "abyss": ["Abgrund", "Abyss"]}
 	return ("Kartenrückseite " if de() else "Card back ") + b[p[1]][0 if de() else 1]
 
 
@@ -406,6 +427,7 @@ static func reward(r: String) -> String:
 static func current(run: RunState, a: Dictionary) -> String:
 	var out := []
 	for fx in Content.anomalies[a.id].fx:
+		if fx.get("if", []).any(func(c): return (c[0] == "stack_min" and a.n < c[1]) or (c[0] == "stack_max" and a.n > c[1])): continue
 		if fx.v is Array and fx.v.size() > 2 and not fx.v[2] in ["scored_before", "fib_pairs", "rank"]:
 			var v := num(Scoring.value(run, fx.v, a))
 			match fx["do"]:

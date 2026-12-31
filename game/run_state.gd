@@ -12,7 +12,8 @@ const FIELDS := ["seed_text", "deck_id", "phase", "sector", "stage", "endless", 
 	"best_mult", "stats", "recorded", "seen_resonances", "started_at", "difficulty", "contracts", "last_hand",
 	"round_scored", "round_income", "hidden", "track", "news", "era", "turn", "seen_syn", "route", "route_offer",
 	"event", "seen_events", "workshop", "discount", "next_discount", "next_target", "points", "playtime", "assist_used",
-	"custom_seed", "secrets", "boss_alt", "lost_anoms", "scored", "shop_bonus"]
+	"custom_seed", "secrets", "boss_alt", "lost_anoms", "scored", "shop_bonus", "recent", "sys", "sys_offer", "directive", "over_uid",
+	"temp", "glitch", "legends", "legend_due", "round_cards", "new_phase", "round_target"]
 
 var seed_text := ""
 var deck_id := "standard"
@@ -76,7 +77,7 @@ var hidden := []
 var track := {"max_r": -1, "rerolls": 0, "discards": 0, "low": 0, "scored": 0, "classes": []}
 ## Meldungen aus Verträgen für die Belohnungsansicht: [[Kennung, Betrag]]
 var news := []
-## 5 = mit den Mechaniken aus 0.5.0. Ältere Durchläufe behalten 0 und damit ihre alten Regeln.
+## 5 = mit den Mechaniken aus 0.5.0, 6 = dazu Legendäre und neuer Endlosmodus. Ältere Durchläufe behalten ihren Wert und damit ihre alten Regeln.
 var era := 0
 ## Gespielte Hände der Runde, erst nach der Wertung erhöht (Black Cassette, Ghost Protocol)
 var turn := 0
@@ -99,6 +100,28 @@ var boss_alt := {}
 var lost_anoms := 0
 ## Ranglisten, in die dieser Durchlauf schon eingetragen ist
 var scored := []
+## Die letzten drei gespielten Kombinationen, auch über Runden hinweg
+var recent := []
+## Aktive Systemanomalien des Endlossektors: {ids, cls?} und die beiden Angebote
+var sys := {}
+var sys_offer := []
+## Freiwillige Aufgabe des Endlossektors: {id, rew}
+var directive := {}
+## Anomalie, die durch Signal Overload in der nächsten Hand ausfällt
+var over_uid := -1
+## Vorübergehend veränderte Karten: {id: [Material, Eigenschaft]}
+var temp := {}
+## Angekündigte Verwandlungen im Glitchdeck: {id: [Wert, Farbe]}
+var glitch := {}
+## Legendäre Anomalien, die in diesem Durchlauf erscheinen können
+var legends := []
+## Preisfaktor eines zugesagten legendären Angebots, 0 = keines
+var legend_due := 0.0
+var round_cards := 0
+## Gerade erreichte Endlosphase, für Anzeige und Kapsel
+var new_phase := ""
+## Ziel zu Rundenbeginn, Bezug für Deckelung und Tiefen
+var round_target := [0.0, 0]
 var rng := SeedRng.new()
 
 ## Nur zur Laufzeit
@@ -112,7 +135,8 @@ var shop_bonus := 0
 static func create(deck: String, seed_in: String, diff := "arcade") -> RunState:
 	Content.load_all()
 	var r := RunState.new()
-	r.era = 5
+	r.era = 6
+	r.legends = open_legends()
 	r.custom_seed = seed_in.strip_edges() != ""
 	r.deck_id = deck if Content.decks.has(deck) else "standard"
 	r.difficulty = diff if Content.difficulties.has(diff) else "arcade"
@@ -146,6 +170,14 @@ static func create(deck: String, seed_in: String, diff := "arcade") -> RunState:
 		r.gain_anomaly(a)
 	r._setup_sector()
 	return r
+
+
+## Vom Spieler freigeschaltete Legendäre, von Meta gesetzt. Leer = alle (Simulation, Tests).
+static var legend_filter := []
+
+
+static func open_legends() -> Array:
+	return Content.special.legend.filter(func(x): return legend_filter.is_empty() or x in legend_filter)
 
 
 func add_card(rank: int, suit: int, mat := "", trait_id := "", seal := "") -> Dictionary:
@@ -211,7 +243,11 @@ func passive(key: String) -> int:
 	var t := 0
 	for a in anomalies:
 		if not is_disabled(a):
-			t += Content.anomalies[a.id].get("passive", {}).get(key, 0)
+			var d: Dictionary = Content.anomalies[a.id]
+			t += d.get("passive", {}).get(key, 0)
+			if d.has("stages"):
+				for s in d.stages:
+					if a.n >= s.n: t += s.passive.get(key, 0)
 	return t
 
 
@@ -250,11 +286,32 @@ func hand_size() -> int:
 ## Gilt diese Boss-Regel gerade?
 func has_rule(name: String) -> bool:
 	if stage != 2 or boss_null or bosses.is_empty(): return false
-	return bosses.rules.has(name) or (bosses.rules.has("rotate") and bosses.rules.rotate[turn % bosses.rules.rotate.size()][0] == name)
+	return bosses.rules.has(name) or shifting().get("name", "") == name
+
+
+## Gerade geltende Wechselregel: je Hand (rotate) oder nach Fortschritt (depth).
+func shifting() -> Dictionary:
+	var q: Array = []
+	if bosses.rules.has("rotate"): q = bosses.rules.rotate[turn % bosses.rules.rotate.size()]
+	elif bosses.rules.has("depth"): q = bosses.rules.depth[depth()]
+	return {} if q.is_empty() else {"name": q[0], "v": q[1]}
+
+
+## 0, 1 oder 2: wie viele Drittel des Ziels schon erreicht sind.
+func depth() -> int:
+	if phase != "round": return 0
+	var t := BigNumber.from_array(round_target)
+	var s := BigNumber.from_array(score)
+	if s.gte(t.copy().mulf(2.0 / 3.0)): return 2
+	return 1 if s.gte(t.copy().mulf(1.0 / 3.0)) else 0
+
+
+func sys_on(id: String) -> bool:
+	return not sys.is_empty() and id in sys.ids
 
 
 func rule(name: String):
-	return bosses.rules[name] if bosses.rules.has(name) else bosses.rules.rotate[turn % bosses.rules.rotate.size()][1]
+	return bosses.rules[name] if bosses.rules.has(name) else shifting().v
 
 
 ## Regeln eines Bosses mit den Werten des Schwierigkeitsgrads.
@@ -268,12 +325,12 @@ func _boss_rules(b: Dictionary) -> Dictionary:
 			src[c[i]] = b.values.get(c[i], 1)
 	for k in src:
 		var v = src[k]
-		if v is Array and v.size() == 3:
+		if v is Array and v.size() == 3 and not v[0] is Array:
 			v = v[lv]
 		if not (k in ["target", "hands", "rising"] and v == 0):
 			out[k] = v
 	if diff().get("double", false) and not b.has("combos"):
-		var pool: Array = Content.balance.double_rules.filter(func(k): return not out.has(k))
+		var pool: Array = Content.balance.double_rules.filter(func(k): return not out.has(k) and not (b.get("endless", false) and k != "target" and Content.endless.extra_no[k].any(func(q): return out.has(q))))
 		var k: String = rng.pick("boss", pool)
 		out[k] = Content.balance.double_values.get(k, 1)
 	return out
@@ -285,10 +342,14 @@ func boss_def() -> Dictionary:
 
 func is_disabled(a: Dictionary) -> bool:
 	if phase != "round": return false
+	if a.uid == over_uid or (not sys.is_empty() and sys.has("cls") and sys.cls in Content.anomalies[a.id].cls): return true
 	if a.uid == stasis_uid or (has_rule("sys_failure") and a.uid == bosses.get("uid", -1)): return true
-	if turn % 2 == 1:
-		var i := anomalies.find(a)
-		return i > 0 and Content.anomalies[anomalies[i - 1].id].get("jam", false)
+	var i := anomaly_index(a.uid)
+	if i > 0:
+		var left: Dictionary = Content.anomalies[anomalies[i - 1].id]
+		if turn % 2 == 1 and left.get("jam", false): return true
+		# Tote Frequenz schaltet nur ab, solange sie selbst sendet
+		if left.get("mute", false) and not is_disabled(anomalies[i - 1]): return true
 	return false
 
 
@@ -328,7 +389,8 @@ func target_for(sec: int, st: int) -> BigNumber:
 	else:
 		var k := float(sec - bal.targets.size())
 		var lg := log(float(bal.targets[-1])) / log(10.0)
-		lg += k * log(bal.endless_growth) / log(10.0) + k * k * float(bal.endless_accel)
+		if era >= 6: lg += k * float(Content.endless.growth) + k * k * float(Content.endless.accel)
+		else: lg += k * log(bal.endless_growth) / log(10.0) + k * k * float(bal.endless_accel)
 		t = BigNumber.pow10(lg)
 	t.mulf(bal.stage_mult[st] * diff().target * pow(diff().growth, sec - 1))
 	if st == 2 and sec == sector and not boss_null and not bosses.is_empty():
@@ -374,7 +436,7 @@ func earn_scored(n: int) -> int:
 
 
 func sell_value(a: Dictionary) -> int:
-	return maxi(1, int(Content.shop.rarities[Content.anomalies[a.id].r].price) / 3) + int(a.val)
+	return (maxi(1, int(Content.shop.rarities[Content.anomalies[a.id].r].price) / 3) + int(a.val)) * (2 if Shop.market(self) else 1)
 
 
 func random_mod(kind: String, stream: String) -> String:
@@ -391,15 +453,18 @@ func mod_ids(kind: String) -> Array:
 func _setup_sector() -> void:
 	boss_null = false
 	var pool := []
+	# Jeder vierte Endlossektor gehört einem der Endlosbosse
+	var special: bool = Endless.on(self) and sector % 4 == 0
 	for id in Content.bosses:
 		var b: Dictionary = Content.bosses[id]
-		if b.get("secret", false): continue
+		if b.get("secret", false) or (b.get("endless", false) and not Endless.on(self)) or (special and not b.get("endless", false)): continue
 		var is_final: bool = b.get("final", false)
 		if sector == int(Content.balance.sectors):
 			if is_final and (id == "core" or diff().order > 0) and (id != "core" or diff().order < 3):
 				pool.append(id)
 		elif not is_final and b.min <= sector and not id in stats.bosses.slice(-6):
 			pool.append(id)
+	if pool.is_empty(): pool = Content.bosses.keys().filter(func(id): return Content.bosses[id].get("endless", false) and Content.bosses[id].min <= sector)
 	bosses = {"id": rng.pick("boss", pool), "suit": 0, "hand": "", "uid": -1, "group": rng.pick("boss", ["even", "odd", "low", "high"])}
 	bosses.suit = rng.pick("boss", Content.decks[deck_id].get("suits", [0, 1, 2, 3]))
 	bosses["rules"] = _boss_rules(Content.bosses[bosses.id])
@@ -414,6 +479,7 @@ func _setup_sector() -> void:
 		module_offer = rng.pick("shop", left)
 	boss_alt = {}
 	Routes.roll(self)
+	Endless.roll(self)
 
 
 ## System Failure legt sich vor der Runde auf eine Anomalie fest und zeigt sie an.
@@ -439,8 +505,11 @@ func start_round() -> Dictionary:
 	round_types = []
 	score = [0.0, 0]
 	target = target_for(sector, stage).to_array()
+	round_target = target.duplicate()
+	round_cards = 0
+	Endless.round_start(self)
 	hands_left = maxi(1, stat("hands") + bonus_hands + (int(rule("hands")) if has_rule("hands") else 0))
-	discards_left = maxi(0, stat("discards") + bonus_discards + int(Routes.val(self, "discards")))
+	discards_left = maxi(0, stat("discards") + bonus_discards + int(Routes.val(self, "discards")) - (1 if sys_on("shortage") else 0))
 	bonus_hands = 0
 	bonus_discards = 0
 	var ev := Scoring.fire(self, "round_start")
@@ -450,10 +519,55 @@ func start_round() -> Dictionary:
 	rng.shuffle("deck", draw)
 	if has_rule("collapse"):
 		draw = draw.slice(0, maxi(mini(16, draw.size()), ceili(draw.size() * (1.0 - rule("collapse")))))
+	if has_rule("confiscate"): _confiscate(float(rule("confiscate")))
 	_gravity_first()
 	_pick_stasis()
 	_refill()
+	_mark_glitch()
 	return {"ok": true, "events": ev}
+
+
+## The Archivist: die wertvollsten Karten fehlen, bei Gleichstand die ältere.
+func _confiscate(share: float) -> void:
+	var l := confiscated(share)
+	draw = draw.filter(func(i): return not i in l)
+
+
+func confiscated(share: float) -> Array:
+	var ids: Array = cards.keys()
+	ids.sort_custom(func(a, b):
+		var wa := Events.worth(cards[a])
+		var wb := Events.worth(cards[b])
+		return wa > wb if wa != wb else a < b)
+	return ids.slice(0, mini(floori(ids.size() * share), maxi(0, ids.size() - 16)))
+
+
+## Glitchdeck: kündigt an, welche Handkarten sich nach der nächsten Aktion verwandeln.
+func _mark_glitch() -> void:
+	glitch = {}
+	var n: int = Content.decks[deck_id].get("glitch", 0)
+	if n == 0 or phase != "round": return
+	var ids := hand.duplicate()
+	ids.sort()
+	rng.shuffle("glitch", ids)
+	for id in ids.slice(0, n):
+		var r := rng.below("glitch", 13) + 2
+		# In der Hälfte der Fälle zieht es die Karte zu einem Wert, der schon auf der Hand liegt
+		if rng.below("glitch", 2) == 0: r = int(cards[ids[rng.below("glitch", ids.size())]].r)
+		var s := rng.below("glitch", 4)
+		if r == cards[id].r and s == cards[id].s: s = (s + 1) % 4
+		glitch[id] = [r, s]
+
+
+## Verwandelt alle angekündigten Karten, die noch auf der Hand sind.
+func _apply_glitch(ev: Array) -> void:
+	for id in glitch:
+		if not id in hand or not cards.has(id): continue
+		cards[id].r = glitch[id][0]
+		cards[id].s = glitch[id][1]
+		cards[id].bonus = mini(int(cards[id].bonus) + int(Content.decks[deck_id].glitch_points), 1_000_000)
+		ev.append({"k": "glitch", "v": 0, "src": "", "card": id})
+	glitch = {}
 
 
 ## Gezogen wird vom Ende; Gravitationssiegel wandern stabil dorthin.
@@ -547,6 +661,18 @@ func play(ids: Array) -> Dictionary:
 	score = BigNumber.from_array(score).add(bn).to_array()
 	points = BigNumber.from_array(points).add(bn).to_array()
 	turn += 1
+	round_cards += sel.size()
+	stats["hands"] = int(stats.get("hands", 0)) + 1
+	recent.append(res.hand)
+	recent = recent.slice(-3)
+	over_uid = -1
+	if sys_on("overload") and bn.gte(BigNumber.from_array(round_target).mulf(0.6)) and not anomalies.is_empty():
+		over_uid = anomalies[0].uid
+		var pay: int = Endless.system("overload").v
+		earn(pay)
+		res.events.append({"k": "overload", "v": pay, "src": "a:%d" % over_uid, "card": -1})
+	if has_rule("reflect") and int(res.get("again", 0)) > 0 and not won_round():
+		target = BigNumber.from_array(target).mulf(1.0 + float(rule("reflect")) * int(res.again)).floored().to_array()
 	for id in sel: hidden.erase(id)
 	if has_rule("rising") and not won_round():
 		target = BigNumber.from_array(target).mulf(1.0 + rule("rising")).floored().to_array()
@@ -555,8 +681,10 @@ func play(ids: Array) -> Dictionary:
 	elif hands_left <= 0:
 		phase = "lost"
 	else:
+		_apply_glitch(res.events)
 		_pick_stasis()
 		_refill()
+		_mark_glitch()
 		if hand.is_empty():
 			phase = "lost"
 	res["won"] = phase == "reward"
@@ -589,7 +717,9 @@ func discard(ids: Array) -> Dictionary:
 			discard_pile.append(id)
 	stats.discarded += sel.size()
 	ev.append_array(Scoring.fire(self, "discard_done"))
+	_apply_glitch(ev)
 	_refill()
+	_mark_glitch()
 	if hand.is_empty():
 		phase = "lost"
 	return {"ok": true, "events": ev, "lost": phase == "lost"}
@@ -612,6 +742,8 @@ func _win_round(ev: Array) -> void:
 			secrets.append(bosses.id)
 			reward["secret"] = SecretBoss.REWARD
 		ev.append_array(Scoring.fire(self, "boss_defeated"))
+		var gift: String = Content.decks[deck_id].get("boss_gift", "")
+		if gift != "" and gain_consumable(gift): ev.append({"k": "consumable", "v": 0, "src": "", "card": -1, "id": gift})
 	reward["upkeep"] = maxi(0, anomalies.size() - int(diff().upkeep)) if diff().has("upkeep") else 0
 	for a in anomalies:
 		var cap: int = Content.anomalies[a.id].get("own_upkeep", 0)
@@ -619,6 +751,11 @@ func _win_round(ev: Array) -> void:
 	ev.append_array(Evolution.round_won(self, was_boss))
 	reward["route"] = int(Routes.val(self, "reward"))
 	next_target = 1.0
+	if sys_on("shortage"): reward["system"] = discards_left * int(Endless.system("shortage").v)
+	var done := Endless.settle(self)
+	if done != "": reward["directive"] = done
+	Endless.round_end(self)
+	glitch = {}
 	_contracts()
 	stasis_uid = -1
 	draw = []
@@ -656,7 +793,7 @@ func _contracts() -> void:
 
 
 func reward_total() -> int:
-	return int(reward.base) + int(reward.hands) + int(reward.gold) + int(reward.interest) + int(reward.get("contracts", 0)) + int(reward.get("secret", 0)) + int(reward.get("route", 0)) - int(reward.get("upkeep", 0))
+	return int(reward.base) + int(reward.hands) + int(reward.gold) + int(reward.interest) + int(reward.get("contracts", 0)) + int(reward.get("secret", 0)) + int(reward.get("route", 0)) + int(reward.get("system", 0)) - int(reward.get("upkeep", 0))
 
 
 func collect_reward() -> Dictionary:
@@ -688,6 +825,7 @@ func collect_reward() -> Dictionary:
 		stage = 0
 		sector += 1
 		_setup_sector()
+		_phase_entry()
 	else:
 		stage += 1
 	if era >= 5 and (forced != "" or rng.unit("event") < Events.CHANCE):
@@ -701,11 +839,22 @@ func continue_endless() -> Dictionary:
 	if phase != "won":
 		return fail()
 	endless = true
+	# Ein Durchlauf aus 0.5.x bekommt den neuen Endlosmodus, weil er hier ohnehin eine neue Phase beginnt
+	if era == 5:
+		era = 6
+		legends = open_legends()
 	stage = 0
 	sector += 1
 	_setup_sector()
+	_phase_entry()
 	_enter_shop()
 	return {"ok": true}
+
+
+## Erster Sektor einer Endlosphase: Meldung und Signal-Kapsel.
+func _phase_entry() -> void:
+	var p := Endless.phase(self)
+	if not p.is_empty() and p.from == sector: new_phase = p.id
 
 
 func _enter_shop() -> void:
@@ -721,6 +870,7 @@ func _enter_shop() -> void:
 	Scoring.fire(self, "shop_enter")
 	new_probe()
 	Workshop.roll(self)
+	if new_phase != "": Shop.open_signal(self)
 
 
 ## Kartenauswahl für Transmutationen außerhalb der Runde.
@@ -752,6 +902,25 @@ static func fail(why := "invalid") -> Dictionary:
 
 # ---------------------------------------------------------------- Bestand
 
+## Nimmt eine neue Spielkarte ins Deck auf. Ein versiegeltes Deck löst sie in Lumen auf und liefert {}.
+func accept_card(c: Dictionary) -> Dictionary:
+	if sealed():
+		earn(3)
+		return {}
+	var n := add_card(c.r, c.s, c.mat, c.trait, c.seal)
+	n.bonus = c.bonus
+	return n
+
+
+func sealed() -> bool:
+	return Content.decks[deck_id].get("sealed", false)
+
+
+## Verfluchte Anomalien des Fluchdecks sind gebunden.
+func can_sell(a: Dictionary) -> bool:
+	return not (Content.decks[deck_id].has("curse_x") and Content.anomalies[a.id].get("cat", "") == "cursed")
+
+
 func gain_anomaly(id: String) -> bool:
 	if anomalies.size() >= slots():
 		return false
@@ -782,7 +951,7 @@ func lose_anomaly(a: Dictionary) -> void:
 	anomalies.erase(a)
 	lost_anoms += 1
 	var d: Dictionary = Content.anomalies[a.id]
-	if d.has("ghost") or d.get("copy", false):
+	if d.has("ghost") or d.get("copy", false) or d.get("alt", false):
 		return
 	for g in anomalies:
 		if Content.anomalies[g.id].has("ghost"):

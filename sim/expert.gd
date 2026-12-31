@@ -11,6 +11,8 @@ const TYPES := ["high", "pair", "two_pair", "three", "straight", "flush", "full_
 const EXAMPLE := {"high": [14], "pair": [13, 13], "two_pair": [13, 13, 9, 9], "three": [11, 11, 11], "straight": [8, 9, 10, 11, 12],
 	"flush": [14, 12, 10, 7, 4], "full_house": [12, 12, 12, 8, 8], "four": [10, 10, 10, 10], "straight_flush": [7, 8, 9, 10, 11]}
 
+const AIM := {"pairs": ["pair", "three"], "flush": ["flush", "straight"], "house": ["full_house", "three"]}
+
 var r: RunState
 var rnd := SeedRng.new()
 var style := "balanced"
@@ -25,7 +27,10 @@ static var classic := false
 static var secrets := false
 ## Mechaniken, die der Bot nicht nutzt (Ausschlussmessung): routes, events, workshop, cursed, evo
 static var without := []
-var tally := {"fused": 0, "events": 0, "routes": 0, "cursed": 0, "evolved": 0, "workshop": 0, "secret": 0}
+## Nach dem Sieg im Endlosmodus weiterspielen, höchstens bis zu diesem Sektor (0 = aufhören)
+static var endless_to := 0
+var won := false
+var tally := {"fused": 0, "events": 0, "routes": 0, "cursed": 0, "evolved": 0, "workshop": 0, "secret": 0, "legend": 0, "directives": 0}
 
 
 static func run_one(st: String, deck: String, seed_text: String, max_rounds := 24, diff := "arcade") -> RunState:
@@ -36,17 +41,24 @@ static func run_one(st: String, deck: String, seed_text: String, max_rounds := 2
 	if classic:
 		b.r.era = 0
 		b.r.route_offer = {}
+	if "legend" in without: b.r.legends = []
 	b.rnd.setup("expert" + seed_text)
 	var guard := 0
-	while guard < 2500 and not b.r.phase in ["won", "lost"]:
+	while guard < 9000 and (not b.r.phase in ["won", "lost"] or (b.r.phase == "won" and endless_to > 0)):
 		guard += 1
+		if b.r.phase == "won":
+			b.won = true
+			b.r.continue_endless()
+			continue
+		if endless_to > 0 and b.r.sector > endless_to: break
 		if OS.has_environment("DBG"): printerr(guard, " ", b.r.phase, " ", b.r.sector, ".", b.r.stage, " h", b.r.hands_left, " d", b.r.discards_left, " ", Time.get_ticks_msec())
 		match b.r.phase:
 			"briefing":
-				if (b.r.sector - 1) * 3 + b.r.stage >= max_rounds:
+				if endless_to == 0 and (b.r.sector - 1) * 3 + b.r.stage >= max_rounds:
 					break
 				b.boost_key = ""
 				b._route()
+				b._system()
 				b.r.start_round()
 				b._measure()
 			"round":
@@ -54,13 +66,16 @@ static func run_one(st: String, deck: String, seed_text: String, max_rounds := 2
 				b._round()
 				if b.r.phase != "round":
 					b.track.append(tg + [snappedf(BigNumber.from_array(b.r.score).log10v() - log(maxi(1, b.r.hands_used)) / log(10.0), 0.01), b.r.hands_used, b.r.money, b.r.anomalies.size()])
-			"reward": b.r.collect_reward()
+			"reward":
+				if b.r.reward.has("directive"): b.tally.directives += 1
+				b.r.collect_reward()
 			"event": b._event()
 			"shop": b._shop()
 			"pack": b._pack()
 	b.r.stats["log"] = b.track
 	b.tally.evolved = b.r.anomalies.filter(func(a): return Content.anomalies[a.id].get("cat", "") == "evolved").size()
 	b.r.stats["tally"] = b.tally
+	b.r.stats["won"] = b.won or b.r.phase == "won"
 	return b.r
 
 
@@ -76,6 +91,29 @@ func _route() -> void:
 			Routes.choose(r, q[0])
 			tally.routes += 1
 			return
+
+
+## Systemanomalie wählen: beide an der eigenen Aufstellung messen, soweit das messbar ist.
+func _system() -> void:
+	var o := Endless.offered(r)
+	if o.is_empty(): return
+	var best := 0
+	var bv := -99.0
+	for i in o.size():
+		var v := 0.0
+		for id in o[i].ids:
+			match id:
+				"shortage": v -= 0.05
+				"market_crash": v += 0.02 if r.anomalies.size() >= r.slots() else -0.02
+				"interference":
+					var l := Resonance.links(r)
+					for k in l.size(): if l[k] != "": v += 0.05 if k % 2 == 0 else -0.05
+				"memory_corruption", "gravity_shift", "overload": v += 0.03
+				"blackout": v -= 0.12
+		if v > bv:
+			bv = v
+			best = i
+	Endless.choose(r, best)
 
 
 func _worth_ops(ops: Array) -> float:
@@ -305,6 +343,7 @@ func _round() -> void:
 	for i in range(r.consumables.size() - 1, -1, -1): _use(i)
 	if r.phase != "round": return
 	var b := best_play()
+	if style == "variety": b = _varied(b)
 	var need := BigNumber.from_array(r.target).add(BigNumber.from_array(r.score).mulf(-1.0))
 	if b.total.gte(need) or r.discards_left <= 0:
 		r.play(b.ids)
@@ -317,6 +356,21 @@ func _round() -> void:
 	var d := _best_discard(now)
 	if d.is_empty(): r.play(b.ids)
 	else: r.discard(d)
+
+
+## Andere Kombination als zuletzt, wenn sie das nötige Tempo hält.
+func _varied(b: Dictionary) -> Dictionary:
+	var need := BigNumber.from_array(r.target).add(BigNumber.from_array(r.score).mulf(-1.0)).mulf(1.0 / r.hands_left)
+	var o := _options(r.hand)
+	var out := b
+	var bt := BigNumber.new()
+	for h in o:
+		if h in r.recent: continue
+		var t: BigNumber = Scoring.preview(r, r.hand.filter(func(i): return i in o[h])).total
+		if t.gte(need) and t.cmp(bt) > 0:
+			bt = t
+			out = {"ids": o[h], "total": t}
+	return out
 
 
 func _best_discard(now: float) -> Array:
@@ -371,6 +425,7 @@ func _best_discard(now: float) -> Array:
 # ---------------------------------------------------------------- Verbrauchskarten
 
 func focus() -> Array:
+	if AIM.has(style): return AIM[style]
 	var l := TYPES.slice(0, 8)
 	l.sort_custom(func(a, b): return r.plays[a] + r.levels[a] * 1.5 > r.plays[b] + r.levels[b] * 1.5)
 	return l.slice(0, 2) if r.sector > 1 else ["pair", "two_pair", "flush"]
@@ -429,6 +484,14 @@ func _future(id: String) -> float:
 	var p: Dictionary = d.get("passive", {})
 	v -= p.get("price", 0) * 0.004 + p.get("boss_target", 0) * 0.002
 	v += p.get("hands", 0) * 0.09 + p.get("discards", 0) * 0.05 + p.get("hand_size", 0) * 0.055
+	match style:
+		"cursed": v += 0.16 if d.get("cat", "") == "cursed" else 0.0
+		"legend": v += 0.18 if d.get("cat", "") == "legend" else 0.0
+		"destroy": if d.fx.any(func(f): return f["do"] in ["destroy_card", "destroy_played"] or (f.v is Array and f.v.size() > 2 and f.v[2] in ["destroyed", "deck_missing"])): v += 0.14
+		"variety": if d.fx.any(func(f): return (f.v is Array and f.v.size() > 2 and f.v[2] in ["unique_hands", "known"]) or f.get("if", []).any(func(c): return c[0] in ["fresh", "diff_hand", "hand_plays_max", "new_type_round"])): v += 0.14
+		"fusion":
+			for q in Content.fusions:
+				if (q.a == id and r.anomalies.any(func(a): return a.id == q.b)) or (q.b == id and r.anomalies.any(func(a): return a.id == q.a)): v += 0.2
 	return v
 
 
@@ -450,7 +513,8 @@ func _shop() -> void:
 		var reserve := 0
 		if style == "economy": reserve = cap if l > 0.0 else (cap / 2 if l > -0.2 else 0)
 		else: reserve = cap if l > 0.35 else (cap / 2 if l > 0.1 else 0)
-		if r.sector >= 7: reserve = 0
+		if r.sector in [7, 8]: reserve = 0
+		if style == "legend": reserve = maxi(reserve, 14)
 		if _buy_anomaly(reserve, l): continue
 		if _buy_rest(reserve, l): continue
 		if r.phase != "shop": return
@@ -484,7 +548,7 @@ func _buy_anomaly(reserve: int, l: float) -> bool:
 				swap = -1
 		else:
 			for k in r.anomalies.size():
-				if r.money + r.sell_value(r.anomalies[k]) < it.price: continue
+				if not r.can_sell(r.anomalies[k]) or r.money + r.sell_value(r.anomalies[k]) < it.price: continue
 				var a := r.anomalies.duplicate()
 				a.remove_at(k)
 				var g: float = _place(a, cand) - base - 0.05 - 0.006 * it.price
@@ -495,6 +559,7 @@ func _buy_anomaly(reserve: int, l: float) -> bool:
 	if best < 0: return false
 	if swap >= 0: Shop.sell_anomaly(r, swap)
 	if r.shop_items[best].get("cursed", false): tally.cursed += 1
+	if r.shop_items[best].get("legend", false): tally.legend += 1
 	if not Shop.buy(r, best).ok: return false
 	arrange()
 	return true
@@ -529,11 +594,11 @@ func _buy_rest(reserve: int, l: float) -> bool:
 		var spare: int = r.money - it.price
 		match it.kind:
 			"module":
-				if spare >= reserve * (0.4 if it.id in ["slot", "hand", "size"] else 0.8) and r.sector < 8 and Shop.buy(r, i).ok: return true
+				if spare >= reserve * (0.4 if it.id in ["slot", "hand", "size"] else 0.8) and r.sector != 8 and Shop.buy(r, i).ok: return true
 			"consumable":
 				var c: Dictionary = Content.consumables[it.id]
 				var want: bool = (c.op == "level" and c.v in f) or c.op in ["material", "seal", "trait", "level_best", "level_all", "null_boss"] \
-					or (c.op == "destroy" and style == "deck") or (c.op == "anomaly" and r.anomalies.size() < r.slots())
+					or (c.op == "destroy" and style in ["deck", "destroy"]) or (c.op == "anomaly" and r.anomalies.size() < r.slots())
 				if want and spare >= reserve * (0.5 if c.op == "level" else 0.9) and Shop.buy(r, i).ok: return true
 			"pack":
 				var w: float = {"anomaly": 0.6, "evolution": 0.7, "transmutation": 0.9, "cards": 0.9, "paradox": 1.2}.get(it.id, 1.0)
@@ -547,11 +612,24 @@ func _pack() -> void:
 	var o: Array = r.pack.options
 	var best := -1
 	var bv := 0.0
+	var drop := -1
+	var sell := -1
 	for i in o.size():
 		var v := 0.0
+		drop = -1
 		match o[i].kind:
 			"anomaly":
-				if r.anomalies.size() < r.slots(): v = _place(r.anomalies, {"uid": -5, "id": o[i].id, "n": 0.0, "val": 0}) - _value(r.anomalies)
+				if r.pack.id == "legend" and r.anomalies.size() >= r.slots():
+					# Für die Signal-Kapsel notfalls die schwächste verkaufen
+					var base := _value(r.anomalies)
+					for a in r.anomalies:
+						if not r.can_sell(a): continue
+						var rest: Array = r.anomalies.filter(func(x): return x != a)
+						var g := _place(rest, {"uid": -5, "id": o[i].id, "n": 0.0, "val": 0}) - base
+						if g > maxf(v, 0.02):
+							v = g
+							drop = a.uid
+				elif r.anomalies.size() < r.slots(): v = _place(r.anomalies, {"uid": -5, "id": o[i].id, "n": 0.0, "val": 0}) - _value(r.anomalies)
 			"card":
 				var c: Dictionary = o[i].card
 				v = (3.0 if c.mat != "" else 0.0) + (2.0 if c.trait != "" else 0.0) + (2.0 if c.seal != "" else 0.0) + c.r * 0.05
@@ -562,4 +640,7 @@ func _pack() -> void:
 		if v > bv:
 			bv = v
 			best = i
+			sell = drop
+	if sell >= 0: Shop.sell_anomaly(r, sell)
+	if best >= 0 and r.pack.id == "legend": tally.legend += 1
 	if best < 0 or not Shop.pick(r, best).ok: Shop.skip_pack(r)

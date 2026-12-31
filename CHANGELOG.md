@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.6.0] – 2026-12-31 · INFINITE SIGNAL
+
+Fortschritt und laufende Durchläufe bleiben erhalten. Ein Durchlauf aus 0.5.x wird nach seinen Regeln beendet, sein Endlosmodus ist schon der neue.
+
+### Neu
+- **Zehn legendäre Anomalien** mit eigener Mechanik, Illustration, Animation und Klang: Kollapsar, Ghost Core, Zeitbruch, Schwarze Sonne, Bauplan, Unendlichkeit, Tote Frequenz, Speicherabbild, Neuronales Netz, Notfallprotokoll
+- **Neuer Endlosmodus** mit fünf Phasen. Jeder Sektor bringt eine Systemanomalie, du wählst eine von zwei. Dazu freiwillige Direktiven mit Belohnung und eine Signal-Kapsel je Phase
+- **Acht Systemanomalien** und **fünf Endlosbosse**: The Observer, The Archivist, The Reflection, The Broken System, The Abyss
+- **Drei Startdecks**: Fluchdeck, Glitchdeck, Nullsektor-Deck, je mit Kartenrückseite
+- Sechs Synergien und acht Herausforderungen, die Decks, Legendäre und eine Rückseite freischalten
+- **Durchlaufbericht** mit gemessenem Beitrag jeder Anomalie
+- Drei Musikstücke: Infinite Signal, System Corruption, The Abyss, auch in der Jukebox
+- Kurze Meldungen für legendäre Signale, neue Resonanzen, Rekorde, Phasen und besiegte Endlosbosse
+- Lizenzen und Datenschutz in den Einstellungen
+
+### Geändert
+- Der Endlosmodus wächst nach einer neuen Kurve
+
+### Behoben
+- Möglicher Fehler, wenn eine Anomalie während der Abrechnung zerfällt
+- Prozentzeichen rutschen nicht mehr allein in die nächste Zeile
+
+### Unverändert
+- Werte aller bisherigen Karten, Ziele und Bosse im normalen Spiel, Schwierigkeitsgrade, Oberfläche, alle 25 bisherigen Musikstücke
+
 ## [0.5.1] – 2026-12-30 · TRAINING PROTOCOL
 
 Reines Verständlichkeitsupdate. Karten, Werte, Balancing, Grafik, Musik und Spielstände sind unverändert, laufende Durchläufe gehen nahtlos weiter.

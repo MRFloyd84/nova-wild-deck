@@ -39,6 +39,7 @@ static func item_popup(main: Main, kind: String, id: String, buttons := [], run:
 	v.add_child(Ui.label(T.n(d), 30, Ui.BONE, Ui.bold))
 	var sub := ItemView.subtitle(kind, id)
 	if kind == "anomaly": sub += "   " + "  ".join(d.cls.map(func(k): return "[color=#%s]%s[/color]" % [Color(Content.shop.classes[k].color).lightened(0.2).to_html(false), T.n(Content.shop.classes[k])]))
+	if kind == "boss" and d.get("endless", false): sub = "[color=#ff8a96]%s %d+[/color]" % [T.t("sector"), d.min]
 	if d.get("retro", false): sub += "   [color=#ff8fc0]Retro[/color]"
 	if sub != "": v.add_child(Ui.rich("[color=#%s]%s[/color]" % [col.to_html(false), sub], 17, w))
 	var luck := run.passive("luck") if run else 0
@@ -47,6 +48,9 @@ static func item_popup(main: Main, kind: String, id: String, buttons := [], run:
 	if kind == "anomaly":
 		var tr := CardInfo.trigger(d)
 		if tr != "": v.add_child(Ui.rich("[color=#a294c8]%s: %s[/color]" % [T.t("trigger"), tr], 17, w))
+	if inst.is_empty() or run == null:
+		if d.has("steps"): v.add_child(Ui.rich("\n".join(d.steps.map(func(s): return T.icons(T.rich("<g>%s</> %s" % [("Ab %d Masse:" if T.de() else "From %d mass:") % s[0], T.fill(s[1 if T.de() else 2], d)]), 15))), 17, w))
+		if d.has("stages"): v.add_child(Ui.rich("\n".join(d.stages.map(func(s): return T.rich("<g>%s</> %s" % [("Ab %d Schritten:" if T.de() else "From %d steps:") % s.n, s["de" if T.de() else "en"]]))), 17, w))
 	if not inst.is_empty() and run:
 		var st := CardInfo.state(run, inst)
 		if not st.is_empty():
@@ -103,7 +107,7 @@ static func item_popup(main: Main, kind: String, id: String, buttons := [], run:
 	return pop
 
 
-static func card_popup(main: Main, c: Dictionary, debuffed := false) -> void:
+static func card_popup(main: Main, c: Dictionary, debuffed := false, next := []) -> void:
 	var p := Ui.panel(Ui.LINE.lightened(0.3))
 	var h := Ui.hbox(24)
 	p.add_child(h)
@@ -130,6 +134,8 @@ static func card_popup(main: Main, c: Dictionary, debuffed := false) -> void:
 			v.add_child(Ui.rich("[b]%s[/b]\n%s%s" % [T.n(d), T.icons(T.desc(d)), extra], 20, 440))
 	if c.bonus > 0:
 		v.add_child(Ui.rich(T.rich("%s: <p>+%d</>" % [T.t("bonus"), c.bonus]), 20, 440))
+	if not next.is_empty():
+		v.add_child(Ui.rich("[color=#2fe6ff]%s[/color]" % (T.t("becomes") % [T.suit(next[0][1]), T.rank(next[0][0])]), 20, 440))
 	if debuffed:
 		v.add_child(Ui.rich(T.sym("off") + "[color=#8f86a8]%s[/color]" % T.t("debuffed"), 20, 440))
 	main.popup(p)

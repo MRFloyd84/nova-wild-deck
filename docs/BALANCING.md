@@ -1,5 +1,65 @@
 # Balancing
 
+## Version 0.6.0
+
+Gemessen am 30. und 31.12.2026 mit der echten Spiellogik und demselben Vergleichsspieler für beide Stände, jeweils auf den zehn alten Startdecks und denselben Seeds.
+
+| Stufe | 0.5.1 (600 Läufe) | **0.6.0 (800 Läufe)** | Differenz | Unsicherheit der Differenz |
+|---|---|---|---|---|
+| Cassette | 85,3 % | **84,0 %** | -1,3 | ±3,8 |
+| Arcade | 48,0 % | **47,9 %** | -0,1 | ±5,3 |
+| VHS | 29,0 % | **29,2 %** | +0,2 | ±4,8 |
+| Overdrive | 27,8 % | **26,4 %** | -1,4 | ±4,7 |
+| Neon Nightmare | 10,3 % | **12,2 %** | +1,9 | ±3,3 |
+| Blackout | 5,8 % | **6,1 %** | +0,3 | ±2,5 |
+| Singularity | 5,5 % | **6,0 %** | +0,5 | ±2,5 |
+| System Failure | 2,7 % | **2,4 %** | -0,3 | ±1,7 |
+
+**Kein Unterschied ist größer als die Messunsicherheit.** Werte bestehender Karten, Ziele, Preise und Bosse des normalen Spiels wurden nicht geändert. Insgesamt liefen für dieses Update über 28.000 Durchläufe, ein Teil davon Vorstufen, deren Werte danach noch geändert wurden.
+
+### Neue Startdecks
+
+Siegquote Arcade / Neon Nightmare. Zum Vergleich: Die alten Decks liegen auf Arcade zwischen 29 und 64 %, auf Neon Nightmare zwischen 2 und 21 %.
+
+| Deck | Erster Entwurf | Endstand | Was geändert wurde |
+|---|---|---|---|
+| Fluchdeck | 84,7 % / – | **42,3 % / 18,4 %** | Kein halber Preis mehr, ein Platz weniger, Start mit Vampire Tape statt Blood Circuit. Dessen fester Faktor machte vor allem hohe Stufen zu leicht (42,5 % auf Neon Nightmare) |
+| Glitchdeck | 48,4 % / – | **47,5 % / 12,8 %** | Nichts |
+| Nullsektor-Deck | 70,9 % / – | **49,0 % / 29,1 %** | Zusätzlich ein Anomalie-Platz weniger |
+
+Das Nullsektor-Deck ist auf Neon Nightmare trotz der Kürzung das stärkste Deck.
+
+### Endlosmodus
+
+| | Cassette | Arcade | Neon Nightmare |
+|---|---|---|---|
+| Läufe, davon im Endlosmodus | 480, 402 | 640, 318 | 480, 80 |
+| Mittlerer erreichter Sektor (Median) | 17 | 14 | 13 |
+| 10 % kommen mindestens bis | 23 | 20 | 18 |
+| Weitester Lauf | 34 | 34 | 25 |
+
+Alle fünf Phasen werden erreicht, die letzte ab Sektor 31 aber nur sehr selten. Jeder Lauf endete durch zu wenig Punkte, keiner durch einen Fehler oder ein festes Ende. Die größte Hand brachte rund eine Billion Punkte.
+
+Zuwachs der Ziele: Entwurf 0,235 und 0,006 (Median Cassette 14, höchstens 24), endgültig 0,17 und 0,003, damit die späten Phasen erreichbar sind.
+
+Verlorene Begegnungen mit Endlosbossen auf Arcade: Observer 10 von 181 · Archivist 11 von 157 · Reflection 24 von 152 · Broken System 5 von 70 · Abyss 14 von 55. The Reflection verlor dafür den Abzug einer Hand und erhöht das Ziel je Wiederholung um 3 bis 5 statt 4 bis 6 %.
+
+### Legendäre Anomalien
+
+- Im normalen Spiel kauft der Bot nur in etwa jedem 50. Durchlauf eine. Sie sind dort selten und teuer; ihr Einfluss auf die Siegquote ist nicht messbar
+- Im Endlosmodus kommen auf Arcade im Schnitt 6,6 je Lauf zusammen, vor allem aus den Kapseln
+- Am Ende besitzt der Bot am häufigsten Ghost Core, Unendlichkeit, Bauplan und Speicherabbild. Zeitbruch nutzt er kaum, weil er Karten nicht über Runden hinweg plant
+
+### Spielweisen
+
+Neue Spielweisen auf Arcade, zusammen 900 Läufe: Paare 40 %, Flush 52 %, Full House 49 %, Flüche 54 %, Legendäre 62 %, Zerstörung 59 %, Abwechslung 52 %, Fusion 50 %. Je Spielweise rund 110 Läufe, also ±9 Punkte. Darin steckt noch der erste Entwurf der neuen Decks.
+
+### Grenzen der Messung
+
+- Der Bot rechnet jede Hand exakt aus, plant aber nicht weit voraus. Die Quoten sagen nichts über menschliche Siege
+- Fusionen und geheime Bosse kommen im Bot-Spiel fast nicht vor
+- Welche Systemanomalie er wählt, entscheidet eine einfache Regel. Energy Shortage und Time Distortion wählt er selten
+
 ## Version 0.5.0
 
 Gemessen am 30.12.2026, 3000 Durchläufe je Stufe, 24.000 insgesamt, mit demselben Vergleichsspieler wie für 0.4.0. Er nutzt jetzt auch Wege, Ereignisse, Werkstatt und verfluchte Angebote.
@@ -135,4 +195,4 @@ singularity 96/148, supernova 89/132, arcade_master 80/151, unstable_core 73/218
 
 ## Selbst messen
 
-Eine Stufe: `godot --headless --path . -s sim/difficulty.gd -- arcade 200 0 out.json`, danach `python3 sim/auswertung.py out.json`. Alle Stufen: Anzahl in `sim/anzahl.txt` eintragen und auf den Branch `simulation` pushen.
+Eine Stufe: `godot --headless --path . -s sim/difficulty.gd -- arcade 200 0 out.json`, danach `python3 sim/auswertung.py out.json`. Mehrere Messungen: Zeilen in `sim/plan.txt` eintragen und auf den Branch `simulation` pushen.

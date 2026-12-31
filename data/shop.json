@@ -378,5 +378,17 @@
     "<c>1:4</> chance that the box is empty."
    ]
   }
- ]
+ ],
+ "signal": {
+  "id": "legend",
+  "n": 3,
+  "de": [
+   "Signal-Kapsel",
+   "Wähle <c>1 von 3</> legendären Anomalien."
+  ],
+  "en": [
+   "Signal Capsule",
+   "Choose <c>1 of 3</> legendary anomalies."
+  ]
+ }
 }
